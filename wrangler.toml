@@ -13,9 +13,6 @@ compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 directory = ".open-next/assets"
 binding = "ASSETS"
 
-[observability]
-enabled = true
-
 [vars]
 ENVIRONMENT = "production"
 SITE_URL = "https://gazalight.org"

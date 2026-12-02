@@ -210,9 +210,14 @@ domain: gazalight.org**). Point the Stripe webhook at `/api/webhooks/stripe`.
 
 ## 6. Next steps
 
-- **First deploy checks on the real Worker:** `/api/health` (`secretsConfigured: true`), both locales, an
-  unknown URL returning 404, admin sign-in with 2FA, and Turnstile on the waitlist. Local Worker preview
-  passed all of these on 2026-12-02.
+- **First deploy checks on the real Worker:** `/api/health` shows `secretsConfigured: true`, both locales
+  render, an unknown URL returns 404, admin sign-in with 2FA works, and Turnstile works on the waitlist.
+  Verified so far only in the local Worker preview (2026-12-02), using dev secrets and Cloudflare's Turnstile
+  test keys. With the committed production `[vars]` and example secrets, the preview served public pages and
+  returned 503 `INSECURE_CONFIG` for the waitlist and admin login, as intended. Real secrets and
+  `secretsConfigured: true` can only be confirmed after deploying.
+- **Workers Logs (observability) is off.** Turning it on stores request URLs and logs in Cloudflare. Decide
+  this deliberately, because waitlist unsubscribe links carry a token in the URL.
 - **Next 16 upgrade** (OpenNext supports `>=16.4.5`), as its own change with a full retest.
 - **Native-speaker review of all Arabic** (first pass and open board decisions: [docs/ARABIC_REVIEW.md](docs/ARABIC_REVIEW.md)). This covers the public copy, the admin portal, the donations-open
   email, and the Arabic confirmation phrase («أؤكد استيفاء المتطلبات القانونية»). Also confirm the
