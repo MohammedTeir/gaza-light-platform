@@ -89,3 +89,22 @@ describe('organizational facts', () => {
     expect(BOARD.find((m) => m.name === 'Kenneth Baker')?.location).toBeUndefined();
   });
 });
+
+describe('donation toggle confirmation phrase', () => {
+  it('accepts the exact English or Arabic phrase, nothing else', async () => {
+    const { donationToggleInput } = await import('@/server/validation');
+    const { CONFIRM_PHRASES } = await import('@/lib/confirm');
+    expect(donationToggleInput.safeParse({ enabled: true, confirm: CONFIRM_PHRASES.en }).success).toBe(true);
+    expect(donationToggleInput.safeParse({ enabled: true, confirm: CONFIRM_PHRASES.ar }).success).toBe(true);
+    expect(donationToggleInput.safeParse({ enabled: true, confirm: 'yes' }).success).toBe(false);
+  });
+});
+
+describe('admin dictionary', () => {
+  it('Arabic covers every server error code the English dictionary maps', async () => {
+    const en = (await import('@/i18n/admin/en')).default;
+    const ar = (await import('@/i18n/admin/ar')).default;
+    expect(Object.keys(ar.errors).sort()).toEqual(Object.keys(en.errors).sort());
+    expect(Object.keys(ar.enums.region).sort()).toEqual(Object.keys(en.enums.region).sort());
+  });
+});

@@ -1,5 +1,6 @@
 /** Zod schemas for every API input. Strict objects: unknown keys are rejected. */
 import { z } from 'zod';
+import { CONFIRM_PHRASES } from '../lib/confirm';
 import { ADMIN_ROLES, EIN_STATUSES, EXEMPT_STATUSES, MILESTONE_STATUSES, PROJECT_STATUSES, PUBLISH_STATUSES, REGIONS } from './db/schema';
 
 const slug = z.string().trim().min(2).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase-kebab-case');
@@ -143,7 +144,7 @@ export const statusInput = z.strictObject({
 export const donationToggleInput = z.strictObject({
   enabled: z.boolean(),
   /** Typed confirmation guards against accidental clicks. */
-  confirm: z.literal('I CONFIRM THE LEGAL PREREQUISITES ARE MET').optional(),
+  confirm: z.enum([CONFIRM_PHRASES.en, CONFIRM_PHRASES.ar]).optional(),
 });
 
 export const networkConfigInput = z.strictObject({

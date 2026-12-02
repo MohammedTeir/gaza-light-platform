@@ -1,16 +1,29 @@
 'use client';
 /**
- * Governance portal (client). Every action calls the Hono admin API, which
- * enforces auth, RBAC, validation and audit logging server-side; the role
- * checks here only hide controls a user cannot use.
+ * Governance portal (client), bilingual (ar/en). Every action calls the Hono
+ * admin API, which enforces auth, 2FA, RBAC, validation and audit logging
+ * server-side; the role checks here only hide controls a user cannot use.
  */
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { can, type Permission } from '@/server/security/rbac';
 import type { AdminRole } from '@/server/db/schema';
+import type { Locale } from '@/i18n/config';
+import adminEn, { type AdminDictionary } from '@/i18n/admin/en';
+import adminAr from '@/i18n/admin/ar';
+import { CONFIRM_PHRASES } from '@/lib/confirm';
 
 type User = { userId: string; email: string; name: string; role: AdminRole };
 type ApiResult<T = any> = { ok: boolean; status: number; data: T };
+type Msg = { ok: boolean; text: string } | null;
+
+/* ---------------- i18n ---------------- */
+type Ctx = { t: AdminDictionary; locale: Locale };
+const I18n = createContext<Ctx>({ t: adminEn, locale: 'en' });
+const useT = () => useContext(I18n);
+const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+type EnumGroup = keyof AdminDictionary['enums'];
+const enumLabel = (t: AdminDictionary, group: EnumGroup, v: unknown) => (t.enums[group] as Record<string, string>)[String(v)] ?? String(v ?? '—');
 
 async function api<T = any>(method: string, path: string, body?: unknown): Promise<ApiResult<T>> {
   const res = await fetch(`/api/admin${path}`, {
@@ -29,18 +42,32 @@ async function api<T = any>(method: string, path: string, body?: unknown): Promi
   return { ok: res.ok, status: res.status, data };
 }
 
-const errText = (r: ApiResult) => {
+function errText(t: AdminDictionary, r: ApiResult): string {
   const d = r.data ?? {};
-  if (d.issues) return d.issues.map((i: { path: string; message: string }) => `${i.path}: ${i.message}`).join(' · ');
-  if (d.findings) return `${d.error}: ${d.findings.map((f: { kind: string; sample: string }) => `${f.kind} (${f.sample})`).join(', ')}`;
-  if (d.gaps) return `${d.error}: ${d.gaps.join(', ')}`;
-  return d.message ?? d.error ?? `HTTP ${r.status}`;
-};
+  const base = (t.errors as Record<string, string>)[d.error] ?? d.message ?? d.error ?? `HTTP ${r.status}`;
+  if (d.issues) {
+    const fieldLabel = (path: string) => (t.fields as Record<string, string>)[path.replace(/(En|Ar|Cents)?$/, '')] ?? (t.fields as Record<string, string>)[path] ?? path;
+    return `${base} ${d.issues.map((i: { path: string; message: string }) => `${fieldLabel(i.path)}: ${i.message}`).join(' · ')}`;
+  }
+  if (d.findings) return `${base}: ${d.findings.map((f: { kind: string; sample: string }) => `${enumLabel(t, 'pii', f.kind)} (${f.sample})`).join(', ')}`;
+  if (d.gaps) return `${base}: ${d.gaps.map((g: string) => enumLabel(t, 'gap', g)).join('، ')}`;
+  return base;
+}
 
 /* ------------------------------------------------------------------ */
 type Stage = { kind: 'loading' } | { kind: 'password' } | { kind: 'code' } | { kind: 'enroll'; user: User } | { kind: 'recovery'; user: User; codes: string[] } | { kind: 'ready'; user: User };
 
-export function AdminApp() {
+export function AdminApp({ locale = 'en' }: { locale?: Locale }) {
+  const value = useMemo(() => ({ t: locale === 'ar' ? adminAr : adminEn, locale }), [locale]);
+  return (
+    <I18n.Provider value={value}>
+      <AdminRoot />
+    </I18n.Provider>
+  );
+}
+
+function AdminRoot() {
+  const { t } = useT();
   const [stage, setStage] = useState<Stage>({ kind: 'loading' });
   useEffect(() => {
     api('GET', '/auth/me').then((r) => {
@@ -50,7 +77,7 @@ export function AdminApp() {
   }, []);
   switch (stage.kind) {
     case 'loading':
-      return <p className="wrap section">Loading…</p>;
+      return <p className="wrap section">{t.loading}</p>;
     case 'password':
       return <Login onNext={(r) => setStage(r.mfaRequired ? { kind: 'code' } : { kind: 'enroll', user: r.user })} />;
     case 'code':
@@ -74,6 +101,7 @@ function AuthCard({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Login({ onNext }: { onNext: (r: { mfaRequired?: boolean; user: User }) => void }) {
+  const { t } = useT();
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -83,61 +111,63 @@ function Login({ onNext }: { onNext: (r: { mfaRequired?: boolean; user: User }) 
     const r = await api('POST', '/auth/login', { email: fd.get('email'), password: fd.get('password') });
     setBusy(false);
     if (r.ok) onNext(r.data);
-    else setErr(r.status === 429 ? 'Too many attempts. Try again later.' : r.data?.error === 'ACCOUNT_LOCKED' ? 'Account temporarily locked.' : 'Invalid email or password.');
+    else setErr(r.status === 429 ? t.auth.rateLimited : r.data?.error === 'ACCOUNT_LOCKED' ? t.auth.locked : t.auth.invalid);
   }
   return (
-    <AuthCard title="Governance portal">
+    <AuthCard title={t.portal}>
       <form onSubmit={submit}>
         <div className="field">
-          <label htmlFor="a-email">Email</label>
+          <label htmlFor="a-email">{t.auth.email}</label>
           <input id="a-email" name="email" type="email" className="input" dir="ltr" autoComplete="username" required />
         </div>
         <div className="field">
-          <label htmlFor="a-pass">Password</label>
+          <label htmlFor="a-pass">{t.auth.password}</label>
           <input id="a-pass" name="password" type="password" className="input" dir="ltr" autoComplete="current-password" required />
         </div>
         {err && <p className="error" role="alert">{err}</p>}
-        <button className="btn btn-primary" disabled={busy}>Sign in</button>
+        <button className="btn btn-primary" disabled={busy}>{t.auth.signIn}</button>
       </form>
     </AuthCard>
   );
 }
 
 function CodeStep({ onDone, onRestart }: { onDone: (u: User) => void; onRestart: () => void }) {
+  const { t } = useT();
   const [err, setErr] = useState('');
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const r = await api('POST', '/auth/mfa/verify', { code: String(new FormData(form).get('code') ?? '') });
     if (r.ok) {
-      if (r.data.remainingRecovery <= 3) alert(`Only ${r.data.remainingRecovery} recovery codes left. Generate new ones from the Users tab.`);
+      if (r.data.remainingRecovery <= 3) alert(fmt(t.auth.fewRecovery, { n: r.data.remainingRecovery }));
       return onDone(r.data.user);
     }
     if (r.data?.error === 'INVALID_CODE') {
-      setErr('That code is not valid. Check your authenticator app and try again.');
+      setErr(t.auth.codeInvalid);
       form.reset();
     } else onRestart();
   }
   return (
-    <AuthCard title="Two-step verification">
+    <AuthCard title={t.auth.twoStep}>
       <form onSubmit={submit}>
         <div className="field">
-          <label htmlFor="a-code">6-digit code from your authenticator app, or a recovery code</label>
+          <label htmlFor="a-code">{t.auth.codeLabel}</label>
           <input id="a-code" name="code" className="input mono" dir="ltr" autoComplete="one-time-code" inputMode="text" required autoFocus />
         </div>
         {err && <p className="error" role="alert">{err}</p>}
-        <button className="btn btn-primary">Verify</button>
+        <button className="btn btn-primary">{t.auth.verify}</button>
       </form>
     </AuthCard>
   );
 }
 
 function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[]) => void }) {
+  const { t } = useT();
   const [data, setData] = useState<{ secret: string; otpauthUri: string } | null>(null);
   const [err, setErr] = useState('');
   useEffect(() => {
-    api('POST', '/auth/mfa/setup').then((r) => (r.ok ? setData(r.data) : setErr('Session expired. Reload and sign in again.')));
-  }, []);
+    api('POST', '/auth/mfa/setup').then((r) => (r.ok ? setData(r.data) : setErr(t.auth.sessionExpired)));
+  }, [t]);
   const qr = useMemo(() => {
     if (!data) return '';
     const q = qrcode(0, 'M');
@@ -149,25 +179,27 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
     e.preventDefault();
     const r = await api('POST', '/auth/mfa/enable', { code: String(new FormData(e.currentTarget).get('code') ?? '') });
     if (r.ok) onDone(r.data.user, r.data.recoveryCodes);
-    else setErr(r.data?.error === 'INVALID_CODE' ? 'That code is not valid. Wait for the next code and try again.' : 'Setup expired. Reload the page to start again.');
+    else setErr(r.data?.error === 'INVALID_CODE' ? t.auth.setupInvalid : t.auth.setupExpired);
   }
   return (
-    <AuthCard title="Set up two-step verification">
-      <p>Every Gaza Light administrator must use an authenticator app (for example Google Authenticator, Microsoft Authenticator, 1Password or Aegis). Signed in as {user.email}.</p>
+    <AuthCard title={t.auth.setupTitle}>
+      <p>{fmt(t.auth.setupIntro, { email: user.email })}</p>
       {data && (
         <>
           <ol>
-            <li>Scan this code with your authenticator app.</li>
-            <li>Enter the 6-digit code it shows.</li>
+            <li>{t.auth.setupScan}</li>
+            <li>{t.auth.setupEnter}</li>
           </ol>
-          <img src={qr} alt="QR code for your authenticator app" width={210} height={210} style={{ background: '#fff', padding: 8, borderRadius: 6 }} />
-          <p className="small muted">Can't scan? Enter this key manually: <code className="mono" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{data.secret.replace(/(.{4})/g, '$1 ').trim()}</code></p>
+          <img src={qr} alt={t.auth.qrAlt} width={210} height={210} style={{ background: '#fff', padding: 8, borderRadius: 6 }} />
+          <p className="small muted">
+            {t.auth.manualKey} <code className="mono" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{data.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
+          </p>
           <form onSubmit={submit}>
             <div className="field">
-              <label htmlFor="e-code">6-digit code</label>
+              <label htmlFor="e-code">{t.auth.sixDigit}</label>
               <input id="e-code" name="code" className="input mono" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required />
             </div>
-            <button className="btn btn-primary">Turn on two-step verification</button>
+            <button className="btn btn-primary">{t.auth.turnOn}</button>
           </form>
         </>
       )}
@@ -177,68 +209,74 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
 }
 
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const { t } = useT();
   const [saved, setSaved] = useState(false);
   return (
-    <AuthCard title="Save your recovery codes">
-      <p>If you lose your phone, each of these codes lets you sign in once. They are shown only now. Store them in a password manager or print them and keep them somewhere safe.</p>
+    <AuthCard title={t.auth.recoveryTitle}>
+      <p>{t.auth.recoveryIntro}</p>
       <pre className="mono notice" dir="ltr" style={{ columns: 2 }}>{codes.join('\n')}</pre>
       <p>
-        <button type="button" className="btn btn-secondary" onClick={() => navigator.clipboard.writeText(codes.join('\n'))}>Copy codes</button>
+        <button type="button" className="btn btn-secondary" onClick={() => navigator.clipboard.writeText(codes.join('\n'))}>{t.auth.copyCodes}</button>
       </p>
       <label className="check field">
-        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /> <span>I have saved these codes somewhere safe.</span>
+        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /> <span>{t.auth.savedCodes}</span>
       </label>
-      <button className="btn btn-primary" disabled={!saved} onClick={onDone}>Continue</button>
+      <button className="btn btn-primary" disabled={!saved} onClick={onDone}>{t.auth.continue}</button>
     </AuthCard>
   );
 }
 
-type TabDef = { id: string; label: string; perm: Permission; render: (u: User) => ReactNode };
+type TabId = keyof AdminDictionary['tabs'];
+type TabDef = { id: TabId; perm: Permission; render: (u: User) => ReactNode };
+
+const TABS: TabDef[] = [
+  { id: 'status', perm: 'content:read', render: (u) => <StatusPanel user={u} /> },
+  { id: 'pillars', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={PILLARS} /> },
+  { id: 'projects', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={PROJECTS} /> },
+  { id: 'updates', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={UPDATES} /> },
+  { id: 'reports', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={REPORTS} /> },
+  { id: 'crypto', perm: 'content:read', render: (u) => <CryptoPanel user={u} /> },
+  { id: 'waitlist', perm: 'waitlist:read', render: () => <WaitlistPanel /> },
+  { id: 'audit', perm: 'audit:read', render: () => <AuditPanel /> },
+  { id: 'users', perm: 'users:manage', render: (u) => <UsersPanel self={u} /> },
+];
 
 function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
-  const tabs: TabDef[] = useMemo(
-    () => [
-      { id: 'status', label: 'Legal status & giving', perm: 'content:read', render: (u) => <StatusPanel user={u} /> },
-      { id: 'pillars', label: 'Pillars', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={PILLARS} /> },
-      { id: 'projects', label: 'Projects', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={PROJECTS} /> },
-      { id: 'updates', label: 'Field updates', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={UPDATES} /> },
-      { id: 'reports', label: 'Financial reports', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={REPORTS} /> },
-      { id: 'crypto', label: 'Crypto', perm: 'content:read', render: (u) => <CryptoPanel user={u} /> },
-      { id: 'waitlist', label: 'Waitlist', perm: 'waitlist:read', render: () => <WaitlistPanel /> },
-      { id: 'audit', label: 'Audit log', perm: 'audit:read', render: () => <AuditPanel /> },
-      { id: 'users', label: 'Users', perm: 'users:manage', render: (u) => <UsersPanel self={u} /> },
-    ],
-    [],
-  );
-  const visible = tabs.filter((t) => can(user.role, t.perm));
-  const [active, setActive] = useState(visible[0]?.id ?? 'status');
-  const current = visible.find((t) => t.id === active) ?? visible[0];
+  const { t } = useT();
+  const visible = TABS.filter((x) => can(user.role, x.perm));
+  const [active, setActive] = useState<TabId>(visible[0]?.id ?? 'status');
+  const current = visible.find((x) => x.id === active) ?? visible[0];
   const [newCodes, setNewCodes] = useState<string[] | null>(null);
   if (newCodes) return <RecoveryCodes codes={newCodes} onDone={() => setNewCodes(null)} />;
   return (
     <div className="wrap section" style={{ paddingBlockStart: '2rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-        <h1 style={{ fontSize: 'var(--step-3)', margin: 0 }}>Governance portal</h1>
-        <span className="small muted">
-          {user.name} · {user.email} · <strong>{user.role}</strong>{' '}
-          <button className="btn btn-secondary" style={{ marginInlineStart: '.75rem' }} onClick={async () => {
-            const code = prompt('Enter a current 6-digit code from your authenticator app to generate new recovery codes (old codes stop working):');
-            if (!code) return;
-            const r = await api('POST', '/auth/mfa/recovery-codes', { code });
-            if (r.ok) setNewCodes(r.data.recoveryCodes);
-            else alert('That code is not valid.');
-          }}>
-            New recovery codes
+        <h1 style={{ fontSize: 'var(--step-3)', margin: 0 }}>{t.portal}</h1>
+        <span className="small muted" style={{ display: 'flex', flexWrap: 'wrap', gap: '.5rem', alignItems: 'center' }}>
+          <span>
+            {user.name} · <bdi dir="ltr">{user.email}</bdi> · <strong>{enumLabel(t, 'role', user.role)}</strong>
+          </span>
+          <button
+            className="btn btn-secondary"
+            onClick={async () => {
+              const code = prompt(t.auth.newRecoveryPrompt);
+              if (!code) return;
+              const r = await api('POST', '/auth/mfa/recovery-codes', { code });
+              if (r.ok) setNewCodes(r.data.recoveryCodes);
+              else alert(t.errors.INVALID_CODE);
+            }}
+          >
+            {t.auth.newRecovery}
           </button>
-          <button className="btn btn-secondary" style={{ marginInlineStart: '.75rem' }} onClick={async () => { await api('POST', '/auth/logout', {}); onLogout(); }}>
-            Sign out
+          <button className="btn btn-secondary" onClick={async () => { await api('POST', '/auth/logout', {}); onLogout(); }}>
+            {t.auth.signOut}
           </button>
         </span>
       </div>
       <div className="tabs" role="tablist" style={{ marginBlockStart: '1.5rem' }}>
-        {visible.map((t) => (
-          <button key={t.id} role="tab" aria-selected={t.id === current?.id} onClick={() => setActive(t.id)}>
-            {t.label}
+        {visible.map((x) => (
+          <button key={x.id} role="tab" aria-selected={x.id === current?.id} onClick={() => setActive(x.id)}>
+            {t.tabs[x.id]}
           </button>
         ))}
       </div>
@@ -247,7 +285,7 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
   );
 }
 
-function Flash({ msg }: { msg: { ok: boolean; text: string } | null }) {
+function Flash({ msg }: { msg: Msg }) {
   if (!msg) return null;
   return <p role="status" className={msg.ok ? 'success' : 'error'}>{msg.text}</p>;
 }
@@ -256,19 +294,21 @@ function Flash({ msg }: { msg: { ok: boolean; text: string } | null }) {
 /* Legal status & the donation gate                                     */
 /* ------------------------------------------------------------------ */
 function StatusPanel({ user }: { user: User }) {
+  const { t, locale } = useT();
   const [data, setData] = useState<any>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [confirm, setConfirm] = useState('');
+  const [msg, setMsg] = useState<Msg>(null);
+  const [confirmText, setConfirmText] = useState('');
   const load = useCallback(() => api('GET', '/status').then((r) => setData(r.data)), []);
   useEffect(() => void load(), [load]);
-  if (!data?.status) return <p>Loading…</p>;
+  if (!data?.status) return <p>{t.loading}</p>;
   const s = data.status;
   const editable = can(user.role, 'status:write');
+  const phrase = CONFIRM_PHRASES[locale];
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const nul = (k: string) => (String(fd.get(k) ?? '').trim() || null);
+    const nul = (k: string) => String(fd.get(k) ?? '').trim() || null;
     const r = await api('PUT', '/status', {
       einStatus: fd.get('einStatus'),
       einIssuedAt: nul('einIssuedAt'),
@@ -278,62 +318,65 @@ function StatusPanel({ user }: { user: User }) {
       bankAccountOpen: fd.get('bankAccountOpen') === 'on',
       bankAccountOpenedAt: nul('bankAccountOpenedAt'),
     });
-    setMsg(r.ok ? { ok: true, text: r.data.status.donationsEnabled === false && s.donationsEnabled ? 'Saved. Donations were automatically closed because a prerequisite regressed.' : 'Saved.' } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: true, text: r.data.status.donationsEnabled === false && s.donationsEnabled ? t.status.autoClosed : t.common.saved } : { ok: false, text: errText(t, r) });
     load();
   }
   async function toggle(enabled: boolean) {
-    const r = await api('PUT', '/status/donations', enabled ? { enabled, confirm } : { enabled });
-    setMsg(r.ok ? { ok: true, text: enabled ? 'Donations are now OPEN.' : 'Donations are now CLOSED.' } : { ok: false, text: errText(r) });
-    setConfirm('');
+    const r = await api('PUT', '/status/donations', enabled ? { enabled, confirm: confirmText } : { enabled });
+    setMsg(r.ok ? { ok: true, text: enabled ? t.status.nowOpen : t.status.nowClosed } : { ok: false, text: errText(t, r) });
+    setConfirmText('');
     load();
   }
   const open = data.envDonationsEnabled && s.donationsEnabled && data.gaps.length === 0;
+  const mark = (b: boolean) => (b ? '✓' : '✗');
 
   return (
     <div className="grid-2">
       <form onSubmit={save}>
-        <h2 style={{ fontSize: 'var(--step-2)' }}>Legal milestones</h2>
+        <h2 style={{ fontSize: 'var(--step-2)' }}>{t.status.milestones}</h2>
         <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0 }}>
-          <Select name="einStatus" label="EIN status" value={s.einStatus} options={['not_applied', 'applied', 'issued']} />
-          <Input name="einIssuedAt" label="EIN issued on" type="date" value={s.einIssuedAt} />
-          <Input name="einPublic" label="EIN (NN-NNNNNNN) — public once issued; never upload Form SS-4" value={s.einPublic} />
-          <Select name="exemptStatus" label="501(c)(3) status" value={s.exemptStatus} options={['not_applied', 'in_preparation', 'submitted', 'approved', 'denied']} />
-          <Input name="irsDeterminationAt" label="IRS determination letter date" type="date" value={s.irsDeterminationAt} />
+          <Select name="einStatus" value={s.einStatus} group="einStatus" options={['not_applied', 'applied', 'issued']} />
+          <Input name="einIssuedAt" type="date" value={s.einIssuedAt} />
+          <Input name="einPublic" value={s.einPublic} dir="ltr" />
+          <Select name="exemptStatus" value={s.exemptStatus} group="exemptStatus" options={['not_applied', 'in_preparation', 'submitted', 'approved', 'denied']} />
+          <Input name="irsDeterminationAt" type="date" value={s.irsDeterminationAt} />
           <label className="check field">
-            <input type="checkbox" name="bankAccountOpen" defaultChecked={s.bankAccountOpen} /> <span>Bank account open (requires EIN)</span>
+            <input type="checkbox" name="bankAccountOpen" defaultChecked={s.bankAccountOpen} /> <span>{t.fields.bankAccountOpen}</span>
           </label>
-          <Input name="bankAccountOpenedAt" label="Bank account opened on" type="date" value={s.bankAccountOpenedAt} />
-          <button className="btn btn-primary">Save milestones</button>
+          <Input name="bankAccountOpenedAt" type="date" value={s.bankAccountOpenedAt} />
+          <button className="btn btn-primary">{t.status.saveMilestones}</button>
         </fieldset>
         <Flash msg={msg} />
       </form>
       <div>
         <div className={`notice ${open ? 'info' : ''}`}>
-          <h2 style={{ fontSize: 'var(--step-2)' }}>Donation gate: {open ? 'OPEN' : 'CLOSED'}</h2>
+          <h2 style={{ fontSize: 'var(--step-2)' }}>{fmt(t.status.gate, { state: open ? t.status.open : t.status.closed })}</h2>
           <ul className="small">
-            <li>Deployment ceiling <code>DONATIONS_ENABLED</code>: {data.envDonationsEnabled ? '✓ true' : '✗ false'}</li>
-            <li>Board toggle: {s.donationsEnabled ? '✓ on' : '✗ off'}</li>
-            <li>EIN issued: {s.einStatus === 'issued' ? '✓' : '✗'}</li>
-            <li>IRS determination letter (501(c)(3) approved): {s.exemptStatus === 'approved' ? '✓' : '✗'}</li>
-            <li>Bank account open: {s.bankAccountOpen ? '✓' : '✗'}</li>
+            <li>{t.status.ceiling}: {mark(data.envDonationsEnabled)}</li>
+            <li>{t.status.boardToggle}: {mark(s.donationsEnabled)}</li>
+            <li>{t.status.einIssued}: {mark(s.einStatus === 'issued')}</li>
+            <li>{t.status.irsLetter}: {mark(s.exemptStatus === 'approved')}</li>
+            <li>{t.status.bankOpen}: {mark(s.bankAccountOpen)}</li>
           </ul>
-          <p className="small muted">The vetting packet forbids accepting or soliciting donations before the IRS determination letter arrives. The server enforces every condition above.</p>
+          <p className="small muted">{t.status.gateNote}</p>
           {can(user.role, 'donations:toggle') &&
             (s.donationsEnabled ? (
-              <button className="btn btn-danger" onClick={() => toggle(false)}>Close donations now</button>
+              <button className="btn btn-danger" onClick={() => toggle(false)}>{t.status.closeNow}</button>
             ) : (
               <>
                 <div className="field">
-                  <label htmlFor="confirm">Type: I CONFIRM THE LEGAL PREREQUISITES ARE MET</label>
-                  <input id="confirm" className="input" dir="ltr" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                  <label htmlFor="confirm">
+                    {t.status.typePhrase} <strong>{phrase}</strong>
+                  </label>
+                  <input id="confirm" className="input" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
                 </div>
-                <button className="btn btn-primary" disabled={confirm !== 'I CONFIRM THE LEGAL PREREQUISITES ARE MET'} onClick={() => toggle(true)}>
-                  Open donations
+                <button className="btn btn-primary" disabled={confirmText.trim() !== phrase} onClick={() => toggle(true)}>
+                  {t.status.openDonations}
                 </button>
               </>
             ))}
         </div>
-        <p className="small muted">Last updated {s.updatedAt} by {s.updatedBy ?? 'migration seed'}.</p>
+        <p className="small muted">{fmt(t.status.lastUpdated, { at: s.updatedAt.slice(0, 16).replace('T', ' '), by: s.updatedBy ?? t.status.seed })}</p>
         {open && can(user.role, 'waitlist:read') && <NoticePanel canSend={can(user.role, 'donations:toggle')} />}
       </div>
     </div>
@@ -342,26 +385,27 @@ function StatusPanel({ user }: { user: User }) {
 
 /** The single "donations are open" email waitlist subscribers consented to. */
 function NoticePanel({ canSend }: { canSend: boolean }) {
+  const { t } = useT();
   const [p, setP] = useState<any>(null);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const load = useCallback(() => api('GET', '/notice/donations-open').then((r) => r.ok && setP(r.data)), []);
   useEffect(() => void load(), [load]);
   if (!p) return null;
   async function sendAll() {
-    if (!confirm(`Send the one-time "donations are open" email to ${p.remaining} subscribers? Each person receives it at most once, and it cannot be recalled.`)) return;
+    if (!confirm(fmt(t.notice.confirm, { n: p.remaining }))) return;
     setBusy(true);
     setMsg(null);
     let total = 0;
     for (;;) {
       const r = await api('POST', '/notice/donations-open/batch');
       if (!r.ok) {
-        setMsg({ ok: false, text: `${errText(r)} — ${total} sent so far. You can retry; nobody will receive it twice.` });
+        setMsg({ ok: false, text: fmt(t.notice.partial, { error: errText(t, r), n: total }) });
         break;
       }
       total += r.data.sent;
       if (r.data.remaining === 0 || r.data.sent === 0) {
-        setMsg({ ok: true, text: `Done. ${total} emails sent.` });
+        setMsg({ ok: true, text: fmt(t.notice.done, { n: total }) });
         break;
       }
     }
@@ -370,33 +414,38 @@ function NoticePanel({ canSend }: { canSend: boolean }) {
   }
   return (
     <div className="notice info" style={{ marginBlockStart: '1.5rem' }}>
-      <h3 style={{ fontSize: 'var(--step-1)' }}>Notify the waitlist</h3>
+      <h3 style={{ fontSize: 'var(--step-1)' }}>{t.notice.title}</h3>
       <p className="small">
-        {p.notified} notified · {p.remaining} remaining · {p.subscribed} subscribed{p.startedAt ? ` · started ${p.startedAt.slice(0, 10)}` : ''}
+        {fmt(t.notice.progress, p)}
+        {p.startedAt ? ` · ${fmt(t.notice.started, { date: p.startedAt.slice(0, 10) })}` : ''}
       </p>
-      {!p.emailConfigured && <p className="error">Email is not configured (RESEND_API_KEY / EMAIL_FROM).</p>}
+      {!p.emailConfigured && <p className="error">{t.notice.notConfigured}</p>}
       {canSend && p.emailConfigured && p.remaining > 0 && (
-        <button className="btn btn-primary" disabled={busy} onClick={sendAll}>{busy ? 'Sending…' : `Send the one-time notice to ${p.remaining}`}</button>
+        <button className="btn btn-primary" disabled={busy} onClick={sendAll}>{busy ? t.notice.sending : fmt(t.notice.send, { n: p.remaining })}</button>
       )}
       <Flash msg={msg} />
     </div>
   );
 }
 
-function Input({ name, label, value, type = 'text', dir }: { name: string; label: string; value: unknown; type?: string; dir?: 'rtl' | 'ltr' }) {
+type FieldKey = keyof AdminDictionary['fields'];
+
+function Input({ name, label, value, type = 'text', dir }: { name: string; label?: string; value: unknown; type?: string; dir?: 'rtl' | 'ltr' }) {
+  const { t } = useT();
   return (
     <div className="field">
-      <label htmlFor={`f-${name}`}>{label}</label>
-      <input id={`f-${name}`} name={name} type={type} className="input" defaultValue={(value as string) ?? ''} dir={dir} step={type === 'number' ? 'any' : undefined} />
+      <label htmlFor={`f-${name}`}>{label ?? t.fields[name as FieldKey] ?? name}</label>
+      <input id={`f-${name}`} name={name} type={type} className="input" defaultValue={(value as string) ?? ''} dir={dir ?? (type === 'date' || type === 'email' || type === 'password' ? 'ltr' : undefined)} />
     </div>
   );
 }
-function Select({ name, label, value, options }: { name: string; label: string; value: string; options: readonly string[] }) {
+function Select({ name, label, value, options, group }: { name: string; label?: string; value: string; options: readonly string[]; group: EnumGroup }) {
+  const { t } = useT();
   return (
     <div className="field">
-      <label htmlFor={`f-${name}`}>{label}</label>
+      <label htmlFor={`f-${name}`}>{label ?? t.fields[name as FieldKey] ?? name}</label>
       <select id={`f-${name}`} name={name} className="input" defaultValue={value}>
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        {options.map((o) => <option key={o} value={o}>{enumLabel(t, group, o)}</option>)}
       </select>
     </div>
   );
@@ -405,112 +454,122 @@ function Select({ name, label, value, options }: { name: string; label: string; 
 /* ------------------------------------------------------------------ */
 /* Generic bilingual resource editor                                    */
 /* ------------------------------------------------------------------ */
+type Lang = 'en' | 'ar';
 type Field =
-  | { name: string; label: string; type: 'text' | 'textarea' | 'date'; dir?: 'rtl' | 'ltr'; nullable?: boolean }
-  | { name: string; label: string; type: 'number' | 'money'; nullable?: boolean }
-  | { name: string; label: string; type: 'checkbox' }
-  | { name: string; label: string; type: 'select'; options: readonly string[] }
-  | { name: string; label: string; type: 'lines'; dir?: 'rtl' | 'ltr' }
-  | { name: string; label: string; type: 'milestones' };
+  | { name: string; label: FieldKey; lang?: Lang; type: 'text' | 'textarea' | 'date'; nullable?: boolean; ltr?: boolean }
+  | { name: string; label: FieldKey; type: 'number' | 'money'; nullable?: boolean }
+  | { name: string; label: FieldKey; type: 'checkbox' }
+  | { name: string; label: FieldKey; type: 'select'; group: EnumGroup; options: readonly string[] }
+  | { name: string; label: FieldKey; lang: Lang; type: 'lines' }
+  | { name: string; label: FieldKey; type: 'milestones' };
 
-type ResourceDef = { path: string; title: string; writePerm: Permission; fields: Field[]; columns: string[]; canDelete: boolean; toForm?: (row: any) => any; scan?: boolean };
+type ColKey = keyof AdminDictionary['columns'];
+type ResourceDef = {
+  path: string;
+  title: keyof AdminDictionary['resources'];
+  writePerm: Permission;
+  fields: Field[];
+  columns: { key: ColKey; group?: EnumGroup }[];
+  canDelete: boolean;
+  toForm?: (row: any) => any;
+  scan?: boolean;
+};
 
 const REGIONS = ['undisclosed', 'north_gaza', 'gaza_city', 'deir_al_balah', 'khan_younis', 'rafah'] as const;
-const bi = (name: string, label: string, type: 'text' | 'textarea' = 'text'): Field[] => [
-  { name: `${name}En`, label: `${label} (English)`, type, dir: 'ltr' },
-  { name: `${name}Ar`, label: `${label} (العربية)`, type, dir: 'rtl' },
+const PUBLISH = ['draft', 'published'] as const;
+const bi = (name: string, label: FieldKey, type: 'text' | 'textarea' = 'text', nullable = false): Field[] => [
+  { name: `${name}En`, label, lang: 'en', type, nullable },
+  { name: `${name}Ar`, label, lang: 'ar', type, nullable },
 ];
 
 const PILLARS: ResourceDef = {
   path: '/pillars',
-  title: 'Pillars',
+  title: 'pillars',
   writePerm: 'content:write',
   canDelete: false,
-  columns: ['sortOrder', 'slug', 'titleEn', 'isFlagship', 'published'],
+  columns: [{ key: 'sortOrder' }, { key: 'slug' }, { key: 'titleEn' }, { key: 'isFlagship' }, { key: 'published' }],
   fields: [
-    { name: 'slug', label: 'Slug', type: 'text', dir: 'ltr' },
-    { name: 'sortOrder', label: 'Order', type: 'number' },
-    { name: 'icon', label: 'Icon', type: 'select', options: ['child', 'water', 'food', 'medical', 'shelter', 'education'] },
-    { name: 'isFlagship', label: 'Flagship', type: 'checkbox' },
-    ...bi('title', 'Title'),
-    ...bi('summary', 'Summary', 'textarea'),
-    ...bi('body', 'Body', 'textarea'),
-    { name: 'published', label: 'Published', type: 'checkbox' },
+    { name: 'slug', label: 'slug', type: 'text', ltr: true },
+    { name: 'sortOrder', label: 'sortOrder', type: 'number' },
+    { name: 'icon', label: 'icon', type: 'select', group: 'icon', options: ['child', 'water', 'food', 'medical', 'shelter', 'education'] },
+    { name: 'isFlagship', label: 'isFlagship', type: 'checkbox' },
+    ...bi('title', 'title'),
+    ...bi('summary', 'summary', 'textarea'),
+    ...bi('body', 'body', 'textarea'),
+    { name: 'published', label: 'published', type: 'checkbox' },
   ],
 };
 
 const PROJECTS: ResourceDef = {
   path: '/projects',
-  title: 'Verified projects',
+  title: 'projects',
   writePerm: 'content:write',
   canDelete: true,
-  columns: ['slug', 'titleEn', 'status', 'verified', 'published'],
+  columns: [{ key: 'slug' }, { key: 'titleEn' }, { key: 'status', group: 'projectStatus' }, { key: 'verified' }, { key: 'published' }],
   toForm: (r) => ({ ...r, objectivesEn: safeList(r.objectivesEn), objectivesAr: safeList(r.objectivesAr) }),
   fields: [
-    { name: 'slug', label: 'Slug', type: 'text', dir: 'ltr' },
-    { name: 'pillarId', label: 'Pillar id (e.g. pil_orphans)', type: 'text', dir: 'ltr' },
-    ...bi('title', 'Title'),
-    ...bi('summary', 'Summary', 'textarea'),
-    { name: 'objectivesEn', label: 'Objectives (English, one per line)', type: 'lines', dir: 'ltr' },
-    { name: 'objectivesAr', label: 'Objectives (العربية، سطر لكل هدف)', type: 'lines', dir: 'rtl' },
-    { name: 'status', label: 'Status', type: 'select', options: ['planned', 'active', 'completed', 'paused'] },
-    { name: 'region', label: 'Region (governorate level only)', type: 'select', options: REGIONS },
-    { name: 'fundingGoalCents', label: 'Funding goal (USD)', type: 'money' },
-    { name: 'fundingAllocatedCents', label: 'Allocated (USD)', type: 'money' },
-    { name: 'fundingSpentCents', label: 'Spent (USD)', type: 'money' },
-    { name: 'startDate', label: 'Start date', type: 'date', nullable: true },
-    { name: 'endDate', label: 'End date', type: 'date', nullable: true },
-    { name: 'verified', label: 'Verified (requires bilingual note)', type: 'checkbox' },
-    { name: 'verificationNoteEn', label: 'Verification note (English)', type: 'textarea', dir: 'ltr', nullable: true },
-    { name: 'verificationNoteAr', label: 'Verification note (العربية)', type: 'textarea', dir: 'rtl', nullable: true },
-    { name: 'milestones', label: 'Milestones — one per line: status | YYYY-MM-DD | English title | العنوان', type: 'milestones' },
-    { name: 'published', label: 'Published', type: 'checkbox' },
+    { name: 'slug', label: 'slug', type: 'text', ltr: true },
+    { name: 'pillarId', label: 'pillarId', type: 'text', ltr: true },
+    ...bi('title', 'title'),
+    ...bi('summary', 'summary', 'textarea'),
+    { name: 'objectivesEn', label: 'objectives', lang: 'en', type: 'lines' },
+    { name: 'objectivesAr', label: 'objectives', lang: 'ar', type: 'lines' },
+    { name: 'status', label: 'status', type: 'select', group: 'projectStatus', options: ['planned', 'active', 'completed', 'paused'] },
+    { name: 'region', label: 'region', type: 'select', group: 'region', options: REGIONS },
+    { name: 'fundingGoalCents', label: 'fundingGoalCents', type: 'money' },
+    { name: 'fundingAllocatedCents', label: 'fundingAllocatedCents', type: 'money' },
+    { name: 'fundingSpentCents', label: 'fundingSpentCents', type: 'money' },
+    { name: 'startDate', label: 'startDate', type: 'date', nullable: true },
+    { name: 'endDate', label: 'endDate', type: 'date', nullable: true },
+    { name: 'verified', label: 'verified', type: 'checkbox' },
+    ...bi('verificationNote', 'verificationNote', 'textarea', true),
+    { name: 'milestones', label: 'milestones', type: 'milestones' },
+    { name: 'published', label: 'published', type: 'checkbox' },
   ],
 };
 
 const UPDATES: ResourceDef = {
   path: '/field-updates',
-  title: 'Field updates',
+  title: 'updates',
   writePerm: 'content:write',
   canDelete: true,
   scan: true,
-  columns: ['eventDate', 'slug', 'titleEn', 'kind', 'status'],
+  columns: [{ key: 'eventDate' }, { key: 'slug' }, { key: 'titleEn' }, { key: 'kind', group: 'kind' }, { key: 'status', group: 'publish' }],
   fields: [
-    { name: 'slug', label: 'Slug', type: 'text', dir: 'ltr' },
-    { name: 'kind', label: 'Kind', type: 'select', options: ['dispatch', 'distribution'] },
-    { name: 'eventDate', label: 'Event date (published after the safety delay)', type: 'date' },
-    { name: 'region', label: 'Region (governorate level only)', type: 'select', options: REGIONS },
-    { name: 'projectId', label: 'Project id (optional)', type: 'text', dir: 'ltr', nullable: true },
-    { name: 'pillarId', label: 'Pillar id (optional)', type: 'text', dir: 'ltr', nullable: true },
-    ...bi('title', 'Title'),
-    ...bi('body', 'Body', 'textarea'),
-    { name: 'beneficiariesCount', label: 'People reached (aggregate count only)', type: 'number', nullable: true },
-    { name: 'itemsSummaryEn', label: 'Items distributed (English)', type: 'text', dir: 'ltr', nullable: true },
-    { name: 'itemsSummaryAr', label: 'Items distributed (العربية)', type: 'text', dir: 'rtl', nullable: true },
-    { name: 'piiReviewed', label: 'I reviewed this for names, faces, exact locations and other identifying details', type: 'checkbox' },
-    { name: 'status', label: 'Status', type: 'select', options: ['draft', 'published'] },
+    { name: 'slug', label: 'slug', type: 'text', ltr: true },
+    { name: 'kind', label: 'kind', type: 'select', group: 'kind', options: ['dispatch', 'distribution'] },
+    { name: 'eventDate', label: 'eventDate', type: 'date' },
+    { name: 'region', label: 'region', type: 'select', group: 'region', options: REGIONS },
+    { name: 'projectId', label: 'projectId', type: 'text', nullable: true, ltr: true },
+    { name: 'pillarId', label: 'pillarIdOptional', type: 'text', nullable: true, ltr: true },
+    ...bi('title', 'title'),
+    ...bi('body', 'body', 'textarea'),
+    { name: 'beneficiariesCount', label: 'beneficiariesCount', type: 'number', nullable: true },
+    ...bi('itemsSummary', 'itemsSummary', 'text', true),
+    { name: 'piiReviewed', label: 'piiReviewed', type: 'checkbox' },
+    { name: 'status', label: 'status', type: 'select', group: 'publish', options: PUBLISH },
   ],
 };
 
 const REPORTS: ResourceDef = {
   path: '/reports',
-  title: 'Financial reports',
+  title: 'reports',
   writePerm: 'reports:write',
   canDelete: true,
-  columns: ['periodEnd', 'slug', 'titleEn', 'status'],
+  columns: [{ key: 'periodEnd' }, { key: 'slug' }, { key: 'titleEn' }, { key: 'status', group: 'publish' }],
   fields: [
-    { name: 'slug', label: 'Slug', type: 'text', dir: 'ltr' },
-    { name: 'periodStart', label: 'Period start', type: 'date' },
-    { name: 'periodEnd', label: 'Period end', type: 'date' },
-    ...bi('title', 'Title'),
-    ...bi('summary', 'Summary', 'textarea'),
-    { name: 'totalReceivedCents', label: 'Total received (USD)', type: 'money' },
-    { name: 'programSpentCents', label: 'Program spending (USD)', type: 'money' },
-    { name: 'adminSpentCents', label: 'Administration (USD)', type: 'money' },
-    { name: 'fundraisingSpentCents', label: 'Fundraising (USD)', type: 'money' },
-    { name: 'totalSpentCents', label: 'Total spent (USD) — must equal the three above', type: 'money' },
-    { name: 'documentUrl', label: 'Public PDF URL (https)', type: 'text', dir: 'ltr', nullable: true },
-    { name: 'status', label: 'Status', type: 'select', options: ['draft', 'published'] },
+    { name: 'slug', label: 'slug', type: 'text', ltr: true },
+    { name: 'periodStart', label: 'periodStart', type: 'date' },
+    { name: 'periodEnd', label: 'periodEnd', type: 'date' },
+    ...bi('title', 'title'),
+    ...bi('summary', 'summary', 'textarea'),
+    { name: 'totalReceivedCents', label: 'totalReceivedCents', type: 'money' },
+    { name: 'programSpentCents', label: 'programSpentCents', type: 'money' },
+    { name: 'adminSpentCents', label: 'adminSpentCents', type: 'money' },
+    { name: 'fundraisingSpentCents', label: 'fundraisingSpentCents', type: 'money' },
+    { name: 'totalSpentCents', label: 'totalSpentCents', type: 'money' },
+    { name: 'documentUrl', label: 'documentUrl', type: 'text', nullable: true, ltr: true },
+    { name: 'status', label: 'status', type: 'select', group: 'publish', options: PUBLISH },
   ],
 };
 
@@ -523,8 +582,6 @@ function safeList(s: unknown): string[] {
     return [];
   }
 }
-
-const STRIP = new Set(['id', 'createdAt', 'updatedAt', 'publishedAt', 'verifiedAt', 'piiFlags', 'createdBy', 'currency']);
 
 function formToBody(def: ResourceDef, fd: FormData) {
   const out: Record<string, unknown> = {};
@@ -559,9 +616,10 @@ function formToBody(def: ResourceDef, fd: FormData) {
 }
 
 function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
+  const { t } = useT();
   const [rows, setRows] = useState<any[]>([]);
   const [editing, setEditing] = useState<any | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const writable = can(user.role, def.writePerm);
   const load = useCallback(() => api('GET', def.path).then((r) => r.ok && setRows(r.data)), [def.path]);
   useEffect(() => {
@@ -576,68 +634,77 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
     const r = editing?.id ? await api('PUT', `${def.path}/${editing.id}`, body) : await api('POST', def.path, body);
     if (r.ok) {
       const findings = r.data?.findings as { kind: string }[] | undefined;
-      setMsg({ ok: true, text: findings?.length ? `Saved. Privacy scan flagged for review: ${findings.map((f) => f.kind).join(', ')}` : 'Saved. Public cache invalidated.' });
+      setMsg({ ok: true, text: findings?.length ? fmt(t.resources.savedFlagged, { list: findings.map((f) => enumLabel(t, 'pii', f.kind)).join('، ') }) : t.common.savedCache });
       setEditing(null);
       load();
-    } else setMsg({ ok: false, text: errText(r) });
+    } else setMsg({ ok: false, text: errText(t, r) });
   }
   async function scan(e: React.MouseEvent<HTMLButtonElement>) {
-    const form = e.currentTarget.form!;
-    const r = await api('POST', `${def.path}/scan`, formToBody(def, new FormData(form)));
+    const r = await api('POST', `${def.path}/scan`, formToBody(def, new FormData(e.currentTarget.form!)));
     const f = (r.data?.findings ?? []) as { kind: string; sample: string; blocking: boolean }[];
-    setMsg(f.length ? { ok: false, text: `Privacy scan: ${f.map((x) => `${x.kind}${x.blocking ? ' (blocks publishing)' : ''} ${x.sample}`).join(' · ')}` } : { ok: true, text: 'Privacy scan: no issues found.' });
+    setMsg(
+      f.length
+        ? { ok: false, text: fmt(t.resources.scanFound, { list: f.map((x) => `${enumLabel(t, 'pii', x.kind)}${x.blocking ? ` (${t.resources.blocks})` : ''} ${x.sample}`).join(' · ') }) }
+        : { ok: true, text: t.resources.scanClean },
+    );
   }
   async function remove(id: string) {
-    if (!confirm('Delete permanently? This is recorded in the audit log.')) return;
+    if (!confirm(t.common.deleteConfirm)) return;
     const r = await api('DELETE', `${def.path}/${id}`);
-    setMsg(r.ok ? { ok: true, text: 'Deleted.' } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: true, text: t.common.deleted } : { ok: false, text: errText(t, r) });
     load();
   }
 
   const formValues = editing ? (def.toForm ? def.toForm(editing) : editing) : null;
+  const cell = (r: any, c: ResourceDef['columns'][number]) => {
+    const v = r[c.key];
+    if (typeof v === 'boolean') return v ? t.common.yes : t.common.no;
+    if (c.group) return enumLabel(t, c.group, v);
+    return String(v ?? '—');
+  };
 
   return (
     <div>
       <Flash msg={msg} />
       {editing ? (
         <form onSubmit={submit} key={editing.id ?? 'new'} style={{ maxInlineSize: '48rem' }}>
-          <h2 style={{ fontSize: 'var(--step-2)' }}>{editing.id ? `Edit ${editing.slug}` : `New — ${def.title}`}</h2>
+          <h2 style={{ fontSize: 'var(--step-2)' }}>{editing.id ? fmt(t.common.editing, { slug: editing.slug }) : fmt(t.common.newOf, { title: t.resources[def.title] })}</h2>
           {def.fields.map((f) => (
             <FieldInput key={f.name} f={f} value={formValues?.[f.name]} />
           ))}
           <div style={{ display: 'flex', gap: '.75rem', flexWrap: 'wrap' }}>
-            <button className="btn btn-primary">Save</button>
-            {def.scan && <button type="button" className="btn btn-secondary" onClick={scan}>Run privacy scan</button>}
-            <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>Cancel</button>
+            <button className="btn btn-primary">{t.common.save}</button>
+            {def.scan && <button type="button" className="btn btn-secondary" onClick={scan}>{t.resources.runScan}</button>}
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>{t.common.cancel}</button>
           </div>
         </form>
       ) : (
         <>
           {writable && (
             <p>
-              <button className="btn btn-primary" onClick={() => setEditing({})}>New</button>
+              <button className="btn btn-primary" onClick={() => setEditing({})}>{t.common.new}</button>
             </p>
           )}
           <div className="table-wrap">
             <table className="data">
               <thead>
                 <tr>
-                  {def.columns.map((c) => <th key={c}>{c}</th>)}
-                  <th />
+                  {def.columns.map((c) => <th key={c.key}>{t.columns[c.key]}</th>)}
+                  <th><span className="visually-hidden">{t.common.edit}</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={def.columns.length + 1} className="muted">None yet.</td>
+                    <td colSpan={def.columns.length + 1} className="muted">{t.common.none}</td>
                   </tr>
                 )}
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    {def.columns.map((c) => <td key={c}>{typeof r[c] === 'boolean' ? (r[c] ? '✓' : '—') : String(r[c] ?? '—')}</td>)}
+                    {def.columns.map((c) => <td key={c.key} dir={c.key === 'titleEn' || c.key === 'slug' ? 'auto' : undefined}>{cell(r, c)}</td>)}
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {writable && <button className="btn btn-secondary" onClick={() => setEditing(r)}>Edit</button>}{' '}
-                      {writable && def.canDelete && <button className="btn btn-secondary" onClick={() => remove(r.id)}>Delete</button>}
+                      {writable && <button className="btn btn-secondary" onClick={() => setEditing(r)}>{t.common.edit}</button>}{' '}
+                      {writable && def.canDelete && <button className="btn btn-secondary" onClick={() => remove(r.id)}>{t.common.delete}</button>}
                     </td>
                   </tr>
                 ))}
@@ -651,23 +718,27 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
 }
 
 function FieldInput({ f, value }: { f: Field; value: any }) {
+  const { t } = useT();
   const id = `r-${f.name}`;
+  const lang = 'lang' in f ? f.lang : undefined;
+  const label = `${t.fields[f.label]}${lang ? ` (${lang === 'en' ? t.common.english : t.common.arabic})` : ''}`;
   if (f.type === 'checkbox')
     return (
       <label className="check field">
-        <input type="checkbox" name={f.name} defaultChecked={!!value} /> <span>{f.label}</span>
+        <input type="checkbox" name={f.name} defaultChecked={!!value} /> <span>{label}</span>
       </label>
     );
   if (f.type === 'select')
     return (
       <div className="field">
-        <label htmlFor={id}>{f.label}</label>
+        <label htmlFor={id}>{label}</label>
         <select id={id} name={f.name} className="input" defaultValue={value ?? f.options[0]}>
-          {f.options.map((o) => <option key={o}>{o}</option>)}
+          {f.options.map((o) => <option key={o} value={o}>{enumLabel(t, f.group, o)}</option>)}
         </select>
       </div>
     );
-  const dir = 'dir' in f ? f.dir : 'ltr';
+  // Content direction follows the content language, not the UI language.
+  const dir: 'rtl' | 'ltr' | undefined = lang === 'ar' ? 'rtl' : lang === 'en' || ('ltr' in f && f.ltr) || f.type === 'date' || f.type === 'money' || f.type === 'number' || f.type === 'milestones' ? 'ltr' : undefined;
   let def: string = value ?? '';
   if (f.type === 'money') def = value != null && value !== '' ? String(Number(value) / 100) : '';
   if (f.type === 'lines') def = Array.isArray(value) ? value.join('\n') : '';
@@ -675,11 +746,20 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
   const multiline = f.type === 'textarea' || f.type === 'lines' || f.type === 'milestones';
   return (
     <div className="field">
-      <label htmlFor={id}>{f.label}</label>
+      <label htmlFor={id}>{label}</label>
       {multiline ? (
-        <textarea id={id} name={f.name} className="input" dir={dir} defaultValue={def} />
+        <textarea id={id} name={f.name} className="input" dir={dir} lang={lang} defaultValue={def} />
       ) : (
-        <input id={id} name={f.name} className="input" dir={dir} type={f.type === 'money' || f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} step={f.type === 'money' ? '0.01' : undefined} defaultValue={def} />
+        <input
+          id={id}
+          name={f.name}
+          className="input"
+          dir={dir}
+          lang={lang}
+          type={f.type === 'money' || f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
+          step={f.type === 'money' ? '0.01' : undefined}
+          defaultValue={def}
+        />
       )}
     </div>
   );
@@ -689,13 +769,14 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
 /* Crypto networks & transactions                                       */
 /* ------------------------------------------------------------------ */
 function CryptoPanel({ user }: { user: User }) {
+  const { t, locale } = useT();
   const [nets, setNets] = useState<any[]>([]);
   const [txs, setTxs] = useState<any[]>([]);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const load = useCallback(async () => {
-    const [n, t] = await Promise.all([api('GET', '/crypto/networks'), api('GET', '/crypto/transactions')]);
+    const [n, x] = await Promise.all([api('GET', '/crypto/networks'), api('GET', '/crypto/transactions')]);
     if (n.ok) setNets(n.data);
-    if (t.ok) setTxs(t.data);
+    if (x.ok) setTxs(x.data);
   }, []);
   useEffect(() => void load(), [load]);
   const canNet = can(user.role, 'networks:write');
@@ -709,45 +790,48 @@ function CryptoPanel({ user }: { user: User }) {
       receivingAddress: String(fd.get('receivingAddress') ?? '').trim() || null,
       minConfirmations: Number(fd.get('minConfirmations')),
     });
-    setMsg(r.ok ? { ok: true, text: `${id} saved.` } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: true, text: fmt(t.crypto.netSaved, { id }) } : { ok: false, text: errText(t, r) });
     load();
   }
   async function verify(id: string) {
     const r = await api('POST', `/crypto/transactions/${id}/verify`);
-    setMsg(r.ok ? { ok: r.data.outcome.status !== 'rejected', text: `${r.data.outcome.status}: ${r.data.outcome.note}` } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: r.data.outcome.status !== 'rejected', text: `${enumLabel(t, 'verifyOutcome', r.data.outcome.status)}: ${r.data.outcome.note}` } : { ok: false, text: errText(t, r) });
     load();
   }
   async function review(id: string, status: 'verified' | 'rejected') {
-    const note = prompt(`Reason for marking ${status}:`);
+    const note = prompt(t.crypto.reasonPrompt);
     if (!note) return;
     const r = await api('POST', `/crypto/transactions/${id}/review`, { status, note });
-    setMsg(r.ok ? { ok: true, text: 'Recorded.' } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: true, text: t.common.recorded } : { ok: false, text: errText(t, r) });
     load();
   }
 
   return (
     <div>
       <Flash msg={msg} />
-      <p className="notice small">
-        Receiving addresses must be controlled by Gaza Light under the dual-signature rule (spending over $1,000 needs two signatures), so use a multi-signature
-        wallet. Configure addresses only after the EIN and bank account exist. Addresses are validated for the selected network.
-      </p>
-      <h2 style={{ fontSize: 'var(--step-2)', marginBlockStart: '2rem' }}>Networks</h2>
+      <p className="notice small">{t.crypto.note}</p>
+      <h2 style={{ fontSize: 'var(--step-2)', marginBlockStart: '2rem' }}>{t.crypto.networks}</h2>
       <div className="table-wrap">
         <table className="data">
           <thead>
-            <tr><th>Network</th><th>Enabled</th><th>Receiving address</th><th>Min. confirmations</th><th /></tr>
+            <tr>
+              <th>{t.crypto.network}</th>
+              <th>{t.crypto.enabled} · {t.crypto.address} · {t.crypto.minConf}</th>
+            </tr>
           </thead>
           <tbody>
             {nets.map((n) => (
               <tr key={n.id}>
-                <td>{n.meta?.name?.en ?? n.id}<div className="muted small">{n.meta?.assets?.map((a: any) => a.symbol).join(', ')}</div></td>
-                <td colSpan={4}>
+                <td>
+                  {n.meta?.name?.[locale] ?? n.id}
+                  <div className="muted small" dir="ltr">{n.meta?.assets?.map((a: any) => a.symbol).join(', ')}</div>
+                </td>
+                <td>
                   <form onSubmit={(e) => saveNet(e, n.id)} style={{ display: 'flex', gap: '.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <input type="checkbox" name="enabled" defaultChecked={n.enabled} disabled={!canNet} aria-label="Enabled" />
-                    <input name="receivingAddress" className="input mono" dir="ltr" style={{ flex: '1 1 20rem' }} defaultValue={n.receivingAddress ?? ''} disabled={!canNet} aria-label="Receiving address" />
-                    <input name="minConfirmations" type="number" min={1} className="input" style={{ inlineSize: '6rem' }} defaultValue={n.minConfirmations} disabled={!canNet} aria-label="Minimum confirmations" />
-                    {canNet && <button className="btn btn-secondary">Save</button>}
+                    <input type="checkbox" name="enabled" defaultChecked={n.enabled} disabled={!canNet} aria-label={t.crypto.enabled} />
+                    <input name="receivingAddress" className="input mono" dir="ltr" style={{ flex: '1 1 20rem' }} defaultValue={n.receivingAddress ?? ''} disabled={!canNet} aria-label={t.crypto.address} />
+                    <input name="minConfirmations" type="number" min={1} className="input" style={{ inlineSize: '6rem' }} defaultValue={n.minConfirmations} disabled={!canNet} aria-label={t.crypto.minConf} />
+                    {canNet && <button className="btn btn-secondary">{t.common.save}</button>}
                   </form>
                 </td>
               </tr>
@@ -755,27 +839,27 @@ function CryptoPanel({ user }: { user: User }) {
           </tbody>
         </table>
       </div>
-      <h2 style={{ fontSize: 'var(--step-2)', marginBlockStart: '2rem' }}>Submitted transactions</h2>
+      <h2 style={{ fontSize: 'var(--step-2)', marginBlockStart: '2rem' }}>{t.crypto.transactions}</h2>
       <div className="table-wrap">
         <table className="data">
           <thead>
-            <tr><th>Date</th><th>Network / asset</th><th>Tx hash</th><th>Amount</th><th>Status</th><th /></tr>
+            <tr><th>{t.crypto.date}</th><th>{t.crypto.netAsset}</th><th>{t.crypto.hash}</th><th>{t.crypto.amount}</th><th>{t.crypto.status}</th><th><span className="visually-hidden">{t.common.edit}</span></th></tr>
           </thead>
           <tbody>
-            {txs.length === 0 && <tr><td colSpan={6} className="muted">None yet.</td></tr>}
-            {txs.map((t) => (
-              <tr key={t.id}>
-                <td>{t.createdAt.slice(0, 16).replace('T', ' ')}</td>
-                <td>{t.networkId} · {t.asset}</td>
-                <td className="mono" style={{ maxInlineSize: '16rem', overflowWrap: 'anywhere' }}>{t.txHash}</td>
-                <td>{t.amount ?? '—'}</td>
-                <td>{t.status}{t.verificationNote && <div className="small muted">{t.verificationNote}</div>}</td>
+            {txs.length === 0 && <tr><td colSpan={6} className="muted">{t.common.none}</td></tr>}
+            {txs.map((x) => (
+              <tr key={x.id}>
+                <td dir="ltr">{x.createdAt.slice(0, 16).replace('T', ' ')}</td>
+                <td dir="ltr">{x.networkId} · {x.asset}</td>
+                <td className="mono" dir="ltr" style={{ maxInlineSize: '16rem', overflowWrap: 'anywhere' }}>{x.txHash}</td>
+                <td dir="ltr">{x.amount ?? '—'}</td>
+                <td>{enumLabel(t, 'txStatus', x.status)}{x.verificationNote && <div className="small muted">{x.verificationNote}</div>}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
-                  {canVerify && t.status === 'submitted' && (
+                  {canVerify && x.status === 'submitted' && (
                     <>
-                      <button className="btn btn-secondary" onClick={() => verify(t.id)}>Verify on-chain</button>{' '}
-                      <button className="btn btn-secondary" onClick={() => review(t.id, 'verified')}>Mark verified</button>{' '}
-                      <button className="btn btn-secondary" onClick={() => review(t.id, 'rejected')}>Reject</button>
+                      <button className="btn btn-secondary" onClick={() => verify(x.id)}>{t.crypto.verifyOnChain}</button>{' '}
+                      <button className="btn btn-secondary" onClick={() => review(x.id, 'verified')}>{t.crypto.markVerified}</button>{' '}
+                      <button className="btn btn-secondary" onClick={() => review(x.id, 'rejected')}>{t.crypto.reject}</button>
                     </>
                   )}
                 </td>
@@ -790,40 +874,42 @@ function CryptoPanel({ user }: { user: User }) {
 
 /* ------------------------------------------------------------------ */
 function WaitlistPanel() {
+  const { t } = useT();
   const [rows, setRows] = useState<any[]>([]);
   const [reveal, setReveal] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const load = useCallback(() => api('GET', `/waitlist${reveal ? '?reveal=1' : ''}`).then((r) => r.ok && setRows(r.data)), [reveal]);
   useEffect(() => void load(), [load]);
   async function erase(id: string) {
-    if (!confirm('Permanently erase this subscriber? (right-to-erasure)')) return;
+    if (!confirm(t.waitlist.eraseConfirm)) return;
     const r = await api('DELETE', `/waitlist/${id}`);
-    setMsg(r.ok ? { ok: true, text: 'Erased.' } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: true, text: t.waitlist.erased } : { ok: false, text: errText(t, r) });
     load();
   }
   const active = rows.filter((r) => r.status === 'subscribed').length;
   return (
     <div>
       <Flash msg={msg} />
-      <p>
-        {active} subscribed · {rows.length - active} unsubscribed.{' '}
-        <label className="small" style={{ marginInlineStart: '1rem' }}>
-          <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} /> Reveal full emails (audited)
-        </label>{' '}
-        <a className="btn btn-secondary" href="/api/admin/waitlist/export.csv" style={{ marginInlineStart: '1rem' }}>Export CSV (audited)</a>
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+        <span>{fmt(t.waitlist.counts, { active, inactive: rows.length - active })}</span>
+        <label className="small">
+          <input type="checkbox" checked={reveal} onChange={(e) => setReveal(e.target.checked)} /> {t.waitlist.reveal}
+        </label>
+        <a className="btn btn-secondary" href="/api/admin/waitlist/export.csv">{t.waitlist.export}</a>
       </p>
       <div className="table-wrap">
         <table className="data">
-          <thead><tr><th>Email</th><th>Lang</th><th>Interests</th><th>Consent</th><th>Status</th><th /></tr></thead>
+          <thead><tr><th>{t.waitlist.email}</th><th>{t.waitlist.lang}</th><th>{t.waitlist.interests}</th><th>{t.waitlist.consent}</th><th>{t.waitlist.status}</th><th><span className="visually-hidden">{t.waitlist.erase}</span></th></tr></thead>
           <tbody>
+            {rows.length === 0 && <tr><td colSpan={6} className="muted">{t.common.none}</td></tr>}
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="mono" dir="ltr">{r.email}</td>
-                <td>{r.locale}</td>
-                <td className="small">{safeList(r.interests).join(', ') || '—'}</td>
-                <td className="small">{r.consentVersion} · {r.consentedAt.slice(0, 10)}</td>
-                <td>{r.status}</td>
-                <td><button className="btn btn-secondary" onClick={() => erase(r.id)}>Erase</button></td>
+                <td>{r.locale === 'ar' ? t.common.arabic : t.common.english}</td>
+                <td className="small" dir="ltr">{safeList(r.interests).join(', ') || '—'}</td>
+                <td className="small" dir="ltr">{r.consentVersion} · {r.consentedAt.slice(0, 10)}</td>
+                <td>{enumLabel(t, 'subStatus', r.status)}</td>
+                <td><button className="btn btn-secondary" onClick={() => erase(r.id)}>{t.waitlist.erase}</button></td>
               </tr>
             ))}
           </tbody>
@@ -834,6 +920,7 @@ function WaitlistPanel() {
 }
 
 function AuditPanel() {
+  const { t } = useT();
   const [entries, setEntries] = useState<any[]>([]);
   const [next, setNext] = useState<number | null>(null);
   const [chain, setChain] = useState<string>('');
@@ -848,36 +935,45 @@ function AuditPanel() {
   return (
     <div>
       <p>
-        <button className="btn btn-secondary" onClick={async () => { const r = await api('GET', '/audit/verify'); setChain(r.data.ok ? `✓ Hash chain intact (${r.data.count} entries).` : `✗ Chain broken at entry #${r.data.brokenAt}.`); }}>
-          Verify hash chain
+        <button
+          className="btn btn-secondary"
+          onClick={async () => {
+            const r = await api('GET', '/audit/verify');
+            setChain(r.data.ok ? fmt(t.audit.intact, { n: r.data.count }) : fmt(t.audit.broken, { id: r.data.brokenAt }));
+          }}
+        >
+          {t.audit.verify}
         </button>{' '}
         <span role="status">{chain}</span>
       </p>
       <div className="table-wrap">
         <table className="data">
-          <thead><tr><th>#</th><th>When (UTC)</th><th>Who</th><th>Action</th><th>Entity</th><th>Change</th></tr></thead>
+          <thead><tr><th>#</th><th>{t.audit.when}</th><th>{t.audit.who}</th><th>{t.audit.action}</th><th>{t.audit.entity}</th><th>{t.audit.change}</th></tr></thead>
           <tbody>
             {entries.map((e) => (
               <tr key={e.id}>
                 <td>{e.id}</td>
-                <td className="small">{e.at.replace('T', ' ').slice(0, 19)}</td>
-                <td className="small">{e.actorEmail ?? 'system'}</td>
-                <td><code>{e.action}</code></td>
-                <td className="small">{e.entityType}{e.entityId ? ` · ${e.entityId}` : ''}</td>
+                <td className="small" dir="ltr">{e.at.replace('T', ' ').slice(0, 19)}</td>
+                <td className="small" dir="ltr">{e.actorEmail ?? t.audit.system}</td>
+                <td dir="ltr"><code>{e.action}</code></td>
+                <td className="small" dir="ltr">{e.entityType}{e.entityId ? ` · ${e.entityId}` : ''}</td>
                 <td><pre className="small mono" style={{ whiteSpace: 'pre-wrap', margin: 0, maxInlineSize: '28rem' }} dir="ltr">{e.diff === '{}' ? '' : e.diff}</pre></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {next && <button className="btn btn-secondary" onClick={() => load(next)}>Load older</button>}
+      {next && <button className="btn btn-secondary" onClick={() => load(next)}>{t.audit.older}</button>}
     </div>
   );
 }
 
+const ROLES = ['viewer', 'editor', 'finance', 'super_admin'] as const;
+
 function UsersPanel({ self }: { self: User }) {
+  const { t } = useT();
   const [rows, setRows] = useState<any[]>([]);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
   const load = useCallback(() => api('GET', '/users').then((r) => r.ok && setRows(r.data)), []);
   useEffect(() => void load(), [load]);
   async function create(e: FormEvent<HTMLFormElement>) {
@@ -885,13 +981,13 @@ function UsersPanel({ self }: { self: User }) {
     const form = e.currentTarget;
     const fd = new FormData(form);
     const r = await api('POST', '/users', { email: fd.get('email'), name: fd.get('name'), role: fd.get('role'), password: fd.get('password') });
-    setMsg(r.ok ? { ok: true, text: 'User created.' } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: true, text: t.users.created } : { ok: false, text: errText(t, r) });
     if (r.ok) form.reset();
     load();
   }
   async function patch(id: string, body: object) {
     const r = await api('PATCH', `/users/${id}`, body);
-    setMsg(r.ok ? { ok: true, text: 'Updated.' } : { ok: false, text: errText(r) });
+    setMsg(r.ok ? { ok: true, text: t.common.updated } : { ok: false, text: errText(t, r) });
     load();
   }
   return (
@@ -899,42 +995,48 @@ function UsersPanel({ self }: { self: User }) {
       <div className="table-wrap">
         <Flash msg={msg} />
         <table className="data">
-          <thead><tr><th>User</th><th>Role</th><th>Active</th><th>2-step</th><th>Last login</th></tr></thead>
+          <thead><tr><th>{t.users.user}</th><th>{t.users.role}</th><th>{t.users.active}</th><th>{t.users.twoStep}</th><th>{t.users.lastLogin}</th></tr></thead>
           <tbody>
             {rows.map((u) => (
               <tr key={u.id}>
-                <td>{u.name}<div className="small muted">{u.email}</div></td>
+                <td>{u.name}<div className="small muted" dir="ltr">{u.email}</div></td>
                 <td>
-                  <select className="input" value={u.role} disabled={u.id === self.userId} onChange={(e) => patch(u.id, { role: e.target.value })}>
-                    {['super_admin', 'editor', 'finance', 'viewer'].map((r) => <option key={r}>{r}</option>)}
+                  <select className="input" value={u.role} disabled={u.id === self.userId} onChange={(e) => patch(u.id, { role: e.target.value })} aria-label={t.users.role}>
+                    {ROLES.map((r) => <option key={r} value={r}>{enumLabel(t, 'role', r)}</option>)}
                   </select>
                 </td>
-                <td><input type="checkbox" checked={u.active} disabled={u.id === self.userId} onChange={(e) => patch(u.id, { active: e.target.checked })} aria-label="Active" /></td>
+                <td><input type="checkbox" checked={u.active} disabled={u.id === self.userId} onChange={(e) => patch(u.id, { active: e.target.checked })} aria-label={t.users.active} /></td>
                 <td className="small">
-                  {u.totpEnabled ? '✓' : 'Not set up'}
+                  {u.totpEnabled ? '✓' : t.users.notSetUp}
                   {u.totpEnabled && u.id !== self.userId && (
-                    <button className="btn btn-secondary" style={{ marginInlineStart: '.5rem' }} onClick={async () => {
-                      if (!confirm(`Reset two-step verification for ${u.email}? They will be signed out everywhere and must set it up again.`)) return;
-                      const r = await api('POST', `/users/${u.id}/reset-mfa`);
-                      setMsg(r.ok ? { ok: true, text: 'Two-step verification reset.' } : { ok: false, text: errText(r) });
-                      load();
-                    }}>Reset</button>
+                    <button
+                      className="btn btn-secondary"
+                      style={{ marginInlineStart: '.5rem' }}
+                      onClick={async () => {
+                        if (!confirm(fmt(t.users.resetConfirm, { email: u.email }))) return;
+                        const r = await api('POST', `/users/${u.id}/reset-mfa`);
+                        setMsg(r.ok ? { ok: true, text: t.users.resetDone } : { ok: false, text: errText(t, r) });
+                        load();
+                      }}
+                    >
+                      {t.users.reset}
+                    </button>
                   )}
                 </td>
-                <td className="small">{u.lastLoginAt?.slice(0, 16).replace('T', ' ') ?? '—'}</td>
+                <td className="small" dir="ltr">{u.lastLoginAt?.slice(0, 16).replace('T', ' ') ?? '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <form onSubmit={create}>
-        <h2 style={{ fontSize: 'var(--step-2)' }}>Add a user</h2>
-        <Input name="name" label="Name" value="" />
-        <Input name="email" label="Email" value="" type="email" dir="ltr" />
-        <Select name="role" label="Role" value="viewer" options={['viewer', 'editor', 'finance', 'super_admin']} />
-        <Input name="password" label="Initial password (14+ characters)" value="" type="password" dir="ltr" />
-        <button className="btn btn-primary">Create</button>
-        <p className="small muted">New users set up two-step verification at their first sign-in.</p>
+        <h2 style={{ fontSize: 'var(--step-2)' }}>{t.users.add}</h2>
+        <Input name="name" value="" />
+        <Input name="email" value="" type="email" />
+        <Select name="role" value="viewer" group="role" options={ROLES} />
+        <Input name="password" value="" type="password" />
+        <button className="btn btn-primary">{t.users.create}</button>
+        <p className="small muted">{t.users.firstSignIn}</p>
       </form>
     </div>
   );
