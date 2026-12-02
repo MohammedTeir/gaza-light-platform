@@ -15,6 +15,9 @@ FIELD_PUBLISH_DELAY_HOURS = "72"
 # Public Turnstile site key (bot challenge on the waitlist). Empty = disabled.
 # Cloudflare test key that always passes: "1x00000000000000000000AA"
 TURNSTILE_SITE_KEY = ""
+# Sender for the one-time "donations are open" notice (domain must be verified with SPF/DKIM + DMARC).
+EMAIL_FROM = "Gaza Light <notify@gazalight.org>"
+EMAIL_REPLY_TO = "contact@gazalight.org"
 
 [[d1_databases]]
 binding = "DB"
@@ -28,5 +31,5 @@ id = "00000000000000000000000000000000" # replace with `wrangler kv namespace cr
 
 # Secrets (never commit): set with `wrangler pages secret put <NAME>` or in .dev.vars locally.
 #   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, HASH_PEPPER, MFA_ENCRYPTION_KEY,
-#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY,
+#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY, RESEND_API_KEY,
 #   EVM_RPC_ETHEREUM, EVM_RPC_POLYGON, EVM_RPC_ARBITRUM, EVM_RPC_BSC, SOLANA_RPC_URL, BITCOIN_API_URL

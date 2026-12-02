@@ -334,7 +334,51 @@ function StatusPanel({ user }: { user: User }) {
             ))}
         </div>
         <p className="small muted">Last updated {s.updatedAt} by {s.updatedBy ?? 'migration seed'}.</p>
+        {open && can(user.role, 'waitlist:read') && <NoticePanel canSend={can(user.role, 'donations:toggle')} />}
       </div>
+    </div>
+  );
+}
+
+/** The single "donations are open" email waitlist subscribers consented to. */
+function NoticePanel({ canSend }: { canSend: boolean }) {
+  const [p, setP] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const load = useCallback(() => api('GET', '/notice/donations-open').then((r) => r.ok && setP(r.data)), []);
+  useEffect(() => void load(), [load]);
+  if (!p) return null;
+  async function sendAll() {
+    if (!confirm(`Send the one-time "donations are open" email to ${p.remaining} subscribers? Each person receives it at most once, and it cannot be recalled.`)) return;
+    setBusy(true);
+    setMsg(null);
+    let total = 0;
+    for (;;) {
+      const r = await api('POST', '/notice/donations-open/batch');
+      if (!r.ok) {
+        setMsg({ ok: false, text: `${errText(r)} — ${total} sent so far. You can retry; nobody will receive it twice.` });
+        break;
+      }
+      total += r.data.sent;
+      if (r.data.remaining === 0 || r.data.sent === 0) {
+        setMsg({ ok: true, text: `Done. ${total} emails sent.` });
+        break;
+      }
+    }
+    setBusy(false);
+    load();
+  }
+  return (
+    <div className="notice info" style={{ marginBlockStart: '1.5rem' }}>
+      <h3 style={{ fontSize: 'var(--step-1)' }}>Notify the waitlist</h3>
+      <p className="small">
+        {p.notified} notified · {p.remaining} remaining · {p.subscribed} subscribed{p.startedAt ? ` · started ${p.startedAt.slice(0, 10)}` : ''}
+      </p>
+      {!p.emailConfigured && <p className="error">Email is not configured (RESEND_API_KEY / EMAIL_FROM).</p>}
+      {canSend && p.emailConfigured && p.remaining > 0 && (
+        <button className="btn btn-primary" disabled={busy} onClick={sendAll}>{busy ? 'Sending…' : `Send the one-time notice to ${p.remaining}`}</button>
+      )}
+      <Flash msg={msg} />
     </div>
   );
 }

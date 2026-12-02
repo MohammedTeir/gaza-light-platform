@@ -64,6 +64,7 @@ import { getNetwork } from '../../../services/crypto/registry';
 import { ADDRESS_VALIDATORS } from '../../../services/crypto/validate';
 import { verifyOnChain } from '../../../services/crypto/verify';
 import { toCsv } from '../../../services/waitlist';
+import { NoticeError, noticeProgress, sendNoticeBatch } from '../../../services/notice';
 import { isProduction } from '../../../context';
 
 type C = Context<AppEnv>;
@@ -447,6 +448,22 @@ const cryptoRoutes = new Hono<AppEnv>()
 /* ------------------------------------------------------------------ */
 const maskEmail = (e: string) => e.replace(/^(.)(.*)(@.*)$/, (_m, a: string, b: string, d: string) => `${a}${'•'.repeat(Math.min(6, b.length))}${d}`);
 
+const noticeRoutes = new Hono<AppEnv>()
+  .get('/donations-open', requirePerm('waitlist:read'), async (c) => c.json(await noticeProgress(c.var.ctx)))
+  .post('/donations-open/batch', requirePerm('donations:toggle'), async (c) => {
+    try {
+      const r = await sendNoticeBatch(c.var.ctx);
+      if (r.sent > 0) await writeAudit(c.var.ctx, actor(c), 'notice.donations_open.batch', 'waitlist_subscribers', null, r, meta(c));
+      return c.json(r);
+    } catch (e) {
+      if (e instanceof NoticeError) {
+        if (e.code === 'SEND_FAILED') await writeAudit(c.var.ctx, actor(c), 'notice.donations_open.failed', 'waitlist_subscribers', null, { error: e.message }, meta(c));
+        return c.json({ error: e.code, message: e.message }, e.code === 'SEND_FAILED' ? 502 : 409);
+      }
+      throw e;
+    }
+  });
+
 const waitlistRoutes = new Hono<AppEnv>()
   .get('/', requirePerm('waitlist:read'), async (c) => {
     const rows = await c.var.ctx.db.select().from(waitlistSubscribers).orderBy(desc(waitlistSubscribers.createdAt)).limit(1000);
@@ -536,5 +553,6 @@ export const adminRoutes = new Hono<AppEnv>()
   .route('/reports', reportRoutes)
   .route('/crypto', cryptoRoutes)
   .route('/waitlist', waitlistRoutes)
+  .route('/notice', noticeRoutes)
   .route('/audit', auditRoutes)
   .route('/users', userRoutes);

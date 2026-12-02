@@ -14,6 +14,10 @@ interface CloudflareEnv {
   /** Public Turnstile site key ([vars]); the widget + server check run only if this AND the secret are set. */
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
+  /** Transactional email (Resend). The one-time donations-open notice needs both. */
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+  EMAIL_REPLY_TO?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   EVM_RPC_ETHEREUM?: string;

@@ -35,7 +35,9 @@ export function createApp(overrides: ContextOverrides = {}) {
 
   // CSRF defence-in-depth: browsers always send Origin on unsafe cross-site requests.
   app.use('*', async (c, next) => {
-    if (UNSAFE.has(c.req.method) && !c.req.path.startsWith('/api/webhooks/')) {
+    // Exempt: signed webhooks, and RFC 8058 one-click unsubscribe (mailbox providers send no Origin;
+    // the high-entropy token in the URL is the credential and the action is harmless).
+    if (UNSAFE.has(c.req.method) && !c.req.path.startsWith('/api/webhooks/') && c.req.path !== '/api/waitlist/unsubscribe') {
       const origin = c.req.header('origin');
       const allowed = new URL(c.env.SITE_URL).origin;
       // Host is set by the browser (not scriptable), so same-host requests are same-origin

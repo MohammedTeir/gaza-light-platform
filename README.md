@@ -106,6 +106,11 @@ addresses render.
    against its network.
 3. Set the Stripe secrets, then set `DONATIONS_ENABLED=true` and redeploy (the env var is the ceiling).
 4. A super admin types the confirmation phrase and opens donations.
+5. **Notify the waitlist** (Portal → Legal status & giving). This sends the single email subscribers consented
+   to, in their language, with one-click unsubscribe. The server allows it only while the gate is open and
+   sends to each person at most once, in batches of 50. Before this step, verify the sending domain with
+   the email provider (SPF + DKIM) and publish a DMARC record for gazalight.org. Set `RESEND_API_KEY` as a
+   secret, plus `EMAIL_FROM` and `EMAIL_REPLY_TO` in `[vars]`.
 
 ---
 
@@ -167,6 +172,9 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
       unknown users, 5-strike lockout, per-IP and per-email login rate limits (fail closed in production)
 - [x] RBAC on every admin route; the UI only hides controls
 - [x] Audit log: append-only via triggers, hash-chained, `prev_hash` unique, secrets redacted, verify endpoint
+- [x] Email: one message only (the donations-open notice), server-enforced: gate must be open, at-most-once per
+      subscriber via an atomic claim, fresh unsubscribe token per email, RFC 8058 one-click unsubscribe, no
+      signup confirmations and no campaign tool
 - [x] Waitlist: explicit versioned consent, non-enumerating responses, honeypot, Cloudflare Turnstile (enforced only when both the site key and
       secret are set, matching when the widget renders; tokens reset after every submit),
       rate limits, masked emails by default, audited reveal/export, CSV formula-injection guard, hard erasure
@@ -183,8 +191,6 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
 
 ## 6. Next steps
 
-- **Transactional email** (e.g. Cloudflare Email Workers or Resend) to send the one "donations are open"
-  notice and unsubscribe links. The tokens already exist in `services/waitlist.ts`.
 - **Arabic admin UI chrome.** Admin labels are English today; content fields are bilingual and RTL-aware.
 - Migrate from `next-on-pages` to OpenNext on Workers when the stack lock allows.
 - Re-verify token contract addresses in `crypto/registry.ts` against issuer docs before enabling any network.
