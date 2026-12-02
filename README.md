@@ -129,7 +129,7 @@ npm run dev                                    # next dev with D1/KV bindings vi
 # or, closest to production:
 npm run preview                                # next-on-pages build + wrangler pages dev (:8788)
 
-npm test                                       # 35 tests: unit + API integration on Miniflare D1/KV
+npm test                                       # 63 tests: unit + API integration on Miniflare D1/KV
 npm run typecheck
 ```
 
@@ -144,6 +144,9 @@ wrangler kv namespace create CACHE             # copy id into wrangler.toml
 npm run db:migrate:remote                     # if a migration changes public content, bump CACHE_VERSION in src/server/cache/kv.ts
 wrangler pages secret put HASH_PEPPER          # openssl rand -hex 32
 wrangler pages secret put MFA_ENCRYPTION_KEY   # openssl rand -base64 32 (encrypts TOTP secrets)
+#   ↑ required BEFORE the first admin signs in (2FA enrolment fails without it).
+#   Never reuse the example HASH_PEPPER / MFA_ENCRYPTION_KEY values from .dev.vars.example.
+#   Changing MFA_ENCRYPTION_KEY later invalidates every enrolled authenticator.
 wrangler pages secret put UPSTASH_REDIS_REST_URL
 wrangler pages secret put UPSTASH_REDIS_REST_TOKEN
 # bot challenge: set TURNSTILE_SITE_KEY in Pages env vars, then: wrangler pages secret put TURNSTILE_SECRET_KEY
@@ -191,8 +194,15 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
 
 ## 6. Next steps
 
-- **Arabic admin UI chrome.** Admin labels are English today; content fields are bilingual and RTL-aware.
-- Migrate from `next-on-pages` to OpenNext on Workers when the stack lock allows.
-- Re-verify token contract addresses in `crypto/registry.ts` against issuer docs before enabling any network.
-- Have counsel review the compliance copy and the Arabic rendering of the legal name («غزة لايت»).
-- Run `npx impeccable detect src/` and a `/jury` blind critique before launch (DESIGN.md §10).
+- **Hosting adapter decision.** `next-on-pages` is deprecated and runs here with an override of its Next.js
+  version cap. Cloudflare's supported path is OpenNext, which deploys to **Workers, not Pages**. Moving
+  would change the locked "Pages + Pages Functions" stack, so it needs a board/owner decision.
+- **Native-speaker review of all Arabic.** This covers the public copy, the admin portal, the donations-open
+  email, and the Arabic confirmation phrase («أؤكد استيفاء المتطلبات القانونية»). Also confirm the
+  rendering of the legal name («غزة لايت»).
+- **Counsel review.** Covers the compliance copy, whether the waitlist counts as solicitation before the IRS
+  letter, state charitable-solicitation registration (consider a sixth gate condition), and the wording
+  of the donations-open email.
+- **Live checks that need real accounts:** a real Resend send (only tested with a faked provider), Stripe,
+  and the blockchain RPCs.
+- `/jury` blind critique (juliobsz/skills) was not run; impeccable and axe were (DESIGN.md §12).

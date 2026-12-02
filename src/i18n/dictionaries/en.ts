@@ -75,7 +75,7 @@ const en = {
     exempt: 'Tax-exempt status',
     exemptPending: '501(c)(3) application (full Form 1023) is in preparation. Gaza Light is not yet an IRS-approved tax-exempt organization.',
     exemptSubmitted: '501(c)(3) application submitted to the IRS; determination pending. Gaza Light is not yet an IRS-approved tax-exempt organization.',
-    exemptApproved: 'IRS-approved 501(c)(3) public charity. Determination letter dated',
+    exemptApproved: 'Recognized by the IRS as tax-exempt under section 501(c)(3). Determination letter dated',
     howTitle: 'How to verify independently',
     howBody:
       'The Articles of Incorporation are a public record with the Wyoming Secretary of State. Search the business registry for "Gaza Light" or ID 2026-002138182.',
@@ -117,7 +117,7 @@ const en = {
     },
     open: {
       heading: 'Support Gaza Light',
-      taxNote: 'Gaza Light is an IRS-approved 501(c)(3) public charity. Gifts are tax-deductible to the extent allowed by law.',
+      taxNote: 'Gaza Light is recognized by the IRS as tax-exempt under section 501(c)(3). Gifts are tax-deductible to the extent allowed by law.',
       designation: 'Where should your gift go?',
       general: 'Where most needed (general fund)',
       card: 'Card or bank',
@@ -216,7 +216,7 @@ const en = {
   footer: {
     legal: 'Gaza Light is a public benefit nonprofit corporation, State of Wyoming, USA. Wyoming ID 2026-002138182.',
     notExempt: 'Not yet an IRS-approved tax-exempt organization. Donations are not accepted at this time.',
-    exempt: 'IRS-approved 501(c)(3) public charity.',
+    exempt: 'Recognized by the IRS as tax-exempt under section 501(c)(3).',
     nonPartisan: 'Gaza Light is humanitarian and non-partisan.',
     privacy: 'Privacy',
   },

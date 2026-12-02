@@ -59,7 +59,7 @@ function compose(locale: 'en' | 'ar', site: string, unsubscribeUrl: string, dete
           subject: 'باب التبرعات لدى «غزة لايت» مفتوح الآن',
           lines: [
             'السلام عليكم،',
-            `أصبحت «غزة لايت» الآن جمعية خيرية عامة معتمدة من مصلحة الضرائب الأمريكية بموجب البند \u2066501(c)(3)\u2069${dateLine}، وأصبح بإمكاننا قبول التبرعات. التبرعات قابلة للخصم الضريبي في الحدود التي يسمح بها القانون.`,
+            `أصبحت «غزة لايت» الآن معترفًا بها من مصلحة الضرائب الأمريكية كمنظمة معفاة من الضرائب بموجب البند \u2066501(c)(3)\u2069${dateLine}، وأصبح بإمكاننا قبول التبرعات. التبرعات قابلة للخصم الضريبي في الحدود التي يسمح بها القانون.`,
             `للتبرع: ${donate}`,
             `للتحقق من وضعنا القانوني: ${verify}`,
             'شكرًا لانتظارك معنا.',
@@ -70,7 +70,7 @@ function compose(locale: 'en' | 'ar', site: string, unsubscribeUrl: string, dete
           subject: 'Gaza Light is now accepting donations',
           lines: [
             'Hello,',
-            `Gaza Light is now an IRS-approved 501(c)(3) public charity${dateLine}, and we are able to accept donations. Gifts are tax-deductible to the extent allowed by law.`,
+            `Gaza Light is now recognized by the IRS as tax-exempt under section 501(c)(3)${dateLine}, and we are able to accept donations. Gifts are tax-deductible to the extent allowed by law.`,
             `Give: ${donate}`,
             `Verify our legal standing: ${verify}`,
             'Thank you for waiting with us.',
