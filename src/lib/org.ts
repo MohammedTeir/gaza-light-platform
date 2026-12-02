@@ -35,7 +35,8 @@ export const ORG = {
 export type BoardMember = {
   name: string;
   role: { en: string; ar: string };
-  location: { en: string; ar: string };
+  /** Only where the vetting packet states one. */
+  location?: { en: string; ar: string };
   note?: { en: string; ar: string };
 };
 
@@ -59,7 +60,6 @@ export const BOARD: readonly BoardMember[] = [
   {
     name: 'Kenneth Baker',
     role: { en: 'Treasurer · Second authorized signer', ar: 'أمين الصندوق · المفوَّض الثاني بالتوقيع' },
-    location: { en: 'United States', ar: 'الولايات المتحدة' },
     note: { en: 'Agreed November 26, 2026', ar: 'وافق في 26 نوفمبر 2026' },
   },
 ] as const;

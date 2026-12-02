@@ -15,6 +15,13 @@
       "when": 1796235548260,
       "tag": "0001_audit_immutability_and_seed",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796237484457,
+      "tag": "0002_pillar_copy_future_tense",
+      "breakpoints": true
     }
   ]
 }

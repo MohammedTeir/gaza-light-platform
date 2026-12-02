@@ -209,7 +209,7 @@ const en = {
       'We do not store IP addresses. To prevent abuse we use a one-way, daily-rotating hash of your connection address, which cannot be turned back into the address.',
       'We do not use advertising or tracking cookies. Administrators use a single strictly necessary session cookie.',
       'Field reports never contain personal details of beneficiaries or field teams.',
-      'To be removed from the waitlist, use the unsubscribe link we send, or email contact@gazalight.org and we will delete your record.',
+      'To be removed from the waitlist, email contact@gazalight.org and we will delete your record. Messages we send will also include an unsubscribe link.',
     ],
   },
   unsubscribe: { title: 'Unsubscribe', confirm: 'Remove me from the waitlist', done: 'You have been removed from the waitlist.', invalid: 'This link is invalid or has already been used.' },

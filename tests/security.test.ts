@@ -82,3 +82,10 @@ describe('misc', () => {
     expect(blocked.retryAfter).toBeGreaterThan(0);
   });
 });
+
+describe('organizational facts', () => {
+  it('states no location the vetting packet does not give', async () => {
+    const { BOARD } = await import('@/lib/org');
+    expect(BOARD.find((m) => m.name === 'Kenneth Baker')?.location).toBeUndefined();
+  });
+});

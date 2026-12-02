@@ -87,7 +87,7 @@ export function BoardList({ locale }: { locale: Locale }) {
             {m.name}
           </span>
           <span>{m.role[locale]}</span>
-          <span className="muted small"> · {m.location[locale]}</span>
+          {m.location && <span className="muted small"> · {m.location[locale]}</span>}
           {m.note && <span className="muted small"> · {m.note[locale]}</span>}
         </li>
       ))}

@@ -164,6 +164,18 @@ describe('admin, RBAC, legal gate & audit', () => {
     expect((await s.call('GET', '/api/public/pillars')).json[1].summaryEn).toBe('Updated summary.');
   });
 
+  it('keeps tx hashes in the audit trail (only true secrets are redacted)', async () => {
+    const log = await s.call('GET', '/api/admin/audit');
+    const net = log.json.entries.find((e: any) => e.action === 'crypto_network.update');
+    expect(net.diff).toContain('0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed');
+    const tx = (await s.call('GET', '/api/admin/crypto/transactions')).json[0];
+    await s.call('POST', `/api/admin/crypto/transactions/${tx.id}/review`, { status: 'rejected', note: 'test' });
+    const after = (await s.call('GET', '/api/admin/audit')).json.entries.find((e: any) => e.action === 'crypto_tx.manual_rejected');
+    expect(after.diff).not.toContain('[redacted]');
+    const users = (await s.call('GET', '/api/admin/audit')).json.entries.find((e: any) => e.action === 'auth.login_failed');
+    expect(users).toBeTruthy();
+  });
+
   it('records a verifiable, append-only audit trail', async () => {
     const v = await s.call('GET', '/api/admin/audit/verify');
     expect(v.json.ok).toBe(true);
@@ -184,5 +196,33 @@ describe('admin, RBAC, legal gate & audit', () => {
     expect(csv.headers.get('content-type')).toContain('text/csv');
     expect(String(csv.json)).toContain('privacy@example.org');
     expect((await s.call('DELETE', `/api/admin/waitlist/${masked.json[0].id}`)).status).toBe(200);
+  });
+});
+
+describe('production without Upstash configured', () => {
+  let s: S;
+  beforeAll(async () => {
+    s = await setup({ ENVIRONMENT: 'production' } as Partial<CloudflareEnv>, { noRedis: true });
+  });
+  afterAll(() => s.mf.dispose());
+
+  it('still serves public content and status', async () => {
+    expect((await s.call('GET', '/api/public/pillars')).json).toHaveLength(6);
+    expect((await s.call('GET', '/api/public/status')).json.donations.open).toBe(false);
+  });
+  it('fails only the Redis-backed features', async () => {
+    expect((await s.call('POST', '/api/waitlist', { email: 'a@example.org', consent: true })).status).toBe(500);
+  });
+});
+
+describe('seeded copy', () => {
+  let s: S;
+  beforeAll(async () => {
+    s = await setup();
+  });
+  afterAll(() => s.mf.dispose());
+  it('describes pillars as planned work, not existing operations', async () => {
+    const all = JSON.stringify((await s.call('GET', '/api/public/pillars')).json);
+    expect(all).not.toMatch(/delivered and maintained|, distributed fairly/);
   });
 });

@@ -7,7 +7,7 @@ import { hashPassword } from '@/server/security/password';
 
 export const ORIGIN = 'http://localhost:3000';
 
-export async function setup(envOverrides: Partial<CloudflareEnv> = {}) {
+export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { noRedis?: boolean } = {}) {
   const mf = new Miniflare({ modules: true, script: 'export default { fetch: () => new Response("") }', d1Databases: ['DB'], kvNamespaces: ['CACHE'] });
   const DB = (await mf.getD1Database('DB')) as unknown as D1Database;
   const CACHE = (await mf.getKVNamespace('CACHE')) as unknown as KVNamespace;
@@ -28,7 +28,7 @@ export async function setup(envOverrides: Partial<CloudflareEnv> = {}) {
     ...envOverrides,
   } as CloudflareEnv;
   const redis = new MemoryRedis();
-  const app = createApp({ redis });
+  const app = createApp(opts.noRedis ? {} : { redis });
   let cookie = '';
   const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
     const res = await app.fetch(

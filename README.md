@@ -57,7 +57,7 @@ src/
     api/                 Hono app, routes/{public,waitlist,donations,webhooks,admin}
     cache/               kv.ts (L1), redis.ts (L2 + in-memory dev fallback)
     db/                  schema.ts (Drizzle), client.ts
-    security/            password (PBKDF2), hash, rbac, ratelimit, pii, turnstile
+    security/            password (PBKDF2), hash, rbac, ratelimit, pii
     services/            status (gate), content, waitlist, donations, auth, audit, stripe,
                          crypto/{registry,validate,verify}
     validation.ts        Zod schemas for every input
@@ -139,7 +139,6 @@ wrangler pages secret put HASH_PEPPER          # openssl rand -hex 32
 wrangler pages secret put UPSTASH_REDIS_REST_URL
 wrangler pages secret put UPSTASH_REDIS_REST_TOKEN
 # later, when giving opens: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, EVM_RPC_*, SOLANA_RPC_URL
-# optional: TURNSTILE_SECRET_KEY (bot challenge on the waitlist)
 npm run admin:create -- --email … --name "…" --role super_admin --remote
 npm run deploy
 ```
@@ -159,7 +158,7 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
       unknown users, 5-strike lockout, per-IP and per-email login rate limits (fail closed in production)
 - [x] RBAC on every admin route; the UI only hides controls
 - [x] Audit log: append-only via triggers, hash-chained, `prev_hash` unique, secrets redacted, verify endpoint
-- [x] Waitlist: explicit versioned consent, non-enumerating responses, honeypot, optional Turnstile,
+- [x] Waitlist: explicit versioned consent, non-enumerating responses, honeypot,
       rate limits, masked emails by default, audited reveal/export, CSV formula-injection guard, hard erasure
 - [x] No raw IPs stored; only daily-rotating peppered hashes
 - [x] Field data: PII scanner (emails, phones, coordinates, ID numbers incl. Arabic-Indic digits, named
@@ -175,6 +174,9 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
 ## 6. Next steps
 
 - **2FA (TOTP or WebAuthn)** for `super_admin` and `finance` before donations open.
+- **Bot challenge (Cloudflare Turnstile)** on the waitlist: render the widget with a public site key, then
+  verify the token server-side. Removed for now because a server-side check without the widget would
+  reject every signup.
 - **Transactional email** (e.g. Cloudflare Email Workers or Resend) to send the one "donations are open"
   notice and unsubscribe links. The tokens already exist in `services/waitlist.ts`.
 - **Arabic admin UI chrome.** Admin labels are English today; content fields are bilingual and RTL-aware.

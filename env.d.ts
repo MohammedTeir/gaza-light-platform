@@ -11,7 +11,6 @@ interface CloudflareEnv {
   HASH_PEPPER?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
-  TURNSTILE_SECRET_KEY?: string;
   EVM_RPC_ETHEREUM?: string;
   EVM_RPC_POLYGON?: string;
   EVM_RPC_ARBITRUM?: string;
