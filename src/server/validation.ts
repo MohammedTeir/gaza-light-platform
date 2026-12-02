@@ -25,6 +25,11 @@ export const loginInput = z.strictObject({
   password: z.string().min(1).max(256),
 });
 
+export const mfaCodeInput = z.strictObject({
+  /** 6-digit TOTP code or a recovery code (XXXXX-XXXXX). */
+  code: z.string().trim().min(6).max(16),
+});
+
 export const pillarInput = z.strictObject({
   slug,
   sortOrder: z.number().int().min(0).max(100),

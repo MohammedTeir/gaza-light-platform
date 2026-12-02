@@ -6,9 +6,15 @@
  * To add a network: append an entry with an existing ChainKind (or add a new
  * kind + validators in validate.ts), then insert a disabled row via migration.
  *
- * IMPORTANT: token contract addresses below are the canonical issuer
- * contracts at time of writing; the finance team must re-verify them against
- * the issuer's official documentation before enabling any network.
+ * Token contracts are limited to ISSUER-PUBLISHED addresses, re-verified on
+ * 2026-12-02 against:
+ *   - Circle (USDC):  https://developers.circle.com/stablecoins/usdc-contract-addresses
+ *       Ethereum, Polygon PoS (native, not USDC.e), Arbitrum One (native), Solana — all match.
+ *   - Tether (USDT):  https://tether.to/en/supported-protocols/
+ *       Ethereum and Tron (TRC-20) — both match.
+ * Removed: USDT on BNB Smart Chain (0x55d3…7955). Tether's page lists no BSC
+ * USDT contract, so it is a bridged/pegged token, not an issuer contract.
+ * Re-check these pages before enabling any network, and whenever adding an asset.
  */
 import type { ChainKind } from './validate';
 
@@ -102,7 +108,6 @@ export const NETWORKS: readonly NetworkMeta[] = [
     chainId: 56,
     assets: [
       { symbol: 'BNB', decimals: 18, native: true },
-      { symbol: 'USDT', decimals: 18, contract: '0x55d398326f99059fF775485246999027B3197955', native: false },
     ],
     explorer: { tx: 'https://bscscan.com/tx/{hash}', address: 'https://bscscan.com/address/{address}' },
     walletConnect: true,

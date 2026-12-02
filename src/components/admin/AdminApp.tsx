@@ -5,6 +5,7 @@
  * checks here only hide controls a user cannot use.
  */
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import qrcode from 'qrcode-generator';
 import { can, type Permission } from '@/server/security/rbac';
 import type { AdminRole } from '@/server/db/schema';
 
@@ -37,17 +38,42 @@ const errText = (r: ApiResult) => {
 };
 
 /* ------------------------------------------------------------------ */
+type Stage = { kind: 'loading' } | { kind: 'password' } | { kind: 'code' } | { kind: 'enroll'; user: User } | { kind: 'recovery'; user: User; codes: string[] } | { kind: 'ready'; user: User };
+
 export function AdminApp() {
-  const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [stage, setStage] = useState<Stage>({ kind: 'loading' });
   useEffect(() => {
-    api('GET', '/auth/me').then((r) => setUser(r.ok ? r.data.user : null));
+    api('GET', '/auth/me').then((r) => {
+      if (!r.ok) return setStage({ kind: 'password' });
+      setStage(r.data.mfaSetupRequired ? { kind: 'enroll', user: r.data.user } : { kind: 'ready', user: r.data.user });
+    });
   }, []);
-  if (user === undefined) return <p className="wrap section">Loading…</p>;
-  if (!user) return <Login onLogin={setUser} />;
-  return <Shell user={user} onLogout={() => setUser(null)} />;
+  switch (stage.kind) {
+    case 'loading':
+      return <p className="wrap section">Loading…</p>;
+    case 'password':
+      return <Login onNext={(r) => setStage(r.mfaRequired ? { kind: 'code' } : { kind: 'enroll', user: r.user })} />;
+    case 'code':
+      return <CodeStep onDone={(u) => setStage({ kind: 'ready', user: u })} onRestart={() => setStage({ kind: 'password' })} />;
+    case 'enroll':
+      return <Enroll user={stage.user} onDone={(u, codes) => setStage({ kind: 'recovery', user: u, codes })} />;
+    case 'recovery':
+      return <RecoveryCodes codes={stage.codes} onDone={() => setStage({ kind: 'ready', user: stage.user })} />;
+    case 'ready':
+      return <Shell user={stage.user} onLogout={() => setStage({ kind: 'password' })} />;
+  }
 }
 
-function Login({ onLogin }: { onLogin: (u: User) => void }) {
+function AuthCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="wrap section" style={{ maxInlineSize: '30rem' }}>
+      <h1 style={{ fontSize: 'var(--step-3)' }}>{title}</h1>
+      {children}
+    </div>
+  );
+}
+
+function Login({ onNext }: { onNext: (r: { mfaRequired?: boolean; user: User }) => void }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -56,12 +82,11 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
     setBusy(true);
     const r = await api('POST', '/auth/login', { email: fd.get('email'), password: fd.get('password') });
     setBusy(false);
-    if (r.ok) onLogin(r.data.user);
+    if (r.ok) onNext(r.data);
     else setErr(r.status === 429 ? 'Too many attempts. Try again later.' : r.data?.error === 'ACCOUNT_LOCKED' ? 'Account temporarily locked.' : 'Invalid email or password.');
   }
   return (
-    <div className="wrap section" style={{ maxInlineSize: '28rem' }}>
-      <h1 style={{ fontSize: 'var(--step-3)' }}>Governance portal</h1>
+    <AuthCard title="Governance portal">
       <form onSubmit={submit}>
         <div className="field">
           <label htmlFor="a-email">Email</label>
@@ -74,7 +99,97 @@ function Login({ onLogin }: { onLogin: (u: User) => void }) {
         {err && <p className="error" role="alert">{err}</p>}
         <button className="btn btn-primary" disabled={busy}>Sign in</button>
       </form>
-    </div>
+    </AuthCard>
+  );
+}
+
+function CodeStep({ onDone, onRestart }: { onDone: (u: User) => void; onRestart: () => void }) {
+  const [err, setErr] = useState('');
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const r = await api('POST', '/auth/mfa/verify', { code: String(new FormData(form).get('code') ?? '') });
+    if (r.ok) {
+      if (r.data.remainingRecovery <= 3) alert(`Only ${r.data.remainingRecovery} recovery codes left. Generate new ones from the Users tab.`);
+      return onDone(r.data.user);
+    }
+    if (r.data?.error === 'INVALID_CODE') {
+      setErr('That code is not valid. Check your authenticator app and try again.');
+      form.reset();
+    } else onRestart();
+  }
+  return (
+    <AuthCard title="Two-step verification">
+      <form onSubmit={submit}>
+        <div className="field">
+          <label htmlFor="a-code">6-digit code from your authenticator app, or a recovery code</label>
+          <input id="a-code" name="code" className="input mono" dir="ltr" autoComplete="one-time-code" inputMode="text" required autoFocus />
+        </div>
+        {err && <p className="error" role="alert">{err}</p>}
+        <button className="btn btn-primary">Verify</button>
+      </form>
+    </AuthCard>
+  );
+}
+
+function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[]) => void }) {
+  const [data, setData] = useState<{ secret: string; otpauthUri: string } | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    api('POST', '/auth/mfa/setup').then((r) => (r.ok ? setData(r.data) : setErr('Session expired. Reload and sign in again.')));
+  }, []);
+  const qr = useMemo(() => {
+    if (!data) return '';
+    const q = qrcode(0, 'M');
+    q.addData(data.otpauthUri);
+    q.make();
+    return q.createDataURL(5, 2);
+  }, [data]);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const r = await api('POST', '/auth/mfa/enable', { code: String(new FormData(e.currentTarget).get('code') ?? '') });
+    if (r.ok) onDone(r.data.user, r.data.recoveryCodes);
+    else setErr(r.data?.error === 'INVALID_CODE' ? 'That code is not valid. Wait for the next code and try again.' : 'Setup expired. Reload the page to start again.');
+  }
+  return (
+    <AuthCard title="Set up two-step verification">
+      <p>Every Gaza Light administrator must use an authenticator app (for example Google Authenticator, Microsoft Authenticator, 1Password or Aegis). Signed in as {user.email}.</p>
+      {data && (
+        <>
+          <ol>
+            <li>Scan this code with your authenticator app.</li>
+            <li>Enter the 6-digit code it shows.</li>
+          </ol>
+          <img src={qr} alt="QR code for your authenticator app" width={210} height={210} style={{ background: '#fff', padding: 8, borderRadius: 6 }} />
+          <p className="small muted">Can't scan? Enter this key manually: <code className="mono" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{data.secret.replace(/(.{4})/g, '$1 ').trim()}</code></p>
+          <form onSubmit={submit}>
+            <div className="field">
+              <label htmlFor="e-code">6-digit code</label>
+              <input id="e-code" name="code" className="input mono" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required />
+            </div>
+            <button className="btn btn-primary">Turn on two-step verification</button>
+          </form>
+        </>
+      )}
+      {err && <p className="error" role="alert">{err}</p>}
+    </AuthCard>
+  );
+}
+
+function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const [saved, setSaved] = useState(false);
+  return (
+    <AuthCard title="Save your recovery codes">
+      <p>If you lose your phone, each of these codes lets you sign in once. They are shown only now. Store them in a password manager or print them and keep them somewhere safe.</p>
+      <pre className="mono notice" dir="ltr" style={{ columns: 2 }}>{codes.join('\n')}</pre>
+      <p>
+        <button type="button" className="btn btn-secondary" onClick={() => navigator.clipboard.writeText(codes.join('\n'))}>Copy codes</button>
+      </p>
+      <label className="check field">
+        <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /> <span>I have saved these codes somewhere safe.</span>
+      </label>
+      <button className="btn btn-primary" disabled={!saved} onClick={onDone}>Continue</button>
+    </AuthCard>
   );
 }
 
@@ -98,12 +213,23 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
   const visible = tabs.filter((t) => can(user.role, t.perm));
   const [active, setActive] = useState(visible[0]?.id ?? 'status');
   const current = visible.find((t) => t.id === active) ?? visible[0];
+  const [newCodes, setNewCodes] = useState<string[] | null>(null);
+  if (newCodes) return <RecoveryCodes codes={newCodes} onDone={() => setNewCodes(null)} />;
   return (
     <div className="wrap section" style={{ paddingBlockStart: '2rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
         <h1 style={{ fontSize: 'var(--step-3)', margin: 0 }}>Governance portal</h1>
         <span className="small muted">
           {user.name} · {user.email} · <strong>{user.role}</strong>{' '}
+          <button className="btn btn-secondary" style={{ marginInlineStart: '.75rem' }} onClick={async () => {
+            const code = prompt('Enter a current 6-digit code from your authenticator app to generate new recovery codes (old codes stop working):');
+            if (!code) return;
+            const r = await api('POST', '/auth/mfa/recovery-codes', { code });
+            if (r.ok) setNewCodes(r.data.recoveryCodes);
+            else alert('That code is not valid.');
+          }}>
+            New recovery codes
+          </button>
           <button className="btn btn-secondary" style={{ marginInlineStart: '.75rem' }} onClick={async () => { await api('POST', '/auth/logout', {}); onLogout(); }}>
             Sign out
           </button>
@@ -729,7 +855,7 @@ function UsersPanel({ self }: { self: User }) {
       <div className="table-wrap">
         <Flash msg={msg} />
         <table className="data">
-          <thead><tr><th>User</th><th>Role</th><th>Active</th><th>Last login</th></tr></thead>
+          <thead><tr><th>User</th><th>Role</th><th>Active</th><th>2-step</th><th>Last login</th></tr></thead>
           <tbody>
             {rows.map((u) => (
               <tr key={u.id}>
@@ -740,6 +866,17 @@ function UsersPanel({ self }: { self: User }) {
                   </select>
                 </td>
                 <td><input type="checkbox" checked={u.active} disabled={u.id === self.userId} onChange={(e) => patch(u.id, { active: e.target.checked })} aria-label="Active" /></td>
+                <td className="small">
+                  {u.totpEnabled ? '✓' : 'Not set up'}
+                  {u.totpEnabled && u.id !== self.userId && (
+                    <button className="btn btn-secondary" style={{ marginInlineStart: '.5rem' }} onClick={async () => {
+                      if (!confirm(`Reset two-step verification for ${u.email}? They will be signed out everywhere and must set it up again.`)) return;
+                      const r = await api('POST', `/users/${u.id}/reset-mfa`);
+                      setMsg(r.ok ? { ok: true, text: 'Two-step verification reset.' } : { ok: false, text: errText(r) });
+                      load();
+                    }}>Reset</button>
+                  )}
+                </td>
                 <td className="small">{u.lastLoginAt?.slice(0, 16).replace('T', ' ') ?? '—'}</td>
               </tr>
             ))}
@@ -753,6 +890,7 @@ function UsersPanel({ self }: { self: User }) {
         <Select name="role" label="Role" value="viewer" options={['viewer', 'editor', 'finance', 'super_admin']} />
         <Input name="password" label="Initial password (14+ characters)" value="" type="password" dir="ltr" />
         <button className="btn btn-primary">Create</button>
+        <p className="small muted">New users set up two-step verification at their first sign-in.</p>
       </form>
     </div>
   );

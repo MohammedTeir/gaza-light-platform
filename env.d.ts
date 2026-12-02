@@ -9,6 +9,8 @@ interface CloudflareEnv {
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
   HASH_PEPPER?: string;
+  /** base64 of 32 random bytes; encrypts TOTP secrets at rest. */
+  MFA_ENCRYPTION_KEY?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   EVM_RPC_ETHEREUM?: string;

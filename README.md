@@ -118,6 +118,8 @@ npm run db:migrate:local                       # wrangler d1 migrations apply --
 GL_ADMIN_PASSWORD='choose-a-long-passphrase' \
   npm run admin:create -- --email you@gazalight.org --name "Your Name" --role super_admin
 
+# First sign-in at /en/admin walks you through two-step verification setup.
+
 npm run dev                                    # next dev with D1/KV bindings via setupDevPlatform
 # or, closest to production:
 npm run preview                                # next-on-pages build + wrangler pages dev (:8788)
@@ -136,6 +138,7 @@ wrangler d1 create gaza-light-db               # copy database_id into wrangler.
 wrangler kv namespace create CACHE             # copy id into wrangler.toml
 npm run db:migrate:remote
 wrangler pages secret put HASH_PEPPER          # openssl rand -hex 32
+wrangler pages secret put MFA_ENCRYPTION_KEY   # openssl rand -base64 32 (encrypts TOTP secrets)
 wrangler pages secret put UPSTASH_REDIS_REST_URL
 wrangler pages secret put UPSTASH_REDIS_REST_TOKEN
 # later, when giving opens: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, EVM_RPC_*, SOLANA_RPC_URL
@@ -153,6 +156,11 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
 - [x] Strict Zod validation on every input (unknown keys rejected)
 - [x] CSRF: `SameSite=Strict` session cookie plus an Origin/Host check on all unsafe methods
 - [x] Nonce-based CSP, HSTS, `frame-ancestors 'none'`, nosniff, COOP, Permissions-Policy
+- [x] **Mandatory two-step verification (TOTP, RFC 6238)** for every admin role: a password alone yields only an
+      enrolment-only session; secrets are AES-256-GCM encrypted (`MFA_ENCRYPTION_KEY`); codes are single-use
+      within their step (±1 step window); 5 attempts per challenge; 10 single-use hashed recovery codes;
+      super-admin reset and break-glass `npm run admin:reset-mfa -- --email … [--remote]`; MFA enable/reset,
+      deactivation and role changes revoke all of that user's sessions
 - [x] Sessions: 256-bit opaque tokens; Redis stores only their SHA-256; revocable; role re-checked per request
 - [x] Passwords: PBKDF2-SHA256 at 100k iterations (Workers maximum), constant-time compare, timing-equalized
       unknown users, 5-strike lockout, per-IP and per-email login rate limits (fail closed in production)
@@ -173,7 +181,6 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
 
 ## 6. Next steps
 
-- **2FA (TOTP or WebAuthn)** for `super_admin` and `finance` before donations open.
 - **Bot challenge (Cloudflare Turnstile)** on the waitlist: render the widget with a public site key, then
   verify the token server-side. Removed for now because a server-side check without the widget would
   reject every signup.

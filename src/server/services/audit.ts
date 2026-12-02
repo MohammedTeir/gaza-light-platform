@@ -8,7 +8,7 @@ import { sha256Hex } from '../security/hash';
 import type { AppContext } from '../context';
 
 export const GENESIS_HASH = '0'.repeat(64);
-const REDACT_KEYS = new Set(['password', 'passwordHash', 'emailHash', 'unsubscribeTokenHash', 'token', 'secret', 'secretKey', 'apiKey']);
+const REDACT_KEYS = new Set(['password', 'passwordHash', 'emailHash', 'unsubscribeTokenHash', 'token', 'secret', 'secretKey', 'apiKey', 'totpSecretEnc', 'recoveryCodes', 'code']);
 
 export type Actor = { id: string; email: string } | null;
 export type AuditMeta = { ipHash?: string | null; userAgent?: string | null };

@@ -55,6 +55,8 @@ export const organizationStatus = sqliteTable('organization_status', {
   /** Admin half of the two-key donation gate (env `DONATIONS_ENABLED` is the other). */
   donationsEnabled: bool('donations_enabled').notNull().default(false),
   donationsEnabledAt: text('donations_enabled_at'),
+  /** When the board started the one-time "donations are open" notice. */
+  donationsNoticeStartedAt: text('donations_notice_started_at'),
   dualSignatureThresholdCents: integer('dual_signature_threshold_cents').notNull().default(100000),
   updatedAt: text('updated_at').notNull().default(now),
   updatedBy: text('updated_by'),
@@ -283,6 +285,8 @@ export const waitlistSubscribers = sqliteTable(
     unsubscribeTokenHash: text('unsubscribe_token_hash').notNull(),
     createdAt: text('created_at').notNull().default(now),
     unsubscribedAt: text('unsubscribed_at'),
+    /** Set when the single "donations are open" notice was sent (one message, ever). */
+    notifiedAt: text('notified_at'),
   },
   (t) => [uniqueIndex('waitlist_email_hash_uq').on(t.emailHash), uniqueIndex('waitlist_unsub_uq').on(t.unsubscribeTokenHash)],
 );
@@ -302,6 +306,13 @@ export const adminUsers = sqliteTable(
     failedLogins: integer('failed_logins').notNull().default(0),
     lockedUntil: text('locked_until'),
     lastLoginAt: text('last_login_at'),
+    /** AES-GCM ciphertext of the base32 TOTP secret (key: MFA_ENCRYPTION_KEY). */
+    totpSecretEnc: text('totp_secret_enc'),
+    totpEnabled: bool('totp_enabled').notNull().default(false),
+    /** JSON array of peppered hashes of unused single-use recovery codes. */
+    recoveryCodes: text('recovery_codes').notNull().default('[]'),
+    /** Bumped on MFA enable/reset or deactivation: invalidates every existing session. */
+    sessionVersion: integer('session_version').notNull().default(1),
     createdAt: text('created_at').notNull().default(now),
   },
   (t) => [uniqueIndex('admin_users_email_uq').on(t.email)],

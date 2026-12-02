@@ -3,6 +3,8 @@ UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
 # Long random string (>=32 chars): used to hash IPs / emails / tokens. `openssl rand -hex 32`
 HASH_PEPPER=dev-only-pepper-change-me-0123456789abcdef
+# base64 of 32 bytes, encrypts TOTP secrets: `openssl rand -base64 32`
+MFA_ENCRYPTION_KEY=ZGV2LW9ubHktbWZhLWtleS1jaGFuZ2UtbWUtMDAwMDA=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 EVM_RPC_ETHEREUM=

@@ -19,6 +19,7 @@ import {
   fieldUpdateInput,
   financialReportInput,
   loginInput,
+  mfaCodeInput,
   networkConfigInput,
   pillarInput,
   projectInput,
@@ -42,7 +43,20 @@ import { rateLimit } from '../../../security/ratelimit';
 import { hashPassword } from '../../../security/password';
 import { newId } from '../../../security/hash';
 import { publicationBlockers, scanPii } from '../../../security/pii';
-import { getSession, login, logout, sessionCookieName, SESSION_TTL_SECONDS } from '../../../services/auth';
+import {
+  beginEnrollment,
+  completeMfa,
+  confirmEnrollment,
+  getSession,
+  login,
+  logout,
+  mfaCookieName,
+  PENDING_MFA_TTL_SECONDS,
+  regenerateRecoveryCodes,
+  resetMfa,
+  sessionCookieName,
+  SESSION_TTL_SECONDS,
+} from '../../../services/auth';
 import { diffObjects, verifyAuditChain, writeAudit } from '../../../services/audit';
 import { invalidate } from '../../../cache/kv';
 import { loadStatus, prerequisiteGaps } from '../../../services/status';
@@ -54,12 +68,30 @@ import { isProduction } from '../../../context';
 
 type C = Context<AppEnv>;
 
-const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
+/** Any valid session (including enrollment-only). Used by /auth/me and /auth/mfa/*. */
+const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   const s = await getSession(c.var.ctx, getCookie(c, sessionCookieName(c.env)));
   if (!s) return c.json({ error: 'UNAUTHENTICATED' }, 401);
   c.set('session', s);
   await next();
 };
+
+/** Fully authenticated: password AND second factor. Required for every non-auth admin route. */
+const requireAuth: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const s = await getSession(c.var.ctx, getCookie(c, sessionCookieName(c.env)));
+  if (!s) return c.json({ error: 'UNAUTHENTICATED' }, 401);
+  if (!s.mfa) return c.json({ error: 'MFA_REQUIRED' }, 403);
+  c.set('session', s);
+  await next();
+};
+
+const cookieOpts = (c: C, maxAge: number) => ({
+  httpOnly: true,
+  secure: isProduction(c.env) || c.env.SITE_URL.startsWith('https://'),
+  sameSite: 'Strict' as const,
+  path: '/',
+  maxAge,
+});
 
 const requirePerm =
   (perm: Permission): MiddlewareHandler<AppEnv> =>
@@ -92,19 +124,57 @@ const auth = new Hono<AppEnv>()
     ]);
     if (!byIp.ok || !byEmail.ok) return c.json({ error: 'RATE_LIMITED' }, 429);
     const r = await login(ctx, email, password);
-    if ('error' in r) {
+    if (r.kind === 'error') {
       await writeAudit(ctx, null, 'auth.login_failed', 'admin_users', null, { email, reason: r.error }, meta(c));
       return c.json({ error: r.error === 'locked' ? 'ACCOUNT_LOCKED' : 'INVALID_CREDENTIALS' }, 401);
     }
-    setCookie(c, sessionCookieName(c.env), r.token, {
-      httpOnly: true,
-      secure: isProduction(c.env) || c.env.SITE_URL.startsWith('https://'),
-      sameSite: 'Strict',
-      path: '/',
-      maxAge: SESSION_TTL_SECONDS,
-    });
-    await writeAudit(ctx, { id: r.session.userId, email: r.session.email }, 'auth.login', 'admin_users', r.session.userId, {}, meta(c));
-    return c.json({ user: r.session });
+    if (r.kind === 'mfa_required') {
+      setCookie(c, mfaCookieName(c.env), r.pendingToken, cookieOpts(c, PENDING_MFA_TTL_SECONDS));
+      return c.json({ mfaRequired: true });
+    }
+    setCookie(c, sessionCookieName(c.env), r.token, cookieOpts(c, PENDING_MFA_TTL_SECONDS * 2));
+    await writeAudit(ctx, { id: r.session.userId, email: r.session.email }, 'auth.login_enrollment_required', 'admin_users', r.session.userId, {}, meta(c));
+    return c.json({ user: r.session, mfaSetupRequired: true });
+  })
+  .post('/mfa/verify', json(mfaCodeInput), async (c) => {
+    const { ctx } = c.var;
+    const rl = await rateLimit(ctx.redis, 'mfa-ip', c.var.ipHash ?? 'anon', 20, 900, { failClosed: isProduction(c.env) });
+    if (!rl.ok) return c.json({ error: 'RATE_LIMITED' }, 429);
+    const r = await completeMfa(ctx, getCookie(c, mfaCookieName(c.env)), c.req.valid('json').code);
+    if (r.kind === 'error') {
+      if (r.error !== 'invalid') deleteCookie(c, mfaCookieName(c.env), { path: '/', secure: isProduction(c.env) });
+      await writeAudit(ctx, null, 'auth.mfa_failed', 'admin_users', null, { reason: r.error }, meta(c));
+      return c.json({ error: r.error === 'invalid' ? 'INVALID_CODE' : r.error === 'too_many' ? 'TOO_MANY_ATTEMPTS' : 'MFA_EXPIRED' }, 401);
+    }
+    deleteCookie(c, mfaCookieName(c.env), { path: '/', secure: isProduction(c.env) });
+    setCookie(c, sessionCookieName(c.env), r.token, cookieOpts(c, SESSION_TTL_SECONDS));
+    const actorRef = { id: r.session.userId, email: r.session.email };
+    await writeAudit(ctx, actorRef, r.method === 'recovery' ? 'auth.login_recovery_code' : 'auth.login', 'admin_users', r.session.userId, { remainingRecovery: r.remainingRecovery }, meta(c));
+    return c.json({ user: r.session, remainingRecovery: r.remainingRecovery });
+  })
+  .post('/mfa/setup', requireSession, async (c) => {
+    const s = c.var.session!;
+    if (s.mfa) return c.json({ error: 'MFA_ALREADY_ENABLED' }, 409);
+    return c.json(await beginEnrollment(c.var.ctx, s));
+  })
+  .post('/mfa/enable', requireSession, json(mfaCodeInput), async (c) => {
+    const s = c.var.session!;
+    if (s.mfa) return c.json({ error: 'MFA_ALREADY_ENABLED' }, 409);
+    const rl = await rateLimit(c.var.ctx.redis, 'mfa-enroll', s.userId, 10, 900, { failClosed: isProduction(c.env) });
+    if (!rl.ok) return c.json({ error: 'RATE_LIMITED' }, 429);
+    const r = await confirmEnrollment(c.var.ctx, s, c.req.valid('json').code);
+    if (r.kind === 'error') return c.json({ error: r.error === 'invalid' ? 'INVALID_CODE' : 'MFA_EXPIRED' }, 400);
+    await logout(c.var.ctx, getCookie(c, sessionCookieName(c.env)));
+    setCookie(c, sessionCookieName(c.env), r.token, cookieOpts(c, SESSION_TTL_SECONDS));
+    await writeAudit(c.var.ctx, { id: s.userId, email: s.email }, 'auth.mfa_enabled', 'admin_users', s.userId, {}, meta(c));
+    return c.json({ user: r.session, recoveryCodes: r.recoveryCodes });
+  })
+  .post('/mfa/recovery-codes', requireAuth, json(mfaCodeInput), async (c) => {
+    const s = c.var.session!;
+    const codes = await regenerateRecoveryCodes(c.var.ctx, s, c.req.valid('json').code);
+    if (!codes) return c.json({ error: 'INVALID_CODE' }, 400);
+    await writeAudit(c.var.ctx, { id: s.userId, email: s.email }, 'auth.recovery_codes_regenerated', 'admin_users', s.userId, {}, meta(c));
+    return c.json({ recoveryCodes: codes });
   })
   .post('/logout', async (c) => {
     const name = sessionCookieName(c.env);
@@ -115,7 +185,7 @@ const auth = new Hono<AppEnv>()
     if (s) await writeAudit(c.var.ctx, { id: s.userId, email: s.email }, 'auth.logout', 'admin_users', s.userId, {}, meta(c));
     return c.json({ ok: true });
   })
-  .get('/me', requireAuth, (c) => c.json({ user: c.var.session }));
+  .get('/me', requireSession, (c) => c.json({ user: c.var.session, mfaSetupRequired: !c.var.session!.mfa }));
 
 /* ------------------------------------------------------------------ */
 /* Organization status & the donation gate                              */
@@ -421,7 +491,7 @@ const userRoutes = new Hono<AppEnv>()
   .get('/', requirePerm('users:manage'), async (c) =>
     c.json(
       await c.var.ctx.db
-        .select({ id: adminUsers.id, email: adminUsers.email, name: adminUsers.name, role: adminUsers.role, active: adminUsers.active, lastLoginAt: adminUsers.lastLoginAt, createdAt: adminUsers.createdAt })
+        .select({ id: adminUsers.id, email: adminUsers.email, name: adminUsers.name, role: adminUsers.role, active: adminUsers.active, totpEnabled: adminUsers.totpEnabled, lastLoginAt: adminUsers.lastLoginAt, createdAt: adminUsers.createdAt })
         .from(adminUsers),
     ),
   )
@@ -438,9 +508,22 @@ const userRoutes = new Hono<AppEnv>()
     if (id === c.var.session!.userId) return c.json({ error: 'CANNOT_MODIFY_SELF' }, 409);
     const before = (await c.var.ctx.db.select({ id: adminUsers.id, role: adminUsers.role, active: adminUsers.active }).from(adminUsers).where(eq(adminUsers.id, id)).limit(1))[0];
     if (!before) return c.json({ error: 'NOT_FOUND' }, 404);
-    const [after] = await c.var.ctx.db.update(adminUsers).set(c.req.valid('json')).where(eq(adminUsers.id, id)).returning({ id: adminUsers.id, role: adminUsers.role, active: adminUsers.active });
+    const patch = c.req.valid('json');
+    const current = (await c.var.ctx.db.select({ v: adminUsers.sessionVersion }).from(adminUsers).where(eq(adminUsers.id, id)).limit(1))[0]!;
+    const [after] = await c.var.ctx.db
+      .update(adminUsers)
+      .set({ ...patch, ...(patch.active === false || patch.role ? { sessionVersion: current.v + 1 } : {}) })
+      .where(eq(adminUsers.id, id))
+      .returning({ id: adminUsers.id, role: adminUsers.role, active: adminUsers.active });
     await audit(c, 'user.update', 'admin_users', id, before, after);
     return c.json(after);
+  })
+  .post('/:id/reset-mfa', requirePerm('users:manage'), async (c) => {
+    const id = c.req.param('id');
+    if (id === c.var.session!.userId) return c.json({ error: 'CANNOT_MODIFY_SELF' }, 409);
+    if (!(await resetMfa(c.var.ctx, id))) return c.json({ error: 'NOT_FOUND' }, 404);
+    await audit(c, 'user.mfa_reset', 'admin_users', id, null, null);
+    return c.json({ ok: true });
   });
 
 export const adminRoutes = new Hono<AppEnv>()
