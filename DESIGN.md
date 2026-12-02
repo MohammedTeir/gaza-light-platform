@@ -59,7 +59,7 @@ non-partisan (Articles of Incorporation, Art. VII).
 
 | Use | Latin (`en`) | Arabic (`ar`) |
 |---|---|---|
-| Display / headings | **Fraunces** (soft optical serif, opsz axis) | **Noto Naskh Arabic** (book Naskh, dignified, highly legible) |
+| Display / headings | **Newsreader** (editorial serif with optical sizes; replaced Fraunces, which impeccable flags as overused) | **Noto Naskh Arabic** (book Naskh, dignified, highly legible) |
 | Body / UI | **IBM Plex Sans** | **IBM Plex Sans Arabic** (same skeleton as Plex Sans) |
 | Figures, IDs, hashes | IBM Plex Mono | IBM Plex Mono (always LTR-isolated) |
 
@@ -79,8 +79,9 @@ non-partisan (Articles of Incorporation, Art. VII).
 - **Buttons:** solid olive (primary), ink outline (secondary), text link
   (tertiary). 44px minimum hit area, 6px radius. No gradients, no glow.
 - **Status notice ("Donations are not open yet"):** a full-width paper panel
-  with a 4px dawn rule on the inline-start edge, an ink heading and a plain
-  sentence. It is informational, not alarming. Never red.
+  with a hairline border and a short 2px horizontal dawn rule above the
+  heading (the horizon motif). It is informational, not alarming. Never red.
+  No side bars: a bar down one edge of a rounded box is a listed AI tell.
 - **Legal timeline:** vertical list with filled (done), ringed (in progress)
   and hollow (not started) markers. Each state has a text label as well.
 - **Pillar index:** a numbered editorial list (01–06), not a card grid.
@@ -101,6 +102,8 @@ non-partisan (Articles of Incorporation, Art. VII).
   Switching `dir` mirrors the layout with no extra CSS.
 - Directional icons (arrows, chevrons) flip with `[dir=rtl] .icon-dir
   { transform: scaleX(-1) }`. Non-directional icons never flip.
+- Text measure: 36rem (English) / 34rem (Arabic) for body text, 34rem for large intro text and 30rem for
+  small text, which keeps lines at roughly 60–75 characters.
 - Vertical rhythm on an 8px base; section spacing `clamp(4rem, 10vw, 8rem)`.
 - Asymmetric hero: vision words set large at inline-start, the facts column
   (who we are, where we stand) at inline-end. No centered hero cliché.
@@ -218,3 +221,31 @@ Rendered from `src/i18n/dictionaries/*.ts` (`donate.closed.*`). Edit there.
 >
 > إن طلب منك أحدٌ اليوم مالًا باسم «غزة لايت» فلا تدفع، وأبلغنا على
 > contact@gazalight.org أو ‎+1 (307) 288-2389.
+
+---
+
+## 12. Design review record (2026-12-02)
+
+**Method:** axe-core (WCAG 2.0/2.1/2.2 A+AA, plus best practices) on every public page in both languages at
+390 and 1366 px, and on every admin tab after sign-in. Horizontal-overflow checks at 320, 390, 768, 1024 and
+1366 px in both languages, plus 200% zoom. `npx impeccable detect` on `src/` and on the live pages.
+
+| Finding | Source | Decision |
+|---|---|---|
+| Heading order h1→h3 on /pillars | axe, impeccable | Fixed: list items are h2 |
+| Unknown URLs rendered outside the layout (no `lang`, no landmarks) | axe | Fixed: `[locale]/[...rest]` calls `notFound()` |
+| Side-bar notices (`side-tab`) | impeccable | Fixed: hairline border plus a horizontal dawn rule |
+| Fraunces is on the overused-font list | impeccable | Fixed: Newsreader |
+| ~92-character lines on /verification | impeccable | Fixed: rem-based measure per text size (60–75 characters) |
+| One-word last lines (advisory) | impeccable | Fixed: `text-wrap: pretty` on p, li, dd |
+| `501(c)(3)` parentheses scrambled in Arabic | manual screenshot review | Fixed: Unicode isolates (U+2066/U+2069) |
+| Cream page background (`cream-palette`) | impeccable | **Kept.** It is the deliberate limestone surface of the "first light" concept (§1), paired with night-olive ink, not a default |
+| Arial in the HTML email | impeccable | **Kept.** Email clients need web-safe fonts |
+| Horizontal overflow | overflow check | None at any width, either language, or 200% zoom |
+| Stale pillar copy served from KV after a content migration | manual screenshot review | Fixed: versioned KV keys (`CACHE_VERSION`), bumped with content migrations |
+
+**Result after fixes:** 0 axe violations (all public pages ×2 languages ×2 widths, plus every admin tab), no overflow, and
+impeccable reports only the deliberately kept limestone background.
+
+**Known limitation:** for 404s, Next.js 15 streams a generic `<html id="__next_error__">` shell and applies `lang`/`dir`
+during hydration. The localized text is in the server HTML. This is framework behavior for `notFound()`.

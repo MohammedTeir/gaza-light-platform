@@ -15,7 +15,7 @@
   --on-ink: #f3ede1;
   --on-ink-soft: #c9c1af;
 
-  --font-display: var(--font-fraunces), 'Iowan Old Style', Georgia, serif;
+  --font-display: var(--font-newsreader), 'Iowan Old Style', Georgia, serif;
   --font-body: var(--font-plex), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
@@ -34,7 +34,7 @@
   --space-6: 3rem;
   --section: clamp(4rem, 10vw, 8rem);
   --radius: 6px;
-  --measure: 38rem;
+  --measure: 36rem; /* ≈ 65–75 characters of body text */
   --max: 72rem;
   --leading: 1.65;
   --shadow: 0 1px 2px rgb(28 38 32 / 0.08);
@@ -43,7 +43,7 @@
 :root:lang(ar) {
   --font-display: var(--font-naskh), var(--font-plex-ar), 'Geeza Pro', serif;
   --font-body: var(--font-plex-ar), var(--font-plex), 'Geeza Pro', Tahoma, sans-serif;
-  --measure: 36rem;
+  --measure: 34rem;
   --leading: 1.9;
 }
 
@@ -104,6 +104,10 @@ h3 {
 p {
   margin: 0 0 var(--space-2);
   max-inline-size: var(--measure);
+}
+p,
+li,
+dd {
   text-wrap: pretty;
 }
 a {
@@ -205,6 +209,11 @@ bdi.ltr {
 }
 .page-head p {
   font-size: var(--step-1);
+  max-inline-size: 34rem; /* larger type: keep lines near 60–70 characters */
+}
+p.small,
+.small p {
+  max-inline-size: 30rem;
 }
 
 /* Horizon: the single signature element */
@@ -490,6 +499,7 @@ bdi.ltr {
 }
 .deflist dd {
   margin: 0;
+  max-inline-size: var(--measure);
 }
 
 /* ---------- pillars ---------- */
@@ -550,7 +560,7 @@ bdi.ltr {
   color: var(--dawn-text);
   font-size: var(--step--1);
 }
-.pillar-index h3 {
+.pillar-index :is(h2, h3) {
   font-size: var(--step-1);
   margin: 0;
 }
@@ -628,22 +638,32 @@ bdi.ltr {
 }
 
 /* ---------- notices ---------- */
+/* Notices: full hairline border + a short horizontal "first light" rule (no side bars). */
 .notice {
   background: var(--paper-raised);
   border: 1px solid var(--line);
-  border-inline-start: 4px solid var(--dawn);
   border-radius: var(--radius);
   padding: var(--space-3);
+}
+.notice::before {
+  content: '';
+  display: block;
+  inline-size: 2.5rem;
+  block-size: 2px;
+  background: var(--notice-rule, var(--dawn));
+  margin-block-end: var(--space-2);
 }
 .notice h2,
 .notice h3 {
   font-size: var(--step-2);
 }
 .notice.warn {
-  border-inline-start-color: var(--clay);
+  --notice-rule: var(--clay);
+  border-color: color-mix(in srgb, var(--clay) 45%, var(--line));
 }
 .notice.info {
-  border-inline-start-color: var(--sea);
+  --notice-rule: var(--sea);
+  border-color: color-mix(in srgb, var(--sea) 35%, var(--line));
 }
 
 /* ---------- board ---------- */

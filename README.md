@@ -141,7 +141,7 @@ Without Upstash credentials, local development uses an in-memory Redis stand-in.
 ```bash
 wrangler d1 create gaza-light-db               # copy database_id into wrangler.toml
 wrangler kv namespace create CACHE             # copy id into wrangler.toml
-npm run db:migrate:remote
+npm run db:migrate:remote                     # if a migration changes public content, bump CACHE_VERSION in src/server/cache/kv.ts
 wrangler pages secret put HASH_PEPPER          # openssl rand -hex 32
 wrangler pages secret put MFA_ENCRYPTION_KEY   # openssl rand -base64 32 (encrypts TOTP secrets)
 wrangler pages secret put UPSTASH_REDIS_REST_URL

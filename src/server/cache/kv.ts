@@ -8,13 +8,21 @@
  *   be immediate (the donation gate) are re-checked against D1 server-side
  *   before any money-moving action — see services/donations.ts.
  */
+/**
+ * Bump CACHE_VERSION in the same change as any D1 migration that alters public
+ * content or the shape of cached rows. Migrations run outside the app and cannot
+ * clear KV, so a new prefix is the only way to stop stale edge copies at deploy.
+ * (v2: migration 0002 pillar wording, 0003 new columns.)
+ */
+export const CACHE_VERSION = 'v2';
+const k = (name: string) => `pub:${CACHE_VERSION}:${name}`;
 export const CACHE_KEYS = {
-  status: 'pub:v1:status',
-  pillars: 'pub:v1:pillars',
-  projects: 'pub:v1:projects',
-  updates: 'pub:v1:updates',
-  reports: 'pub:v1:reports',
-  networks: 'pub:v1:networks',
+  status: k('status'),
+  pillars: k('pillars'),
+  projects: k('projects'),
+  updates: k('updates'),
+  reports: k('reports'),
+  networks: k('networks'),
 } as const;
 export type CacheKey = (typeof CACHE_KEYS)[keyof typeof CACHE_KEYS];
 

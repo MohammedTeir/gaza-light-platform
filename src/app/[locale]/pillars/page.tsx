@@ -21,12 +21,12 @@ export default async function PillarsPage({ params }: LocaleParams) {
         <ol className="pillar-index" style={{ counterReset: 'pillar 0' }}>
           {pillars.map((p) => (
             <li key={p.id}>
-              <h3>
+              <h2>
                 <Link href={`/${locale}/pillars/${p.slug}`} style={{ color: 'inherit' }}>
                   {pick(p, 'title', locale)}
                 </Link>
                 {p.isFlagship && <span className="chip" style={{ marginInlineStart: '.5rem', color: 'var(--dawn-text)' }}>{t.home.flagship}</span>}
-              </h3>
+              </h2>
               <p>{pick(p, 'summary', locale)}</p>
               <PillarIcon name={p.icon} className="pillar-icon" style={{ inlineSize: '2rem', blockSize: '2rem' }} />
             </li>
