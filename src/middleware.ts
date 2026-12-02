@@ -7,7 +7,27 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { DEFAULT_LOCALE, isLocale, negotiate } from '@/i18n/config';
 
-export function middleware(req: NextRequest) {
+/** Every public route below /{locale}. Keep in sync with src/app/[locale]. */
+const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
+const KNOWN_ROUTES = [
+  /^$/,
+  /^pillars$/,
+  new RegExp(`^pillars/${SLUG}$`),
+  /^projects$/,
+  new RegExp(`^projects/${SLUG}$`),
+  /^updates$/,
+  /^reports$/,
+  /^verification$/,
+  /^donate$/,
+  /^donate\/thank-you$/,
+  /^contact$/,
+  /^privacy$/,
+  /^waitlist\/unsubscribe$/,
+  /^admin$/,
+  /^page-not-found$/,
+];
+
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const first = pathname.split('/')[1];
 
@@ -18,6 +38,10 @@ export function middleware(req: NextRequest) {
     url.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
     return NextResponse.redirect(url, 307);
   }
+
+  // Unknown paths → real localized 404 page (server-rendered, HTTP 404).
+  const rest = pathname.split('/').slice(2).join('/').replace(/\/$/, '');
+  const unknown = !KNOWN_ROUTES.some((re) => re.test(rest));
 
   const nonce = btoa(crypto.randomUUID());
   const dev = process.env.NODE_ENV === 'development';
@@ -40,6 +64,16 @@ export function middleware(req: NextRequest) {
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('content-security-policy', csp);
   requestHeaders.set('x-locale', first);
+
+  if (unknown) {
+    // Rewrites can't carry a status under @cloudflare/next-on-pages, so render the localized
+    // 404 page with a sub-request and return it with HTTP 404 (only costs a request on misses).
+    const page = await fetch(new URL(`/${first}/page-not-found`, req.url), { headers: { 'accept-language': req.headers.get('accept-language') ?? '', accept: 'text/html' } });
+    const headers = new Headers(page.headers);
+    headers.delete('content-encoding');
+    headers.delete('content-length');
+    return new NextResponse(await page.arrayBuffer(), { status: 404, headers });
+  }
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
   res.headers.set('Content-Security-Policy', csp);

@@ -275,6 +275,7 @@ const adminEn = {
     MFA_EXPIRED: 'The verification step expired. Sign in again.',
     BAD_ORIGIN: 'Request blocked (wrong origin).',
     STATUS_MISSING: 'Organization status record is missing.',
+    INSECURE_CONFIG: 'The portal is locked: a required secret (HASH_PEPPER or MFA_ENCRYPTION_KEY) is missing or still an example value. Set real secrets in Cloudflare, then redeploy.',
     INTERNAL: 'Server error. Please try again.',
   },
 };

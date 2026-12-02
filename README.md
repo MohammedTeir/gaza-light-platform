@@ -144,8 +144,9 @@ wrangler kv namespace create CACHE             # copy id into wrangler.toml
 npm run db:migrate:remote                     # if a migration changes public content, bump CACHE_VERSION in src/server/cache/kv.ts
 wrangler pages secret put HASH_PEPPER          # openssl rand -hex 32
 wrangler pages secret put MFA_ENCRYPTION_KEY   # openssl rand -base64 32 (encrypts TOTP secrets)
-#   ↑ required BEFORE the first admin signs in (2FA enrolment fails without it).
-#   Never reuse the example HASH_PEPPER / MFA_ENCRYPTION_KEY values from .dev.vars.example.
+#   ↑ required BEFORE the first admin signs in. Enforced: in production the admin portal and waitlist
+#     return 503 INSECURE_CONFIG if HASH_PEPPER / MFA_ENCRYPTION_KEY are missing, malformed or any
+#     example value from this repo. /api/health reports "secretsConfigured": true once both are real.
 #   Changing MFA_ENCRYPTION_KEY later invalidates every enrolled authenticator.
 wrangler pages secret put UPSTASH_REDIS_REST_URL
 wrangler pages secret put UPSTASH_REDIS_REST_TOKEN
@@ -154,6 +155,8 @@ wrangler pages secret put UPSTASH_REDIS_REST_TOKEN
 npm run admin:create -- --email … --name "…" --role super_admin --remote
 npm run deploy
 ```
+
+After deploying, check `curl https://gazalight.org/api/health` shows `"secretsConfigured": true`.
 
 In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazalight.org` and
 `DONATIONS_ENABLED=false`. Point the Stripe webhook at `/api/webhooks/stripe`.
@@ -189,6 +192,9 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
       checks, asset/network matching, duplicate detection, on-chain verification (EVM receipts and
       ERC-20 logs, Bitcoin outputs, Solana balances), Tron and RPC-less networks go to finance review
 - [x] Stripe: Checkout-hosted (no card data on our servers), webhook signature + 5-minute tolerance, idempotency keys
+- [x] Secrets guard: production refuses admin/waitlist with missing, weak or example secrets (names only reported)
+- [x] Unknown URLs: middleware serves a server-rendered localized 404 (HTTP 404) instead of Next's empty
+      `notFound()` shell; unknown pillar/project slugs render the same page with `noindex`
 - [x] Confidential records: Form SS-4 is never handled; the incorporator's personal email and phone from
       the filing are deliberately excluded
 

@@ -1,10 +1,12 @@
+'use client';
+/** Fallback boundary for notFound() calls (unknown paths are handled by middleware → /page-not-found). */
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { getDictionary, isLocale } from '@/i18n/config';
 
-export default async function NotFound() {
-  const h = (await headers()).get('x-locale') ?? undefined;
-  const locale = isLocale(h) ? h : 'en';
+export default function NotFound() {
+  const p = useParams<{ locale?: string }>();
+  const locale = isLocale(p?.locale) ? p.locale : 'en';
   const t = getDictionary(locale);
   return (
     <div className="wrap page-head">

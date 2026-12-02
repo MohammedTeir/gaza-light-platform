@@ -247,5 +247,8 @@ Rendered from `src/i18n/dictionaries/*.ts` (`donate.closed.*`). Edit there.
 **Result after fixes:** 0 axe violations (all public pages ×2 languages ×2 widths, plus every admin tab), no overflow, and
 impeccable reports only the deliberately kept limestone background.
 
-**Known limitation:** for 404s, Next.js 15 streams a generic `<html id="__next_error__">` shell and applies `lang`/`dir`
-during hydration. The localized text is in the server HTML. This is framework behavior for `notFound()`.
+**404 handling (resolved after review):** Next.js 15 answers `notFound()` thrown before the first byte with an empty
+`<html id="__next_error__">` shell, because React error boundaries don't run during server rendering. The page
+appears only after JavaScript loads. Middleware now matches the fixed route list and serves `/[locale]/page-not-found`
+(fully server-rendered, `lang`/`dir`, landmarks) with HTTP 404. Unknown pillar/project slugs render the same view
+with `noindex`, since middleware can't know which slugs exist in D1.

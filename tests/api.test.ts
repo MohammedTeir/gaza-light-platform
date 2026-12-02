@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setup } from './helpers';
 import { CACHE_KEYS } from '@/server/cache/kv';
 
+const REAL_SECRETS = { HASH_PEPPER: 'a3f1c9e07b5d42868e1f0c2b9d7a6e5f4c3b2a19087f6e5d', MFA_ENCRYPTION_KEY: btoa(String.fromCharCode(...Array.from({ length: 32 }, (_, i) => (i * 37 + 11) % 256))) };
+
 type S = Awaited<ReturnType<typeof setup>>;
 
 describe('public API — pre-launch legal state', () => {
@@ -202,7 +204,7 @@ describe('admin, RBAC, legal gate & audit', () => {
 describe('production without Upstash configured', () => {
   let s: S;
   beforeAll(async () => {
-    s = await setup({ ENVIRONMENT: 'production' } as Partial<CloudflareEnv>, { noRedis: true });
+    s = await setup({ ENVIRONMENT: 'production', ...REAL_SECRETS } as Partial<CloudflareEnv>, { noRedis: true });
   });
   afterAll(() => s.mf.dispose());
 
@@ -252,5 +254,37 @@ describe('waitlist with Turnstile configured', () => {
     const half = await setup({ TURNSTILE_SECRET_KEY: 'x' } as Partial<CloudflareEnv>);
     expect((await half.call('POST', '/api/waitlist', { email: 'b@example.org', consent: true })).status).toBe(202);
     await half.mf.dispose();
+  });
+});
+
+describe('production secrets guard', () => {
+  it('locks admin and waitlist (503, no values disclosed) when secrets are example values', async () => {
+    const s = await setup({ ENVIRONMENT: 'production' } as Partial<CloudflareEnv>); // helper uses repo example keys
+    const login = await s.call('POST', '/api/admin/auth/login', { email: 'a@b.co', password: 'x' });
+    expect(login.status).toBe(503);
+    expect(login.json).toEqual({ error: 'INSECURE_CONFIG', problems: ['HASH_PEPPER_EXAMPLE', 'MFA_KEY_EXAMPLE'] });
+    expect((await s.call('POST', '/api/waitlist', { email: 'a@example.org', consent: true })).status).toBe(503);
+    // public content keeps serving
+    expect((await s.call('GET', '/api/public/pillars')).json).toHaveLength(6);
+    expect((await s.call('GET', '/api/health')).json.secretsConfigured).toBe(false);
+    await s.mf.dispose();
+  });
+  it('flags missing and malformed keys', async () => {
+    const { configProblems } = await import('@/server/security/config-check');
+    expect(configProblems({})).toEqual(['HASH_PEPPER_MISSING', 'MFA_KEY_MISSING']);
+    expect(configProblems({ HASH_PEPPER: 'short', MFA_ENCRYPTION_KEY: btoa('sixteen-bytes!!!') })).toEqual(['HASH_PEPPER_WEAK', 'MFA_KEY_INVALID']);
+    expect(configProblems({ HASH_PEPPER: 'please-change-me-0123456789abcdefghijklmnop', MFA_ENCRYPTION_KEY: REAL_SECRETS.MFA_ENCRYPTION_KEY })).toEqual(['HASH_PEPPER_EXAMPLE']);
+    expect(configProblems(REAL_SECRETS)).toEqual([]);
+  });
+  it('allows real secrets in production', async () => {
+    const s = await setup({ ENVIRONMENT: 'production', ...REAL_SECRETS } as Partial<CloudflareEnv>);
+    expect((await s.call('POST', '/api/waitlist', { email: 'ok@example.org', consent: true })).status).toBe(202);
+    expect((await s.call('GET', '/api/health')).json.secretsConfigured).toBe(true);
+    await s.mf.dispose();
+  });
+  it('is not enforced in development (example keys are for local use)', async () => {
+    const s = await setup();
+    expect((await s.call('POST', '/api/waitlist', { email: 'dev@example.org', consent: true })).status).toBe(202);
+    await s.mf.dispose();
   });
 });

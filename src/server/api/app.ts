@@ -7,6 +7,8 @@ import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
 import { createContext, type ContextOverrides } from '../context';
 import { ipHash } from '../security/hash';
+import { configProblems, warnOnce } from '../security/config-check';
+import { isProduction } from '../context';
 import { DonationError } from '../services/donations';
 import type { AppEnv } from './types';
 import { publicRoutes } from './routes/public';
@@ -55,7 +57,26 @@ export function createApp(overrides: ContextOverrides = {}) {
     await next();
   });
 
-  app.get('/health', (c) => c.json({ ok: true, service: 'gaza-light-api' }));
+  // Secrets guard: in production, features that depend on HASH_PEPPER / MFA_ENCRYPTION_KEY
+  // refuse to run with missing or example values. Names of problems only — never values.
+  app.use('*', async (c, next) => {
+    const p = c.req.path;
+    const guarded = p.startsWith('/api/admin/') || p.startsWith('/api/waitlist');
+    if (guarded && isProduction(c.env)) {
+      const problems = configProblems(c.env);
+      if (problems.length) {
+        warnOnce(problems);
+        return c.json({ error: 'INSECURE_CONFIG', problems }, 503);
+      }
+    }
+    await next();
+  });
+
+  app.get('/health', (c) => {
+    const problems = configProblems(c.env);
+    warnOnce(problems);
+    return c.json({ ok: true, service: 'gaza-light-api', secretsConfigured: problems.length === 0 });
+  });
   app.route('/public', publicRoutes);
   app.route('/waitlist', waitlistRoutes);
   app.route('/donations', donationRoutes);

@@ -276,6 +276,7 @@ const adminAr: AdminDictionary = {
     MFA_EXPIRED: 'انتهت مهلة خطوة التحقق. سجّل الدخول مجددًا.',
     BAD_ORIGIN: 'تم حظر الطلب (مصدر غير صحيح).',
     STATUS_MISSING: 'سجل وضع المنظمة مفقود.',
+    INSECURE_CONFIG: 'البوابة مقفلة: أحد المفاتيح السرية المطلوبة (HASH_PEPPER أو MFA_ENCRYPTION_KEY) مفقود أو ما زال قيمة تجريبية. اضبط مفاتيح حقيقية في Cloudflare ثم أعد النشر.',
     INTERNAL: 'خطأ في الخادم. حاول مرة أخرى.',
   },
 };

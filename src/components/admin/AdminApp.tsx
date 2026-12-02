@@ -111,7 +111,7 @@ function Login({ onNext }: { onNext: (r: { mfaRequired?: boolean; user: User }) 
     const r = await api('POST', '/auth/login', { email: fd.get('email'), password: fd.get('password') });
     setBusy(false);
     if (r.ok) onNext(r.data);
-    else setErr(r.status === 429 ? t.auth.rateLimited : r.data?.error === 'ACCOUNT_LOCKED' ? t.auth.locked : t.auth.invalid);
+    else setErr(r.status === 429 ? t.auth.rateLimited : r.data?.error === 'ACCOUNT_LOCKED' ? t.auth.locked : r.data?.error === 'INSECURE_CONFIG' ? t.errors.INSECURE_CONFIG : t.auth.invalid);
   }
   return (
     <AuthCard title={t.portal}>

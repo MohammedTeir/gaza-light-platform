@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { NotFoundView } from '@/components/NotFoundView';
 import type { Metadata } from 'next';
 import { getDictionary, isLocale, pick } from '@/i18n/config';
 import { getPillars, getProjects } from '@/lib/data';
@@ -11,18 +12,19 @@ type P = { params: Promise<{ locale: string; slug: string }> };
 async function resolve(params: P['params']) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const project = (await getProjects()).find((p) => p.slug === slug);
-  if (!project) notFound();
+  const project = (await getProjects()).find((p) => p.slug === slug) ?? null;
   return { locale, t: getDictionary(locale), project };
 }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
-  const { locale, project } = await resolve(params);
+  const { locale, t, project } = await resolve(params);
+  if (!project) return { title: t.notFound.title, robots: { index: false, follow: false } };
   return { title: pick(project, 'title', locale), description: pick(project, 'summary', locale) };
 }
 
 export default async function ProjectPage({ params }: P) {
   const { locale, t, project: p } = await resolve(params);
+  if (!p) return <NotFoundView locale={locale} />;
   const pillar = (await getPillars()).find((x) => x.id === p.pillarId);
   const objectives = locale === 'ar' ? p.objectivesAr : p.objectivesEn;
   return (
