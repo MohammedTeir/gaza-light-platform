@@ -29,6 +29,30 @@ belong to the board, ideally with Khdair K. K. Abudaqqa's review.
 | `501(c)(3)` everywhere in Arabic | parentheses scrambled by bidi | wrapped in Unicode isolates | Rendering fix (earlier commit) |
 | "public charity" claims | جمعية خيرية عامة معتمدة | معترف بها… كمنظمة معفاة من الضرائب بموجب البند 501(c)(3) | Legal accuracy (earlier commit) |
 
+## Governance portal (admin) — in-browser review
+
+I checked every tab, form and table in Arabic in a real browser, then ran axe (0 violations) and an overflow
+check (none) on each tab.
+
+| Where | Problem | Fix |
+|---|---|---|
+| Pillars / Projects / Updates / Reports tables | The "Title" column always showed the English title | Shows the Arabic title in the Arabic UI |
+| Audit log → action | Raw codes (`auth.login`, `project.update`) | Arabic label («تسجيل دخول», «تعديل مشروع»); the code stays underneath as a technical reference |
+| Audit log → entity | Raw table names (`admin_users`) | «المستخدمون», «المشاريع», … |
+| Audit log → change | Raw JSON that overflowed into other columns | Field-by-field «الحقل: القديم ← الجديد» with Arabic field names; raw JSON in a collapsible, contained box |
+| Audit log → time | Date wrapped across three lines | Date and time on two fixed lines |
+| Form validation errors | Field names in Arabic, but the reason in English ("lowercase-kebab-case", "Too small") | Reason in Arabic («أحرف إنجليزية صغيرة وأرقام وشرطات فقط», «فارغ أو قصير جدًا»), including the custom rules (spent vs allocated, report totals, date order) |
+| Project milestones | Status had to be typed as English codes inside an Arabic label | Accepts «لم تبدأ / قيد التنفيذ / مكتملة» (or the codes), and shows saved milestones in Arabic |
+| Crypto verification results | English sentences from the server | Translated, including messages with variables (confirmations, asset, status). The database keeps the English original as the audit record |
+| Crypto transactions header | «الشبكة / الأصل» | «الشبكة / العملة» (same term as the public site) |
+| Users → 2FA column | «خطوتان» | «التحقق بخطوتين» |
+| Role "viewer" | «مُطّلع» | «اطّلاع فقط» |
+
+Tests now fail if a fixed server verification message or an audit action has no English and Arabic label.
+
+Kept in Latin script on purpose: emails, URL names (slugs), coin symbols (BTC, USDC), user IDs, and the
+"English" language label.
+
 ## Decisions for the board (not errors)
 
 1. **Arabic name.** The site transliterates the legal name as «غزة لايت». A translated name such as «نور غزة»

@@ -46,13 +46,36 @@ function errText(t: AdminDictionary, r: ApiResult): string {
   const d = r.data ?? {};
   const base = (t.errors as Record<string, string>)[d.error] ?? d.message ?? d.error ?? `HTTP ${r.status}`;
   if (d.issues) {
-    const fieldLabel = (path: string) => (t.fields as Record<string, string>)[path.replace(/(En|Ar|Cents)?$/, '')] ?? (t.fields as Record<string, string>)[path] ?? path;
-    return `${base} ${d.issues.map((i: { path: string; message: string }) => `${fieldLabel(i.path)}: ${i.message}`).join(' · ')}`;
+    const fields = t.fields as Record<string, string>;
+    const fieldLabel = (path: string) => {
+      const lang = /Ar$/.test(path) ? ` (${t.common.arabic})` : /En$/.test(path) ? ` (${t.common.english})` : '';
+      return (fields[path] ?? fields[path.replace(/(En|Ar)$/, '')] ?? path) + lang;
+    };
+    const issueText = (i: { code?: string; message: string }) =>
+      t.validation.custom[i.message] ?? (i.code && i.code !== 'custom' ? (t.validation as unknown as Record<string, string>)[i.code] : undefined) ?? i.message;
+    return `${base} ${d.issues.map((i: { path: string; code?: string; message: string }) => `${fieldLabel(i.path)}: ${issueText(i)}`).join(' · ')}`;
   }
   if (d.findings) return `${base}: ${d.findings.map((f: { kind: string; sample: string }) => `${enumLabel(t, 'pii', f.kind)} (${f.sample})`).join(', ')}`;
   if (d.gaps) return `${base}: ${d.gaps.map((g: string) => enumLabel(t, 'gap', g)).join('، ')}`;
   return base;
 }
+
+/** Server verification notes are stored in English (audit record); show them in the UI language. */
+function verifyNote(t: AdminDictionary, note: string | null | undefined): string {
+  if (!note) return '';
+  const v = t.verifyNotes;
+  const manual = note.match(/^Manual review: ([\s\S]*)$/);
+  if (manual) return fmt(v.manual, { note: manual[1]! });
+  if (v.exact[note]) return v.exact[note]!;
+  let m: RegExpMatchArray | null;
+  if ((m = note.match(/^No (\S+) transfer to Gaza Light found in this transaction\.$/))) return fmt(v.noTokenTransfer, { asset: m[1]! });
+  if ((m = note.match(/^Status: (.*)\.$/))) return fmt(v.status, { status: m[1]! });
+  if ((m = note.match(/^Verifier error: ([\s\S]*)$/))) return fmt(v.verifierError, { error: m[1]! });
+  if ((m = note.match(/^Waiting for (\d+) confirmations\.$/))) return fmt(v.waiting, { n: m[1]! });
+  return note;
+}
+
+const auditAction = (t: AdminDictionary, a: string) => t.auditActions[a] ?? (a.startsWith('stripe.') ? t.paymentEvent : a);
 
 /* ------------------------------------------------------------------ */
 type Stage = { kind: 'loading' } | { kind: 'password' } | { kind: 'code' } | { kind: 'enroll'; user: User } | { kind: 'recovery'; user: User; codes: string[] } | { kind: 'ready'; user: User };
@@ -606,6 +629,15 @@ function safeList(s: unknown): string[] {
   }
 }
 
+/** Milestone status may be typed as the English code or the Arabic/English label. */
+const MILESTONE_ALIASES: Record<string, string> = Object.fromEntries(
+  (['pending', 'in_progress', 'done'] as const).flatMap((code) => [
+    [code, code],
+    [adminAr.milestoneStatus[code], code],
+    [adminEn.milestoneStatus[code], code],
+  ]),
+);
+
 function formToBody(def: ResourceDef, fd: FormData) {
   const out: Record<string, unknown> = {};
   for (const f of def.fields) {
@@ -629,7 +661,7 @@ function formToBody(def: ResourceDef, fd: FormData) {
           .split('\n')
           .map((l) => l.split('|').map((x) => x.trim()))
           .filter((p) => p.length >= 4)
-          .map(([status, targetDate, titleEn, titleAr]) => ({ status, targetDate: targetDate || null, titleEn, titleAr }));
+          .map(([status, targetDate, titleEn, titleAr]) => ({ status: MILESTONE_ALIASES[status!.trim()] ?? status, targetDate: targetDate || null, titleEn, titleAr }));
         break;
       default:
         out[f.name] = str === '' && 'nullable' in f && f.nullable ? null : str;
@@ -639,7 +671,7 @@ function formToBody(def: ResourceDef, fd: FormData) {
 }
 
 function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [rows, setRows] = useState<any[]>([]);
   const [editing, setEditing] = useState<any | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
@@ -680,7 +712,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
 
   const formValues = editing ? (def.toForm ? def.toForm(editing) : editing) : null;
   const cell = (r: any, c: ResourceDef['columns'][number]) => {
-    const v = r[c.key];
+    const v = c.key === 'titleEn' && locale === 'ar' ? r.titleAr || r.titleEn : r[c.key];
     if (typeof v === 'boolean') return v ? t.common.yes : t.common.no;
     if (c.group) return enumLabel(t, c.group, v);
     return String(v ?? '—');
@@ -724,7 +756,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
                 )}
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    {def.columns.map((c) => <td key={c.key} dir={c.key === 'titleEn' || c.key === 'slug' ? 'auto' : undefined}>{cell(r, c)}</td>)}
+                    {def.columns.map((c) => <td key={c.key} dir={c.key === 'titleEn' ? 'auto' : c.key === 'slug' || c.key === 'eventDate' || c.key === 'periodEnd' ? 'ltr' : undefined} style={c.key === 'eventDate' || c.key === 'periodEnd' ? { whiteSpace: 'nowrap' } : undefined}>{cell(r, c)}</td>)}
                     <td style={{ whiteSpace: 'nowrap' }}>
                       {writable && <button className="btn btn-secondary" onClick={() => setEditing(r)}>{t.common.edit}</button>}{' '}
                       {writable && def.canDelete && <button className="btn btn-secondary" onClick={() => remove(r.id)}>{t.common.delete}</button>}
@@ -761,11 +793,11 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
       </div>
     );
   // Content direction follows the content language, not the UI language.
-  const dir: 'rtl' | 'ltr' | undefined = lang === 'ar' ? 'rtl' : lang === 'en' || ('ltr' in f && f.ltr) || f.type === 'date' || f.type === 'money' || f.type === 'number' || f.type === 'milestones' ? 'ltr' : undefined;
+  const dir: 'rtl' | 'ltr' | 'auto' | undefined = lang === 'ar' ? 'rtl' : lang === 'en' || ('ltr' in f && f.ltr) || f.type === 'date' || f.type === 'money' || f.type === 'number' ? 'ltr' : f.type === 'milestones' ? 'auto' : undefined;
   let def: string = value ?? '';
   if (f.type === 'money') def = value != null && value !== '' ? String(Number(value) / 100) : '';
   if (f.type === 'lines') def = Array.isArray(value) ? value.join('\n') : '';
-  if (f.type === 'milestones') def = Array.isArray(value) ? value.map((m: any) => [m.status, m.targetDate ?? '', m.titleEn, m.titleAr].join(' | ')).join('\n') : '';
+  if (f.type === 'milestones') def = Array.isArray(value) ? value.map((m: any) => [t.milestoneStatus[m.status as keyof AdminDictionary['milestoneStatus']] ?? m.status, m.targetDate ?? '', m.titleEn, m.titleAr].join(' | ')).join('\n') : '';
   const multiline = f.type === 'textarea' || f.type === 'lines' || f.type === 'milestones';
   return (
     <div className="field">
@@ -818,7 +850,7 @@ function CryptoPanel({ user }: { user: User }) {
   }
   async function verify(id: string) {
     const r = await api('POST', `/crypto/transactions/${id}/verify`);
-    setMsg(r.ok ? { ok: r.data.outcome.status !== 'rejected', text: `${enumLabel(t, 'verifyOutcome', r.data.outcome.status)}: ${r.data.outcome.note}` } : { ok: false, text: errText(t, r) });
+    setMsg(r.ok ? { ok: r.data.outcome.status !== 'rejected', text: `${enumLabel(t, 'verifyOutcome', r.data.outcome.status)}: ${verifyNote(t, r.data.outcome.note)}` } : { ok: false, text: errText(t, r) });
     load();
   }
   async function review(id: string, status: 'verified' | 'rejected') {
@@ -876,7 +908,7 @@ function CryptoPanel({ user }: { user: User }) {
                 <td dir="ltr">{x.networkId} · {x.asset}</td>
                 <td className="mono" dir="ltr" style={{ maxInlineSize: '16rem', overflowWrap: 'anywhere' }}>{x.txHash}</td>
                 <td dir="ltr">{x.amount ?? '—'}</td>
-                <td>{enumLabel(t, 'txStatus', x.status)}{x.verificationNote && <div className="small muted">{x.verificationNote}</div>}</td>
+                <td>{enumLabel(t, 'txStatus', x.status)}{x.verificationNote && <div className="small muted">{verifyNote(t, x.verificationNote)}</div>}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
                   {canVerify && x.status === 'submitted' && (
                     <>
@@ -976,11 +1008,17 @@ function AuditPanel() {
             {entries.map((e) => (
               <tr key={e.id}>
                 <td>{e.id}</td>
-                <td className="small" dir="ltr">{e.at.replace('T', ' ').slice(0, 19)}</td>
-                <td className="small" dir="ltr">{e.actorEmail ?? t.audit.system}</td>
-                <td dir="ltr"><code>{e.action}</code></td>
-                <td className="small" dir="ltr">{e.entityType}{e.entityId ? ` · ${e.entityId}` : ''}</td>
-                <td><pre className="small mono" style={{ whiteSpace: 'pre-wrap', margin: 0, maxInlineSize: '28rem' }} dir="ltr">{e.diff === '{}' ? '' : e.diff}</pre></td>
+                <td className="small" dir="ltr" style={{ whiteSpace: 'nowrap' }}>{e.at.slice(0, 10)}<br />{e.at.slice(11, 19)}</td>
+                <td className="small">{e.actorEmail ? <bdi dir="ltr">{e.actorEmail}</bdi> : t.audit.system}</td>
+                <td>
+                  {auditAction(t, e.action)}
+                  <div className="small muted mono" dir="ltr">{e.action}</div>
+                </td>
+                <td className="small">
+                  {t.auditEntities[e.entityType] ?? e.entityType}
+                  {e.entityId && <div className="muted mono" dir="ltr" style={{ overflowWrap: 'anywhere', fontSize: '.8em' }}>{e.entityId}</div>}
+                </td>
+                <td className="audit-diff"><DiffView raw={e.diff} /></td>
               </tr>
             ))}
           </tbody>
@@ -988,6 +1026,69 @@ function AuditPanel() {
       </div>
       {next && <button className="btn btn-secondary" onClick={() => load(next)}>{t.audit.older}</button>}
     </div>
+  );
+}
+
+/** Human-readable audit change: "field: before → after", raw JSON on demand. */
+function DiffView({ raw }: { raw: string }) {
+  const { t, locale } = useT();
+  const arrow = locale === 'ar' ? '←' : '→';
+  let d: any = null;
+  try {
+    d = JSON.parse(raw);
+  } catch {
+    d = null;
+  }
+  if (!d || (typeof d === 'object' && Object.keys(d).length === 0)) return <span className="muted small">—</span>;
+  const fields = t.fields as Record<string, string>;
+  const label = (k: string) => {
+    const base = k.replace(/(En|Ar)$/, '');
+    const lang = k !== base ? ` (${/Ar$/.test(k) ? t.common.arabic : t.common.english})` : '';
+    return (t.auditKeys[k] ?? t.auditKeys[base] ?? fields[k] ?? fields[base] ?? k) + lang;
+  };
+  const show = (v: unknown) => {
+    if (typeof v === 'string' && t.auditValues[v]) return t.auditValues[v]!;
+    if (typeof v === 'boolean') return v ? '✓' : '✗';
+    const s = v === null || v === undefined ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+    return s.length > 60 ? `${s.slice(0, 60)}…` : s;
+  };
+  let summary: ReactNode;
+  if ('before' in d && 'after' in d) {
+    if (d.before === null && d.after) summary = <span className="small">{fmt(t.audit.created, { n: Object.keys(d.after).length })}</span>;
+    else if (d.after === null) summary = <span className="small">{t.audit.deleted}</span>;
+    else {
+      const keys = Object.keys({ ...(d.before ?? {}), ...(d.after ?? {}) });
+      summary = keys.length ? (
+        <ul className="small" style={{ margin: 0, paddingInlineStart: '1rem' }}>
+          {keys.map((k) => (
+            <li key={k}>
+              {label(k)}: <bdi dir="auto">{show(d.before?.[k])}</bdi> {arrow} <bdi dir="auto">{show(d.after?.[k])}</bdi>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <span className="muted small">{t.audit.noChange}</span>
+      );
+    }
+  } else {
+    summary = (
+      <ul className="small" style={{ margin: 0, paddingInlineStart: '1rem' }}>
+        {Object.entries(d).map(([k, v]) => (
+          <li key={k}>
+            {label(k)}: <bdi dir="auto">{show(v)}</bdi>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <>
+      {summary}
+      <details>
+        <summary className="small muted">{t.audit.showRaw}</summary>
+        <pre dir="ltr">{JSON.stringify(d, null, 2)}</pre>
+      </details>
+    </>
   );
 }
 

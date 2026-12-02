@@ -85,7 +85,7 @@ export function createApp(overrides: ContextOverrides = {}) {
 
   app.notFound((c) => c.json({ error: 'NOT_FOUND' }, 404));
   app.onError((err, c) => {
-    if (err instanceof ZodError) return c.json({ error: 'VALIDATION', issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) }, 400);
+    if (err instanceof ZodError) return c.json({ error: 'VALIDATION', issues: err.issues.map((i) => ({ path: i.path.join('.'), code: i.code, message: i.message })) }, 400);
     if (err instanceof DonationError) return c.json({ error: err.code, message: err.message }, err.httpStatus);
     if (err instanceof HTTPException) return c.json({ error: err.message || 'HTTP_ERROR' }, err.status);
     console.error('[api] unhandled', err);
