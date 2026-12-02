@@ -1,0 +1,46 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { getDictionary, isLocale, pick } from '@/i18n/config';
+import { getPillars, getProjects } from '@/lib/data';
+import { PillarIcon } from '@/components/Icons';
+import { ProjectEntry } from '@/components/ProjectEntry';
+
+type P = { params: Promise<{ locale: string; slug: string }> };
+
+async function resolve(params: P['params']) {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) notFound();
+  const pillar = (await getPillars()).find((p) => p.slug === slug);
+  if (!pillar) notFound();
+  return { locale, t: getDictionary(locale), pillar };
+}
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const { locale, pillar } = await resolve(params);
+  return { title: pick(pillar, 'title', locale), description: pick(pillar, 'summary', locale) };
+}
+
+export default async function PillarPage({ params }: P) {
+  const { locale, t, pillar } = await resolve(params);
+  const projects = (await getProjects()).filter((p) => p.pillarId === pillar.id);
+  return (
+    <article>
+      <header className="page-head wrap">
+        <PillarIcon name={pillar.icon} className="pillar-icon" />
+        {pillar.isFlagship && <p className="small" style={{ color: 'var(--dawn-text)', fontWeight: 600 }}>{t.home.flagship}</p>}
+        <h1>{pick(pillar, 'title', locale)}</h1>
+        <span className="heading-rule" aria-hidden />
+        <p style={{ fontSize: 'var(--step-1)' }}>{pick(pillar, 'summary', locale)}</p>
+        <p className="muted">{pick(pillar, 'body', locale)}</p>
+      </header>
+      <section className="wrap section">
+        <h2>{t.pillarsPage.projectsTitle}</h2>
+        {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} />) : <div className="empty"><p>{t.projects.empty}</p></div>}
+        <p style={{ marginBlockStart: '2rem' }}>
+          <Link href={`/${locale}/pillars`}>{t.common.back}</Link>
+        </p>
+      </section>
+    </article>
+  );
+}

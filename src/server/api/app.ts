@@ -38,8 +38,15 @@ export function createApp(overrides: ContextOverrides = {}) {
     if (UNSAFE.has(c.req.method) && !c.req.path.startsWith('/api/webhooks/')) {
       const origin = c.req.header('origin');
       const allowed = new URL(c.env.SITE_URL).origin;
-      const self = new URL(c.req.url).origin;
-      if (!origin || (origin !== allowed && origin !== self)) {
+      // Host is set by the browser (not scriptable), so same-host requests are same-origin
+      // even behind proxies that rewrite the request URL (e.g. wrangler dev).
+      let sameHost = false;
+      try {
+        sameHost = !!origin && new URL(origin).host === (c.req.header('host') ?? new URL(c.req.url).host);
+      } catch {
+        sameHost = false;
+      }
+      if (!origin || (origin !== allowed && !sameHost)) {
         return c.json({ error: 'BAD_ORIGIN' }, 403);
       }
     }

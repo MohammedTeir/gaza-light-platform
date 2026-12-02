@@ -1,0 +1,55 @@
+import type { Metadata } from 'next';
+import { resolveLocale, type LocaleParams } from '@/i18n/page';
+import { pick } from '@/i18n/config';
+import { getUpdates } from '@/lib/data';
+import { formatDate, formatNumber } from '@/lib/format';
+import { PageHead } from '@/components/Blocks';
+
+export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
+  return { title: (await resolveLocale(params)).t.updates.title };
+}
+
+export default async function UpdatesPage({ params }: LocaleParams) {
+  const { locale, t } = await resolveLocale(params);
+  const updates = await getUpdates();
+  return (
+    <>
+      <PageHead title={t.updates.title} intro={t.updates.intro} />
+      <div className="wrap section" style={{ paddingBlockStart: 0 }}>
+        <p className="notice info small">{t.updates.privacy}</p>
+        {updates.length === 0 && <div className="empty" style={{ marginBlockStart: '2rem' }}><p>{t.updates.empty}</p></div>}
+        {updates.map((u) => (
+          <article key={u.id} className="entry" id={u.slug}>
+            <div className="meta">
+              <time dateTime={u.eventDate}>{formatDate(u.eventDate, locale)}</time>
+              <span className="chip">{u.kind === 'distribution' ? t.updates.distribution : t.updates.dispatch}</span>
+              <span>{t.regions[u.region]}</span>
+            </div>
+            <h3>{pick(u, 'title', locale)}</h3>
+            {pick(u, 'body', locale)
+              .split(/\n{2,}/)
+              .map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            {(u.beneficiariesCount != null || pick(u, 'itemsSummary', locale)) && (
+              <dl className="deflist">
+                {u.beneficiariesCount != null && (
+                  <div>
+                    <dt>{t.updates.beneficiaries}</dt>
+                    <dd>{formatNumber(u.beneficiariesCount, locale)}</dd>
+                  </div>
+                )}
+                {pick(u, 'itemsSummary', locale) && (
+                  <div>
+                    <dt>{t.updates.distribution}</dt>
+                    <dd>{pick(u, 'itemsSummary', locale)}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </article>
+        ))}
+      </div>
+    </>
+  );
+}

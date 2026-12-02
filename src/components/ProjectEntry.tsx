@@ -1,0 +1,38 @@
+import Link from 'next/link';
+import type { Dictionary } from '@/i18n/dictionaries/en';
+import { pick, type Locale } from '@/i18n/config';
+import type { PublicProject } from '@/server/services/content';
+import { formatMoney } from '@/lib/format';
+
+export function FundingBar({ p, locale, t }: { p: PublicProject; locale: Locale; t: Dictionary }) {
+  if (!p.fundingGoalCents) return null;
+  const pct = Math.min(100, Math.round((p.fundingAllocatedCents / p.fundingGoalCents) * 100));
+  return (
+    <div style={{ maxInlineSize: '28rem' }}>
+      <div className="progress" role="img" aria-label={`${t.projects.allocated}: ${pct}%`}>
+        <span style={{ inlineSize: `${pct}%` }} />
+      </div>
+      <p className="small muted" style={{ marginBlockStart: '.35rem' }}>
+        {t.projects.allocated} {formatMoney(p.fundingAllocatedCents, locale)} · {t.projects.spent} {formatMoney(p.fundingSpentCents, locale)} · {t.projects.goal}{' '}
+        {formatMoney(p.fundingGoalCents, locale)}
+      </p>
+    </div>
+  );
+}
+
+export function ProjectEntry({ project: p, locale, t }: { project: PublicProject; locale: Locale; t: Dictionary }) {
+  return (
+    <article className="entry">
+      <div className="meta">
+        <span className="chip">{t.projects.status[p.status]}</span>
+        {p.verified && <span className="chip" style={{ color: 'var(--olive)' }}>✓ {t.projects.verified}</span>}
+        <span>{t.regions[p.region]}</span>
+      </div>
+      <h3>
+        <Link href={`/${locale}/projects/${p.slug}`}>{pick(p, 'title', locale)}</Link>
+      </h3>
+      <p>{pick(p, 'summary', locale)}</p>
+      <FundingBar p={p} locale={locale} t={t} />
+    </article>
+  );
+}

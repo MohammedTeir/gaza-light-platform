@@ -1,0 +1,220 @@
+# Gaza Light — DESIGN.md
+
+> How Gaza Light should look, read and feel. Structure follows the
+> Stitch-style DESIGN.md format used by `VoltAgent/awesome-design-md`
+> (9 sections). Guardrails in §7 adopt the floor rules of `Nutlope/hallmark`,
+> the banned-pattern list of `pbakaus/impeccable`, and the "no invented
+> facts" principle of `juliobsz/skills` (/awwwards, /jury).
+
+---
+
+## 1. Visual Theme & Atmosphere
+
+**Concept: "First light."** The organization's name and its vision —
+*Hope • Relief • Restoration* — describe a sequence, not a slogan: night,
+then the first light on the horizon, then day. The interface carries that
+idea with restraint:
+
+- A calm **limestone** page (the pale stone of Gaza's old buildings) carries
+  most content. It reads as paper: honest, printable, quiet.
+- A single **horizon line** of warm dawn light is the signature element. It
+  appears once in the hero and as a hairline under section headings, never
+  as a full-bleed gradient.
+- Deep **night-olive ink** is used for text and for the few dark bands
+  (hero, footer), so the page "opens" from night into day as you scroll.
+
+**Tone:** dignified, plain-spoken, warm, exact. We are a new organization
+that tells the truth about where it stands. The design must never look like
+it is raising money before it is allowed to.
+
+**What we never show:** photographs of suffering, children's faces, ruins
+as aesthetic, or stock imagery. There are no field photos yet, and we will
+not fake any. Typography, structure and a few custom line icons carry the
+page.
+
+## 2. Color Palette & Roles
+
+| Token | Hex | Role | Contrast notes |
+|---|---|---|---|
+| `--ink` | `#1C2620` | Primary text, dark bands | 13.8:1 on `--paper` |
+| `--ink-soft` | `#3D4A42` | Secondary text | 8.3:1 on `--paper` |
+| `--paper` | `#F6F1E7` | Page background (limestone) | — |
+| `--paper-raised` | `#FBF8F2` | Raised surfaces, inputs | — |
+| `--sand` | `#E9DFCB` | Quiet panels, table stripes | — |
+| `--line` | `#D6CAB2` | Hairlines, borders | Decorative only |
+| `--olive` | `#3F5B2E` | Primary actions, focus ring base | 6.8:1 on `--paper`; white text 7.6:1 |
+| `--olive-deep` | `#2C4220` | Primary hover | — |
+| `--dawn` | `#D08A2E` | Horizon line, large display accents | **Decorative only on paper** (2.5:1); 5.5:1 on `--ink` |
+| `--dawn-text` | `#8A5410` | Amber text accents | 5.6:1 on `--paper` |
+| `--sea` | `#225A63` | Links, informational notices | 6.9:1 on `--paper` |
+| `--clay` | `#9A3A22` | Warnings, irreversible actions | 6.2:1 on `--paper` |
+| `--on-ink` | `#F3EDE1` | Text on `--ink` | 13.4:1 |
+| `--on-ink-soft` | `#C9C1AF` | Secondary text on `--ink` | 8.7:1 |
+
+Rules: one accent (dawn) per viewport. Status chips use text + shape, not
+color alone. No national-flag palettes: the organization is humanitarian and
+non-partisan (Articles of Incorporation, Art. VII).
+
+## 3. Typography Rules
+
+| Use | Latin (`en`) | Arabic (`ar`) |
+|---|---|---|
+| Display / headings | **Fraunces** (soft optical serif, opsz axis) | **Noto Naskh Arabic** (book Naskh, dignified, highly legible) |
+| Body / UI | **IBM Plex Sans** | **IBM Plex Sans Arabic** (same skeleton as Plex Sans) |
+| Figures, IDs, hashes | IBM Plex Mono | IBM Plex Mono (always LTR-isolated) |
+
+- Scale (fluid, `clamp`): 14 · 16 · 18 · 22 · 28 · 36 · 48 · 64.
+- Body 18px/1.65 in English and **19px/1.9 in Arabic**. Naskh needs extra
+  leading for diacritics and descenders.
+- Arabic is never letter-spaced and never set in all-caps-style tracking.
+  Latin small labels may use +0.02em, but **no tracked-capital eyebrows above
+  headings**.
+- Legal identifiers (Wyoming ID, EIN, phone, tx hashes) use `<bdi dir="ltr">`
+  with tabular mono figures so they read correctly inside RTL prose.
+- Numerals: Western digits for identifiers and money in both locales, for
+  exact matching with legal documents.
+
+## 4. Component Stylings
+
+- **Buttons:** solid olive (primary), ink outline (secondary), text link
+  (tertiary). 44px minimum hit area, 6px radius. No gradients, no glow.
+- **Status notice ("Donations are not open yet"):** a full-width paper panel
+  with a 4px dawn rule on the inline-start edge, an ink heading and a plain
+  sentence. It is informational, not alarming. Never red.
+- **Legal timeline:** vertical list with filled (done), ringed (in progress)
+  and hollow (not started) markers. Each state has a text label as well.
+- **Pillar index:** a numbered editorial list (01–06), not a card grid.
+  The flagship gets its own wide feature block above the list.
+- **Data tables (reports, transactions):** hairline rules, right-aligned
+  figures (mirrored in RTL via logical alignment), sticky header on scroll.
+- **Forms:** labels above inputs, helper text below, errors in clay with an
+  icon and text. Consent checkboxes are never pre-checked.
+- **Crypto address block:** mono address, network name repeated in the
+  label, copy button, explicit mismatch warning in a clay-ruled panel.
+
+## 5. Layout Principles
+
+- 12-column fluid grid, max content width 72rem; prose max 38rem (`en`) /
+  36rem (`ar`).
+- **Logical properties only** (`margin-inline-start`, `padding-inline`,
+  `inset-inline-end`, `text-align: start`). Nothing hard-coded to left/right.
+  Switching `dir` mirrors the layout with no extra CSS.
+- Directional icons (arrows, chevrons) flip with `[dir=rtl] .icon-dir
+  { transform: scaleX(-1) }`. Non-directional icons never flip.
+- Vertical rhythm on an 8px base; section spacing `clamp(4rem, 10vw, 8rem)`.
+- Asymmetric hero: vision words set large at inline-start, the facts column
+  (who we are, where we stand) at inline-end. No centered hero cliché.
+
+## 6. Depth & Elevation
+
+Flat, paper-like. Depth comes from tone (paper → sand → ink), not shadows.
+A single soft shadow (`0 1px 2px rgb(28 38 32 / .08)`) is allowed on
+floating UI (menus, toasts). No glassmorphism, no nested cards.
+
+## 7. Do's and Don'ts
+
+**Floor rules (never ship):**
+- WCAG 2.2 AA contrast everywhere; visible 3px focus ring (`--olive` with a
+  paper offset).
+- `prefers-reduced-motion: reduce` disables every non-essential animation.
+- No invented facts: no fake project counts, no "families helped", no
+  testimonials, no partner logos, no awards. Empty states say "none yet"
+  and explain why.
+- No solicitation while the legal gate is closed: no "Donate" button styled
+  as a call to action, no amount pickers, no crypto addresses.
+- Layout must hold at 320px wide and at 200% zoom in both scripts.
+
+**Banned patterns** (impeccable / hallmark / jury lists):
+Inter for everything · purple-to-blue gradients · cards nested in cards ·
+gray text on colored backgrounds · an icon tile above every heading · an
+eyebrow above every heading · one colored word in a headline · three-card
+feature grids · email sign-up appended to every page · a form that says
+"thanks" without sending anything · glassmorphism · stock photos.
+
+**Do:** state legal status plainly and early. Use full sentences. Name the
+people responsible. Show the date of every claim.
+
+## 8. Responsive Behavior
+
+| Breakpoint | Behavior |
+|---|---|
+| < 640px | Single column; nav collapses to a disclosure menu; tables become stacked definition lists |
+| 640–1024px | Two columns for facts/governance; pillar list stays single column |
+| > 1024px | Asymmetric hero; sticky in-page nav on long pages |
+
+Low-bandwidth first: no web video, no 3D, fonts subset and `display: swap`,
+JS only for the language switch, forms and the admin. Core pages work with
+JS disabled.
+
+## 9. Agent Prompt Guide
+
+When generating UI for Gaza Light:
+1. Read `src/app/globals.css` tokens; never introduce raw hex values.
+2. Use logical CSS properties; test both `dir="rtl"` and `dir="ltr"`.
+3. Pull every legal or organizational fact from `src/lib/org.ts` or the
+   `organization_status` row. Never type a fact from memory.
+4. Bilingual copy lives in `src/i18n/dictionaries/*.ts`; add both
+   languages in the same change.
+5. While `donations.open === false`, no component may render payment UI.
+6. Before merging visual work, run a critique pass (see §10).
+
+---
+
+## 10. Repository adoption plan (phased)
+
+| Phase | Repo | How it is applied here |
+|---|---|---|
+| 1 | `VoltAgent/awesome-design-md` | Section structure of this file (9 sections + agent prompt guide). |
+| 1 | `Nutlope/hallmark` | Floor / reflex / finish tiers → §7 floor rules and banned list. `/hallmark audit <path>` is the recommended pre-release check. |
+| 1 | `Leonxlnx/taste-skill` | Principles adopted: equal content edges, one entrance + 1–2 "moments" per page, no placeholder text or invented addresses. Its photo-led hero layouts were **not** adopted (no authentic photography exists yet). |
+| 1 | `cth9191/site-clone` | Not used: no third-party reference page is being decomposed. |
+| 2 | `DavidHDev/react-bits` | Patterns re-implemented from scratch (scroll progress indicator, reveal-on-scroll) instead of copying source: its license is MIT + Commons Clause, and we only need ~40 lines. |
+| 2 | `oil-oil/oil-motion`, `cth9191/animate` | Not used: both need AI-video or ffmpeg pipelines and paid generation, which goes against our low-bandwidth, dignity-first rules. Motion is limited to the CSS horizon reveal. |
+| 3 | `pbakaus/impeccable` | Review gate: `npx impeccable detect src/` (62 deterministic rules) and `/impeccable critique` before release. |
+| 3 | `juliobsz/skills` | `/jury` blind critique of the home and verification pages as a quality bar. Its "no fake metrics" principle is enforced in §7. |
+| 4 | `anymachine`, `blender-to-web`, `blueprint` | Deferred. No 3D need exists. If one appears, lazy-load it behind a static fallback. |
+
+---
+
+## 11. Exact compliance copy — donations closed (pending EIN / 501(c)(3))
+
+Rendered from `src/i18n/dictionaries/*.ts` (`donate.closed.*`). Edit there.
+
+**English**
+
+> **Donations are not open yet.**
+> Gaza Light is a newly formed public benefit nonprofit corporation in the
+> State of Wyoming (filed November 19, 2026; Wyoming ID 2026-002138182).
+> We do not accept donations of any kind until the IRS issues our 501(c)(3)
+> determination letter, and nothing given to Gaza Light before then is
+> tax-deductible. No one is authorized to solicit funds in Gaza Light's name
+> before then.
+>
+> **The order we're following, on purpose:**
+> 1. Incorporated in Wyoming. *Done, November 19, 2026.*
+> 2. EIN (U.S. federal tax ID). *Applied for November 19, 2026. IRS letter pending.*
+> 3. Bank account. *Opens as soon as the EIN is issued.*
+> 4. 501(c)(3) application (full Form 1023). *In preparation. Gaza Light is not yet an IRS-approved tax-exempt organization.*
+> 5. Programs begin once the legal and banking foundation is complete.
+>
+> If anyone asks you for money on Gaza Light's behalf today, please do not
+> pay. Report it to contact@gazalight.org or +1 (307) 288-2389.
+
+**العربية**
+
+> **باب التبرعات لم يُفتح بعد.**
+> «غزة لايت» مؤسسة غير ربحية للنفع العام تأسست حديثًا في ولاية وايومنغ
+> (قُيّدت في 19 نوفمبر 2026، رقم القيد في وايومنغ 2026-002138182).
+> لا نقبل أي تبرعات من أي نوع حتى تصدر مصلحة الضرائب الأمريكية (IRS) خطاب
+> اعتمادنا بموجب البند 501(c)(3)، ولا يُعدّ أي مبلغ يُقدَّم قبل ذلك قابلًا للخصم
+> الضريبي. ولا يحق لأي شخص جمع الأموال باسم «غزة لايت» قبل ذلك.
+>
+> **الترتيب الذي نتبعه عن قصد:**
+> 1. التأسيس في وايومنغ. *تمّ في 19 نوفمبر 2026.*
+> 2. رقم التعريف الضريبي الفيدرالي (EIN). *قُدّم الطلب في 19 نوفمبر 2026، وخطاب IRS قيد الانتظار.*
+> 3. الحساب المصرفي. *يُفتح فور صدور رقم EIN.*
+> 4. طلب الإعفاء 501(c)(3) (النموذج 1023 الكامل). *قيد الإعداد. «غزة لايت» ليست بعدُ منظمة معفاة من الضرائب معتمدة من IRS.*
+> 5. تبدأ البرامج بعد اكتمال الأساس القانوني والمصرفي.
+>
+> إن طلب منك أحدٌ اليوم مالًا باسم «غزة لايت» فلا تدفع، وأبلغنا على
+> contact@gazalight.org أو ‎+1 (307) 288-2389.

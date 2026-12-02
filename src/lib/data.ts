@@ -1,0 +1,32 @@
+/** Server-side data access for pages, with safe fallbacks (donations always closed on failure). */
+import 'server-only';
+import { load } from '@/server/rsc';
+import { getPublicStatus, type PublicStatus } from '@/server/services/status';
+import { listFieldUpdates, listPillars, listProjects, listReports } from '@/server/services/content';
+import { listPublicNetworks } from '@/server/services/donations';
+import { ORG } from './org';
+
+export const FALLBACK_STATUS: PublicStatus = {
+  legalName: ORG.legalName,
+  legalForm: ORG.legalForm.en,
+  jurisdiction: ORG.jurisdiction.en,
+  wyomingId: ORG.wyomingId,
+  filedAt: ORG.filedAt,
+  einStatus: 'applied',
+  einAppliedAt: '2026-11-19',
+  einIssuedAt: null,
+  einPublic: null,
+  exemptStatus: 'in_preparation',
+  irsDeterminationAt: null,
+  bankAccountOpen: false,
+  dualSignatureThresholdCents: ORG.dualSignatureThresholdUsd * 100,
+  donations: { open: false, reasons: ['env_flag_off', 'admin_flag_off', 'ein_not_issued', 'irs_determination_pending', 'bank_account_not_open'] },
+  updatedAt: ORG.packetDate,
+};
+
+export const getStatus = () => load(async (ctx) => (await getPublicStatus(ctx)) ?? FALLBACK_STATUS, FALLBACK_STATUS);
+export const getPillars = () => load(listPillars, []);
+export const getProjects = () => load(listProjects, []);
+export const getUpdates = () => load(listFieldUpdates, []);
+export const getReports = () => load(listReports, []);
+export const getNetworks = (open: boolean) => load((ctx) => listPublicNetworks(ctx, open), []);

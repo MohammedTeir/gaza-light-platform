@@ -1,0 +1,78 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { getDictionary, isLocale, pick } from '@/i18n/config';
+import { getPillars, getProjects } from '@/lib/data';
+import { formatDate } from '@/lib/format';
+import { FundingBar } from '@/components/ProjectEntry';
+
+type P = { params: Promise<{ locale: string; slug: string }> };
+
+async function resolve(params: P['params']) {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) notFound();
+  const project = (await getProjects()).find((p) => p.slug === slug);
+  if (!project) notFound();
+  return { locale, t: getDictionary(locale), project };
+}
+
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const { locale, project } = await resolve(params);
+  return { title: pick(project, 'title', locale), description: pick(project, 'summary', locale) };
+}
+
+export default async function ProjectPage({ params }: P) {
+  const { locale, t, project: p } = await resolve(params);
+  const pillar = (await getPillars()).find((x) => x.id === p.pillarId);
+  const objectives = locale === 'ar' ? p.objectivesAr : p.objectivesEn;
+  return (
+    <article className="wrap">
+      <header className="page-head" style={{ paddingInline: 0 }}>
+        <div className="meta">
+          {pillar && <Link href={`/${locale}/pillars/${pillar.slug}`}>{pick(pillar, 'title', locale)}</Link>}
+          <span className="chip">{t.projects.status[p.status]}</span>
+          {p.verified && <span className="chip" style={{ color: 'var(--olive)' }}>✓ {t.projects.verified} · {formatDate(p.verifiedAt, locale)}</span>}
+        </div>
+        <h1>{pick(p, 'title', locale)}</h1>
+        <span className="heading-rule" aria-hidden />
+        <p style={{ fontSize: 'var(--step-1)' }}>{pick(p, 'summary', locale)}</p>
+        <FundingBar p={p} locale={locale} t={t} />
+      </header>
+      <dl className="deflist">
+        <div>
+          <dt>{t.projects.region}</dt>
+          <dd>{t.regions[p.region]}</dd>
+        </div>
+        {p.verified && (
+          <div>
+            <dt>{t.projects.verified}</dt>
+            <dd>{pick(p, 'verificationNote', locale)}</dd>
+          </div>
+        )}
+      </dl>
+      {objectives.length > 0 && (
+        <section className="section" style={{ paddingBlockEnd: 0 }}>
+          <h2>{t.projects.objectives}</h2>
+          <ul>{objectives.map((o) => <li key={o}>{o}</li>)}</ul>
+        </section>
+      )}
+      {p.milestones.length > 0 && (
+        <section className="section">
+          <h2>{t.projects.milestones}</h2>
+          <ol className="timeline">
+            {p.milestones.map((m) => (
+              <li key={m.id} data-state={m.status === 'done' ? 'done' : m.status === 'in_progress' ? 'current' : 'upcoming'}>
+                <span className="marker" aria-hidden />
+                <h3>
+                  {pick(m, 'title', locale)}
+                  <span className="state">· {t.projects.msStatus[m.status]}</span>
+                </h3>
+                {m.targetDate && <p>{formatDate(m.targetDate, locale)}</p>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </article>
+  );
+}
