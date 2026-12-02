@@ -203,7 +203,7 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
 - **Hosting adapter decision.** `next-on-pages` is deprecated and runs here with an override of its Next.js
   version cap. Cloudflare's supported path is OpenNext, which deploys to **Workers, not Pages**. Moving
   would change the locked "Pages + Pages Functions" stack, so it needs a board/owner decision.
-- **Native-speaker review of all Arabic.** This covers the public copy, the admin portal, the donations-open
+- **Native-speaker review of all Arabic** (first pass and open board decisions: [docs/ARABIC_REVIEW.md](docs/ARABIC_REVIEW.md)). This covers the public copy, the admin portal, the donations-open
   email, and the Arabic confirmation phrase («أؤكد استيفاء المتطلبات القانونية»). Also confirm the
   rendering of the legal name («غزة لايت»).
 - **Counsel review.** Covers the compliance copy, whether the waitlist counts as solicitation before the IRS

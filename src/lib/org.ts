@@ -60,7 +60,7 @@ export const BOARD: readonly BoardMember[] = [
   {
     name: 'Kenneth Baker',
     role: { en: 'Treasurer · Second authorized signer', ar: 'أمين الصندوق · المفوَّض الثاني بالتوقيع' },
-    note: { en: 'Agreed November 26, 2026', ar: 'وافق في 26 نوفمبر 2026' },
+    note: { en: 'Agreed November 26, 2026', ar: 'قَبِل المهمة في 26 نوفمبر 2026' },
   },
 ] as const;
 
