@@ -191,9 +191,8 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
             <li>{t.auth.setupEnter}</li>
           </ol>
           <img src={qr} alt={t.auth.qrAlt} width={210} height={210} style={{ background: '#fff', padding: 8, borderRadius: 6 }} />
-          <p className="small muted">
-            {t.auth.manualKey} <code className="mono" dir="ltr" style={{ overflowWrap: 'anywhere' }}>{data.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
-          </p>
+          <p className="small muted" style={{ marginBlock: '1rem .4rem' }}>{t.auth.manualKey}</p>
+          <CopyKey secret={data.secret} />
           <form onSubmit={submit}>
             <div className="field">
               <label htmlFor="e-code">{t.auth.sixDigit}</label>
@@ -205,6 +204,30 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
       )}
       {err && <p className="error" role="alert">{err}</p>}
     </AuthCard>
+  );
+}
+
+/** Setup key in a box; tapping it copies the key (without spaces) to the clipboard. */
+function CopyKey({ secret }: { secret: string }) {
+  const { t } = useT();
+  const [copied, setCopied] = useState(false);
+  async function copy(e: React.MouseEvent<HTMLButtonElement>) {
+    try {
+      await navigator.clipboard.writeText(secret);
+    } catch {
+      // Fallback for browsers without the async clipboard API: select the text for manual copy.
+      const code = e.currentTarget.querySelector('code');
+      if (code) getSelection()?.selectAllChildren(code);
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+  return (
+    <button type="button" className="key-box" onClick={copy} aria-label={`${t.auth.copyKeyLabel}: ${secret}`} data-copied={copied}>
+      <code dir="ltr">{secret.replace(/(.{4})/g, '$1 ').trim()}</code>
+      <span className="key-box-hint" aria-live="polite">{copied ? t.auth.keyCopied : t.auth.tapToCopy}</span>
+    </button>
   );
 }
 

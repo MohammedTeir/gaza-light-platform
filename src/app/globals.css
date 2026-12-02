@@ -877,6 +877,47 @@ table.data th.num {
   gap: 0.4rem;
 }
 
+/* ---------- 2FA setup key (tap to copy) ---------- */
+.key-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  inline-size: 100%;
+  margin-block-end: var(--space-3);
+  padding: var(--space-2);
+  font: inherit;
+  text-align: start;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 1px dashed var(--ink-soft);
+  border-radius: var(--radius);
+  cursor: copy;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.key-box:hover {
+  border-color: var(--olive);
+}
+.key-box code {
+  font-family: var(--font-mono);
+  font-size: var(--step-0);
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.key-box-hint {
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--olive);
+  white-space: nowrap;
+}
+.key-box[data-copied='true'] {
+  border-style: solid;
+  border-color: var(--olive);
+  background: color-mix(in srgb, var(--olive) 8%, var(--paper-raised));
+}
+
 /* ---------- crypto ---------- */
 .address-box {
   display: flex;
