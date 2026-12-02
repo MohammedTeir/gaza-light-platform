@@ -1,0 +1,29 @@
+# Cloudflare Pages project configuration (used by `wrangler pages dev|deploy` and `next dev`).
+name = "gaza-light"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".vercel/output/static"
+
+[vars]
+ENVIRONMENT = "development"
+SITE_URL = "http://localhost:3000"
+# Hard legal ceiling for donations. Must be "true" AND the admin toggle must be on AND
+# legal prerequisites must be recorded (EIN issued, IRS determination, bank account).
+DONATIONS_ENABLED = "false"
+# Minimum hours between a field event and its public publication (operational safety).
+FIELD_PUBLISH_DELAY_HOURS = "72"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gaza-light-db"
+database_id = "00000000-0000-0000-0000-000000000000" # replace with `wrangler d1 create gaza-light-db` output
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "00000000000000000000000000000000" # replace with `wrangler kv namespace create CACHE` output
+
+# Secrets (never commit): set with `wrangler pages secret put <NAME>` or in .dev.vars locally.
+#   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, HASH_PEPPER,
+#   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY,
+#   EVM_RPC_ETHEREUM, EVM_RPC_POLYGON, EVM_RPC_ARBITRUM, EVM_RPC_BSC, SOLANA_RPC_URL, BITCOIN_API_URL

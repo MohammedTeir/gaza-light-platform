@@ -1,0 +1,67 @@
+/**
+ * Hono application served from Cloudflare Pages Functions at /api/*.
+ * Request flow: Pages edge → this Worker → KV (L1) / Upstash Redis (L2) / D1 (Drizzle).
+ */
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import { ZodError } from 'zod';
+import { createContext, type ContextOverrides } from '../context';
+import { ipHash } from '../security/hash';
+import { DonationError } from '../services/donations';
+import type { AppEnv } from './types';
+import { publicRoutes } from './routes/public';
+import { waitlistRoutes } from './routes/waitlist';
+import { donationRoutes } from './routes/donations';
+import { webhookRoutes } from './routes/webhooks';
+import { adminRoutes } from './routes/admin';
+
+const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export function createApp(overrides: ContextOverrides = {}) {
+  const app = new Hono<AppEnv>().basePath('/api');
+
+  app.use('*', async (c, next) => {
+    c.set('ctx', createContext(c.env, overrides));
+    const ip = c.req.header('cf-connecting-ip') ?? null;
+    c.set('clientIp', ip);
+    c.set('ipHash', c.env.HASH_PEPPER ? await ipHash(c.env.HASH_PEPPER, ip ?? 'unknown') : null);
+    c.set('session', null);
+    await next();
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    c.header('X-Frame-Options', 'DENY');
+    if (!c.res.headers.has('Cache-Control')) c.header('Cache-Control', 'no-store');
+  });
+
+  // CSRF defence-in-depth: browsers always send Origin on unsafe cross-site requests.
+  app.use('*', async (c, next) => {
+    if (UNSAFE.has(c.req.method) && !c.req.path.startsWith('/api/webhooks/')) {
+      const origin = c.req.header('origin');
+      const allowed = new URL(c.env.SITE_URL).origin;
+      const self = new URL(c.req.url).origin;
+      if (!origin || (origin !== allowed && origin !== self)) {
+        return c.json({ error: 'BAD_ORIGIN' }, 403);
+      }
+    }
+    await next();
+  });
+
+  app.get('/health', (c) => c.json({ ok: true, service: 'gaza-light-api' }));
+  app.route('/public', publicRoutes);
+  app.route('/waitlist', waitlistRoutes);
+  app.route('/donations', donationRoutes);
+  app.route('/webhooks', webhookRoutes);
+  app.route('/admin', adminRoutes);
+
+  app.notFound((c) => c.json({ error: 'NOT_FOUND' }, 404));
+  app.onError((err, c) => {
+    if (err instanceof ZodError) return c.json({ error: 'VALIDATION', issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })) }, 400);
+    if (err instanceof DonationError) return c.json({ error: err.code, message: err.message }, err.httpStatus);
+    if (err instanceof HTTPException) return c.json({ error: err.message || 'HTTP_ERROR' }, err.status);
+    console.error('[api] unhandled', err);
+    return c.json({ error: 'INTERNAL' }, 500);
+  });
+  return app;
+}
+
+export type ApiApp = ReturnType<typeof createApp>;

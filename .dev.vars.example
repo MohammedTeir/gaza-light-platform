@@ -1,0 +1,14 @@
+# Copy to .dev.vars for local development. NEVER commit real values.
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+# Long random string (>=32 chars): used to hash IPs / emails / tokens. `openssl rand -hex 32`
+HASH_PEPPER=dev-only-pepper-change-me-0123456789abcdef
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+TURNSTILE_SECRET_KEY=
+EVM_RPC_ETHEREUM=
+EVM_RPC_POLYGON=
+EVM_RPC_ARBITRUM=
+EVM_RPC_BSC=
+SOLANA_RPC_URL=
+BITCOIN_API_URL=https://mempool.space/api
