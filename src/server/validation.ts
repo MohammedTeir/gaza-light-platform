@@ -18,6 +18,7 @@ export const waitlistInput = z.strictObject({
   consent: z.literal(true, { message: 'consent is required' }),
   /** Honeypot: must be empty. Bots fill every field. */
   website: z.string().max(0).optional().default(''),
+  turnstileToken: z.string().max(2048).optional(),
 });
 
 export const loginInput = z.strictObject({

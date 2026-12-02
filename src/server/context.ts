@@ -7,9 +7,11 @@ export type AppContext = {
   db: DB;
   kv: KVNamespace | undefined;
   redis: RedisLike;
+  /** Outbound fetch (injectable for tests). */
+  fetch: typeof fetch;
 };
 
-export type ContextOverrides = { redis?: RedisLike };
+export type ContextOverrides = { redis?: RedisLike; fetch?: typeof fetch };
 
 export function createContext(env: CloudflareEnv, overrides: ContextOverrides = {}): AppContext {
   if (!env.DB) throw new Error('D1 binding "DB" is missing');
@@ -18,6 +20,7 @@ export function createContext(env: CloudflareEnv, overrides: ContextOverrides = 
     env,
     db: createDb(env.DB),
     kv: env.CACHE,
+    fetch: overrides.fetch ?? ((input, init) => fetch(input, init)),
     // Created on first use (rate limits, sessions) so a missing/misnamed Upstash
     // secret degrades only those features — public content keeps serving.
     get redis() {

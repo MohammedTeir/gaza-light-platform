@@ -226,3 +226,31 @@ describe('seeded copy', () => {
     expect(all).not.toMatch(/delivered and maintained|, distributed fairly/);
   });
 });
+
+describe('waitlist with Turnstile configured', () => {
+  let s: S;
+  const seen: string[] = [];
+  const fakeFetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const token = (init?.body as FormData).get('response') as string;
+    seen.push(token);
+    return new Response(JSON.stringify({ success: token === 'good-token' }), { status: 200 });
+  }) as typeof fetch;
+  beforeAll(async () => {
+    s = await setup({ TURNSTILE_SITE_KEY: '1x00000000000000000000AA', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' } as Partial<CloudflareEnv>, { fetch: fakeFetch });
+  });
+  afterAll(() => s.mf.dispose());
+
+  it('rejects a signup without a token', async () => {
+    expect((await s.call('POST', '/api/waitlist', { email: 'a@example.org', consent: true })).json.error).toBe('CHALLENGE_FAILED');
+  });
+  it('rejects a failed challenge and accepts a passed one', async () => {
+    expect((await s.call('POST', '/api/waitlist', { email: 'a@example.org', consent: true, turnstileToken: 'bad' })).status).toBe(400);
+    expect((await s.call('POST', '/api/waitlist', { email: 'a@example.org', consent: true, turnstileToken: 'good-token' })).status).toBe(202);
+    expect(seen).toEqual(['bad', 'good-token']);
+  });
+  it('is not enforced when only the secret is set (no widget would render)', async () => {
+    const half = await setup({ TURNSTILE_SECRET_KEY: 'x' } as Partial<CloudflareEnv>);
+    expect((await half.call('POST', '/api/waitlist', { email: 'b@example.org', consent: true })).status).toBe(202);
+    await half.mf.dispose();
+  });
+});

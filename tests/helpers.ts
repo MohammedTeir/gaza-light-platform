@@ -8,7 +8,7 @@ import { timeStep, totpAt } from '@/server/security/totp';
 
 export const ORIGIN = 'http://localhost:3000';
 
-export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { noRedis?: boolean } = {}) {
+export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { noRedis?: boolean; fetch?: typeof fetch } = {}) {
   const mf = new Miniflare({ modules: true, script: 'export default { fetch: () => new Response("") }', d1Databases: ['DB'], kvNamespaces: ['CACHE'] });
   const DB = (await mf.getD1Database('DB')) as unknown as D1Database;
   const CACHE = (await mf.getKVNamespace('CACHE')) as unknown as KVNamespace;
@@ -30,7 +30,7 @@ export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { n
     ...envOverrides,
   } as CloudflareEnv;
   const redis = new MemoryRedis();
-  const app = createApp(opts.noRedis ? {} : { redis });
+  const app = createApp({ ...(opts.noRedis ? {} : { redis }), ...(opts.fetch ? { fetch: opts.fetch } : {}) });
   const jar = new Map<string, string>();
   const cookieHeader = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
   const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {

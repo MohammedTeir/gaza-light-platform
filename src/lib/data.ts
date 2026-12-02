@@ -5,6 +5,8 @@ import { getPublicStatus, type PublicStatus } from '@/server/services/status';
 import { listFieldUpdates, listPillars, listProjects, listReports } from '@/server/services/content';
 import { listPublicNetworks } from '@/server/services/donations';
 import { ORG } from './org';
+import { getAppContext } from '@/server/rsc';
+import { turnstileEnabled } from '@/server/security/turnstile';
 
 export const FALLBACK_STATUS: PublicStatus = {
   legalName: ORG.legalName,
@@ -23,6 +25,12 @@ export const FALLBACK_STATUS: PublicStatus = {
   donations: { open: false, reasons: ['env_flag_off', 'admin_flag_off', 'ein_not_issued', 'irs_determination_pending', 'bank_account_not_open'] },
   updatedAt: ORG.packetDate,
 };
+
+/** Public Turnstile site key, only when the server will also enforce it. */
+export function getTurnstileSiteKey(): string | null {
+  const env = getAppContext()?.env;
+  return env && turnstileEnabled(env) ? env.TURNSTILE_SITE_KEY! : null;
+}
 
 export const getStatus = () => load(async (ctx) => (await getPublicStatus(ctx)) ?? FALLBACK_STATUS, FALLBACK_STATUS);
 export const getPillars = () => load(listPillars, []);

@@ -1,12 +1,49 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import Script from 'next/script';
 import { useSearchParams } from 'next/navigation';
 import type { Dictionary } from '@/i18n/dictionaries/en';
 import type { Locale } from '@/i18n/config';
 
 type T = Dictionary['donate']['waitlist'];
 
-export function WaitlistForm({ locale, t, pillars }: { locale: Locale; t: T; pillars: { slug: string; title: string }[] }) {
+type TurnstileApi = { render(el: HTMLElement, opts: Record<string, unknown>): string; reset(id?: string): void; remove(id: string): void };
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+/** Explicitly rendered Turnstile widget. Tokens are single-use: call reset() after every submit. */
+function useTurnstile(siteKey: string | null | undefined, locale: Locale) {
+  const ref = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!siteKey || !ready || !ref.current || !window.turnstile || widget.current) return;
+    widget.current = window.turnstile.render(ref.current, {
+      sitekey: siteKey,
+      language: locale,
+      theme: 'light',
+      callback: (t: string) => setToken(t),
+      'expired-callback': () => setToken(null),
+      'error-callback': () => setToken(null),
+    });
+    return () => {
+      if (widget.current) window.turnstile?.remove(widget.current);
+      widget.current = null;
+    };
+  }, [siteKey, ready, locale]);
+  const reset = useCallback(() => {
+    setToken(null);
+    if (widget.current) window.turnstile?.reset(widget.current);
+  }, []);
+  return { ref, token, reset, onScriptLoad: () => setReady(true) };
+}
+
+export function WaitlistForm({ locale, t, pillars, turnstileSiteKey, nonce }: { locale: Locale; t: T; pillars: { slug: string; title: string }[]; turnstileSiteKey?: string | null; nonce?: string }) {
+  const ts = useTurnstile(turnstileSiteKey, locale);
   const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
   const [errors, setErrors] = useState<{ email?: string; consent?: string; form?: string }>({});
 
@@ -25,12 +62,14 @@ export function WaitlistForm({ locale, t, pillars }: { locale: Locale; t: T; pil
       const res = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, consent: true, locale, interests: fd.getAll('interests').map(String), website: String(fd.get('website') ?? '') }),
+        body: JSON.stringify({ email, consent: true, locale, interests: fd.getAll('interests').map(String), website: String(fd.get('website') ?? ''), ...(ts.token ? { turnstileToken: ts.token } : {}) }),
       });
+      ts.reset();
       if (res.status === 202) return setState('done');
       setState('idle');
       setErrors({ form: res.status === 429 ? t.errors.rate : t.errors.generic });
     } catch {
+      ts.reset();
       setState('idle');
       setErrors({ form: t.errors.generic });
     }
@@ -66,8 +105,14 @@ export function WaitlistForm({ locale, t, pillars }: { locale: Locale; t: T; pil
         </label>
         {errors.consent && <p id="wl-consent-err" className="error">{errors.consent}</p>}
       </div>
+      {turnstileSiteKey && (
+        <>
+          <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" nonce={nonce} onReady={ts.onScriptLoad} />
+          <div ref={ts.ref} className="field" style={{ minBlockSize: 65 }} />
+        </>
+      )}
       {errors.form && <p className="error" role="alert">{errors.form}</p>}
-      <button className="btn btn-primary" type="submit" disabled={state === 'sending'}>
+      <button className="btn btn-primary" type="submit" disabled={state === 'sending' || (!!turnstileSiteKey && !ts.token)}>
         {state === 'sending' ? t.sending : t.submit}
       </button>
     </form>

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { resolveLocale, type LocaleParams } from '@/i18n/page';
 import { pick } from '@/i18n/config';
-import { getNetworks, getPillars, getProjects, getStatus } from '@/lib/data';
+import { getNetworks, getPillars, getProjects, getStatus, getTurnstileSiteKey } from '@/lib/data';
 import { ORG } from '@/lib/org';
 import { LegalTimeline, PageHead, SectionTitle } from '@/components/Blocks';
 import { WaitlistForm } from '@/components/WaitlistForm';
@@ -54,7 +55,7 @@ export default async function DonatePage({ params }: LocaleParams) {
             <section aria-labelledby="waitlist" style={{ border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: 'var(--space-3)', background: 'var(--paper-raised)' }}>
               <h2 id="waitlist" style={{ fontSize: 'var(--step-2)' }}>{d.waitlist.title}</h2>
               <p className="muted">{d.waitlist.body}</p>
-              <WaitlistForm locale={locale} t={d.waitlist} pillars={pillarOptions} />
+              <WaitlistForm locale={locale} t={d.waitlist} pillars={pillarOptions} turnstileSiteKey={getTurnstileSiteKey()} nonce={(await headers()).get('x-nonce') ?? undefined} />
             </section>
             <section className="notice warn" aria-labelledby="scam">
               <h3 id="scam">{d.closed.scamTitle}</h3>

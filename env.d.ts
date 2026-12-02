@@ -11,6 +11,9 @@ interface CloudflareEnv {
   HASH_PEPPER?: string;
   /** base64 of 32 random bytes; encrypts TOTP secrets at rest. */
   MFA_ENCRYPTION_KEY?: string;
+  /** Public Turnstile site key ([vars]); the widget + server check run only if this AND the secret are set. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   EVM_RPC_ETHEREUM?: string;
