@@ -252,3 +252,9 @@ impeccable reports only the deliberately kept limestone background.
 appears only after JavaScript loads. Middleware now matches the fixed route list and serves `/[locale]/page-not-found`
 (fully server-rendered, `lang`/`dir`, landmarks) with HTTP 404. Unknown pillar/project slugs render the same view
 with `noindex`, since middleware can't know which slugs exist in D1.
+
+*Update 2026-12-02 (move to Workers/OpenNext):* middleware now uses `NextResponse.rewrite(…, { status: 404 })`,
+which OpenNext honors, instead of fetching the 404 page with a sub-request (a deployed Worker may not be able to
+fetch its own hostname). With a 404 status Next skips the page's own metadata, so middleware sets an internal
+`x-gl-not-found` header (removed from client requests) and the locale layout supplies the localized 404 title and
+`noindex`.

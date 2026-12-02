@@ -1,5 +1,7 @@
-// Cloudflare bindings available to Pages Functions / edge routes.
+// Cloudflare bindings available to the Worker (pages, middleware and the Hono API).
 interface CloudflareEnv {
+  /** Static assets (OpenNext output) served by the same Worker. */
+  ASSETS: Fetcher;
   DB: D1Database;
   CACHE: KVNamespace;
   ENVIRONMENT: 'development' | 'preview' | 'production';

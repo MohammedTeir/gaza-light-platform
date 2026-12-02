@@ -2,7 +2,7 @@
   "name": "gaza-light-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "Gaza Light — bilingual (ar/en) humanitarian platform on Next.js + Cloudflare Pages, Hono, D1 (Drizzle), KV and Upstash Redis.",
+  "description": "Gaza Light — bilingual (ar/en) humanitarian platform on Next.js + Cloudflare Workers (OpenNext), Hono, D1 (Drizzle), KV and Upstash Redis.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -11,9 +11,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "pages:build": "npx @cloudflare/next-on-pages",
-    "preview": "npm run pages:build && wrangler pages dev",
-    "deploy": "npm run pages:build && wrangler pages deploy",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
     "test": "vitest run",
@@ -28,6 +27,7 @@
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
     "@noble/hashes": "^2.4.0",
+    "@opennextjs/cloudflare": "^1.20.19",
     "@upstash/redis": "^1.41.1",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
@@ -38,14 +38,7 @@
     "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
-  "overrides": {
-    "@cloudflare/next-on-pages": {
-      "next": "$next",
-      "@cloudflare/workers-types": "$@cloudflare/workers-types"
-    }
-  },
   "devDependencies": {
-    "@cloudflare/next-on-pages": "^1.13.16",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
@@ -53,7 +46,6 @@
     "drizzle-kit": "^0.31.11",
     "miniflare": "^4.20260730.0",
     "typescript": "^5.9.3",
-    "vercel": "^47.0.4",
     "vitest": "^3.2.7",
     "wrangler": "^4.170.0"
   }

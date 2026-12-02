@@ -27,7 +27,7 @@ const KNOWN_ROUTES = [
   /^page-not-found$/,
 ];
 
-export async function middleware(req: NextRequest) {
+export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const first = pathname.split('/')[1];
 
@@ -64,25 +64,27 @@ export async function middleware(req: NextRequest) {
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('content-security-policy', csp);
   requestHeaders.set('x-locale', first);
+  requestHeaders.delete('x-gl-not-found'); // only middleware may set it
+
+  const securityHeaders = (res: NextResponse) => {
+    res.headers.set('Content-Security-Policy', csp);
+    res.headers.set('X-Content-Type-Options', 'nosniff');
+    res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self)');
+    res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+    res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+    return res;
+  };
 
   if (unknown) {
-    // Rewrites can't carry a status under @cloudflare/next-on-pages, so render the localized
-    // 404 page with a sub-request and return it with HTTP 404 (only costs a request on misses).
-    const page = await fetch(new URL(`/${first}/page-not-found`, req.url), { headers: { 'accept-language': req.headers.get('accept-language') ?? '', accept: 'text/html' } });
-    const headers = new Headers(page.headers);
-    headers.delete('content-encoding');
-    headers.delete('content-length');
-    return new NextResponse(await page.arrayBuffer(), { status: 404, headers });
+    // Render the localized, server-side 404 page in place and keep HTTP 404. OpenNext honors the
+    // rewrite status, so no sub-request (a Worker may not fetch its own hostname) is needed.
+    const target = new URL(`/${first}/page-not-found`, req.url);
+    requestHeaders.set('x-gl-not-found', '1');
+    return securityHeaders(NextResponse.rewrite(target, { status: 404, request: { headers: requestHeaders } }));
   }
 
-  const res = NextResponse.next({ request: { headers: requestHeaders } });
-  res.headers.set('Content-Security-Policy', csp);
-  res.headers.set('X-Content-Type-Options', 'nosniff');
-  res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self)');
-  res.headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-  res.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  return res;
+  return securityHeaders(NextResponse.next({ request: { headers: requestHeaders } }));
 }
 
 export const config = {

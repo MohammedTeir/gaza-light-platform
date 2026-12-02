@@ -1,4 +1,7 @@
 # Copy to .dev.vars for local development. NEVER commit real values.
+# Local overrides of the production [vars] in wrangler.toml. Keep these two lines locally.
+ENVIRONMENT=development
+SITE_URL=http://localhost:3000
 UPSTASH_REDIS_REST_URL=
 UPSTASH_REDIS_REST_TOKEN=
 # Long random string (>=32 chars): used to hash IPs / emails / tokens. `openssl rand -hex 32`

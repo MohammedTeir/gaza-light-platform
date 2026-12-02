@@ -1,12 +1,24 @@
-# Cloudflare Pages project configuration (used by `wrangler pages dev|deploy` and `next dev`).
+# Cloudflare Workers configuration (OpenNext). One Worker serves the static assets, the
+# server-rendered pages and the Hono API. Used by `opennextjs-cloudflare preview|deploy` and `next dev`.
+#
+# These committed [vars] are what `wrangler deploy` ships, and they replace values edited in the
+# dashboard, so they must stay production-safe. Local development overrides them in .dev.vars
+# (see .dev.vars.example: ENVIRONMENT="development", SITE_URL="http://localhost:3000").
 name = "gaza-light"
+main = ".open-next/worker.js"
 compatibility_date = "2026-11-01"
-compatibility_flags = ["nodejs_compat"]
-pages_build_output_dir = ".vercel/output/static"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[observability]
+enabled = true
 
 [vars]
-ENVIRONMENT = "development"
-SITE_URL = "http://localhost:3000"
+ENVIRONMENT = "production"
+SITE_URL = "https://gazalight.org"
 # Hard legal ceiling for donations. Must be "true" AND the admin toggle must be on AND
 # legal prerequisites must be recorded (EIN issued, IRS determination, bank account).
 DONATIONS_ENABLED = "false"
@@ -29,7 +41,7 @@ migrations_dir = "migrations"
 binding = "CACHE"
 id = "00000000000000000000000000000000" # replace with `wrangler kv namespace create CACHE` output
 
-# Secrets (never commit): set with `wrangler pages secret put <NAME>` or in .dev.vars locally.
+# Secrets (never commit): set with `wrangler secret put <NAME>` or in .dev.vars locally.
 #   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, HASH_PEPPER, MFA_ENCRYPTION_KEY,
 #   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY, RESEND_API_KEY,
 #   EVM_RPC_ETHEREUM, EVM_RPC_POLYGON, EVM_RPC_ARBITRUM, EVM_RPC_BSC, SOLANA_RPC_URL, BITCOIN_API_URL

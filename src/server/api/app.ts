@@ -1,6 +1,6 @@
 /**
- * Hono application served from Cloudflare Pages Functions at /api/*.
- * Request flow: Pages edge → this Worker → KV (L1) / Upstash Redis (L2) / D1 (Drizzle).
+ * Hono application served at /api/* by the same Cloudflare Worker as the pages (OpenNext).
+ * Request flow: Worker → KV (L1) / Upstash Redis (L2) / D1 (Drizzle).
  */
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';

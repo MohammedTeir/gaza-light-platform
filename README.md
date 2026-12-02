@@ -15,11 +15,12 @@ Design system: [`DESIGN.md`](./DESIGN.md) · Organizational facts: [`src/lib/org
 ## 1. Architecture
 
 ```
-Browser ──► Cloudflare Pages (edge CDN: static assets, fonts)
+Browser ──► one Cloudflare Worker (OpenNext)
               │
+              ├─ static assets ........ JS, CSS, fonts (Workers Static Assets, edge CDN)
               ├─ middleware.ts ......... locale routing, CSP nonce, security headers
-              ├─ /[locale]/* (RSC) ..... Next.js App Router pages, edge runtime ─┐
-              └─ /api/* ............... Hono app (Pages Functions / Workers) ──┤
+              ├─ /[locale]/* (RSC) ..... Next.js App Router pages, server-rendered ─┐
+              └─ /api/* ............... Hono app, same Worker ───────────────────┤
                                                                                ▼
                                              services/* (shared domain layer)
                                      ┌──────────────┼──────────────────┐
@@ -29,16 +30,20 @@ Browser ──► Cloudflare Pages (edge CDN: static assets, fonts)
                               invalidation                           hash-chained audit)
 ```
 
-- **Why Hono lives in `src/app/api/[[...route]]/route.ts`:** `@cloudflare/next-on-pages` emits a
-  `_worker.js`, and Pages ignores a separate `/functions` directory once that file exists. Mounting Hono
-  as an edge route compiles it into the same Pages Functions worker, and `getRequestContext()`
-  provides the D1/KV bindings and secrets.
+- **Hosting: Cloudflare Workers via OpenNext** (`@opennextjs/cloudflare`). Frontend and backend are one
+  Worker: Workers Static Assets serves the files, and the same Worker renders pages and runs the API.
+  This is Cloudflare's recommended setup for full-stack apps. It replaced Pages + `@cloudflare/next-on-pages`
+  (deprecated) on 2026-12-02, at the owner's request.
+- **Why Hono lives in `src/app/api/[[...route]]/route.ts`:** mounting it as a Next route puts it in the same
+  Worker as the pages, and `getCloudflareContext()` provides the D1/KV bindings, secrets and `waitUntil`.
 - Server components call the **same services** as the API directly, with no HTTP hop. The cache and
   fallback rules are therefore identical.
-- **Versions:** `next-on-pages@1.13.16` declares `next <= 15.5.2`. We pin **Next 15.5.29** (a patched
-  15.5.x) through an npm `overrides` entry, because 15.5.2 predates the December 2025 React Server
-  Components security fixes. The adapter build was verified with this version. Cloudflare has
-  deprecated `next-on-pages` in favor of OpenNext on Workers, so plan that migration (see §6).
+- **Versions:** Next **15.5.29** (patched for the December 2025 React Server Components fixes) with
+  `@opennextjs/cloudflare` 1.20, which supports `>=15.5.29 <16` and `>=16.4.5`. No npm overrides are needed.
+  Upgrading to Next 16 is a separate, later step.
+- **Rendering:** every page is dynamic (`force-dynamic` in the locale layout): pages read live D1 data and a
+  per-request CSP nonce, so nothing is prerendered and no incremental cache is configured.
+- **Bundle:** about 1.15 MiB gzipped (`wrangler deploy --dry-run`), under the 3 MiB Workers Free limit.
 
 ### Folder structure
 
@@ -47,7 +52,7 @@ src/
   app/
     [locale]/            pages: home, pillars, projects, updates, reports, verification,
                          donate (+thank-you), contact, privacy, waitlist/unsubscribe, admin
-    api/[[...route]]/    Hono mount (edge)
+    api/[[...route]]/    Hono mount (same Worker)
     globals.css          design tokens (logical properties only)
   components/            Blocks, Icons, SiteHeader, Reveal, WaitlistForm, DonationFlow, admin/AdminApp
   i18n/                  config, dictionaries/{en,ar}.ts (ar is type-checked against en)
@@ -89,7 +94,7 @@ tests/                   Vitest + Miniflare (real local D1/KV)
 Donations open **only** when all five conditions hold. This is enforced server-side, and the live D1
 row is re-read before any money-moving request, so a stale cache can never open the gate:
 
-1. `DONATIONS_ENABLED="true"` in the deployment (the legal ceiling, set in `wrangler.toml` / Pages env)
+1. `DONATIONS_ENABLED="true"` in the deployment (the legal ceiling, set in `wrangler.toml` `[vars]`)
 2. A `super_admin` toggles donations on in the portal, typing a confirmation phrase
 3. EIN recorded as issued (date + number)
 4. 501(c)(3) recorded as **approved**, with the IRS determination letter date
@@ -118,39 +123,39 @@ addresses render.
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars                 # set HASH_PEPPER; Upstash optional in dev
+cp .dev.vars.example .dev.vars                 # keeps ENVIRONMENT=development + localhost SITE_URL; Upstash optional in dev
 npm run db:migrate:local                       # wrangler d1 migrations apply --local
 GL_ADMIN_PASSWORD='choose-a-long-passphrase' \
   npm run admin:create -- --email you@gazalight.org --name "Your Name" --role super_admin
 
 # First sign-in at /en/admin walks you through two-step verification setup.
 
-npm run dev                                    # next dev with D1/KV bindings via setupDevPlatform
-# or, closest to production:
-npm run preview                                # next-on-pages build + wrangler pages dev (:8788)
+npm run dev                                    # next dev with D1/KV bindings via initOpenNextCloudflareForDev
+# or, closest to production (the real Worker in workerd):
+npm run preview                                # opennextjs-cloudflare build + preview (:8787)
 
-npm test                                       # 63 tests: unit + API integration on Miniflare D1/KV
+npm test                                       # 69 tests: unit + API integration on Miniflare D1/KV
 npm run typecheck
 ```
 
 Without Upstash credentials, local development uses an in-memory Redis stand-in. Production
 **refuses to start** without Upstash, so rate limits and sessions can't silently weaken.
 
-## 4. Deploying to Cloudflare Pages
+## 4. Deploying to Cloudflare Workers
 
 ```bash
 wrangler d1 create gaza-light-db               # copy database_id into wrangler.toml
 wrangler kv namespace create CACHE             # copy id into wrangler.toml
 npm run db:migrate:remote                     # if a migration changes public content, bump CACHE_VERSION in src/server/cache/kv.ts
-wrangler pages secret put HASH_PEPPER          # openssl rand -hex 32
-wrangler pages secret put MFA_ENCRYPTION_KEY   # openssl rand -base64 32 (encrypts TOTP secrets)
+wrangler secret put HASH_PEPPER          # openssl rand -hex 32
+wrangler secret put MFA_ENCRYPTION_KEY   # openssl rand -base64 32 (encrypts TOTP secrets)
 #   ↑ required BEFORE the first admin signs in. Enforced: in production the admin portal and waitlist
 #     return 503 INSECURE_CONFIG if HASH_PEPPER / MFA_ENCRYPTION_KEY are missing, malformed or any
 #     example value from this repo. /api/health reports "secretsConfigured": true once both are real.
 #   Changing MFA_ENCRYPTION_KEY later invalidates every enrolled authenticator.
-wrangler pages secret put UPSTASH_REDIS_REST_URL
-wrangler pages secret put UPSTASH_REDIS_REST_TOKEN
-# bot challenge: set TURNSTILE_SITE_KEY in Pages env vars, then: wrangler pages secret put TURNSTILE_SECRET_KEY
+wrangler secret put UPSTASH_REDIS_REST_URL
+wrangler secret put UPSTASH_REDIS_REST_TOKEN
+# bot challenge: set TURNSTILE_SITE_KEY in wrangler.toml [vars], then: wrangler secret put TURNSTILE_SECRET_KEY
 # later, when giving opens: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, EVM_RPC_*, SOLANA_RPC_URL
 npm run admin:create -- --email … --name "…" --role super_admin --remote
 npm run deploy
@@ -158,8 +163,13 @@ npm run deploy
 
 After deploying, check `curl https://gazalight.org/api/health` shows `"secretsConfigured": true`.
 
-In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazalight.org` and
-`DONATIONS_ENABLED=false`. Point the Stripe webhook at `/api/webhooks/stripe`.
+**Plain settings live in `wrangler.toml` `[vars]`, not the dashboard.** `wrangler deploy` uploads them and
+replaces values edited in the dashboard. The committed values are production-safe
+(`ENVIRONMENT=production`, `SITE_URL=https://gazalight.org`, `DONATIONS_ENABLED=false`). Local development
+overrides them in `.dev.vars`. Secrets set with `wrangler secret put` are kept across deploys.
+
+Attach the domain in the dashboard (**Workers & Pages → gaza-light → Settings → Domains & Routes → Custom
+domain: gazalight.org**). Point the Stripe webhook at `/api/webhooks/stripe`.
 
 ---
 
@@ -200,9 +210,10 @@ In the Pages dashboard, set `ENVIRONMENT=production`, `SITE_URL=https://gazaligh
 
 ## 6. Next steps
 
-- **Hosting adapter decision.** `next-on-pages` is deprecated and runs here with an override of its Next.js
-  version cap. Cloudflare's supported path is OpenNext, which deploys to **Workers, not Pages**. Moving
-  would change the locked "Pages + Pages Functions" stack, so it needs a board/owner decision.
+- **First deploy checks on the real Worker:** `/api/health` (`secretsConfigured: true`), both locales, an
+  unknown URL returning 404, admin sign-in with 2FA, and Turnstile on the waitlist. Local Worker preview
+  passed all of these on 2026-12-02.
+- **Next 16 upgrade** (OpenNext supports `>=16.4.5`), as its own change with a full retest.
 - **Native-speaker review of all Arabic** (first pass and open board decisions: [docs/ARABIC_REVIEW.md](docs/ARABIC_REVIEW.md)). This covers the public copy, the admin portal, the donations-open
   email, and the Arabic confirmation phrase («أؤكد استيفاء المتطلبات القانونية»). Also confirm the
   rendering of the legal name («غزة لايت»).
