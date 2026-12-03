@@ -6,7 +6,8 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { PageHead } from '@/components/Blocks';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
-  return { title: (await resolveLocale(params)).t.reports.title };
+  const { t } = await resolveLocale(params);
+  return { title: t.reports.title, description: t.descriptions.reports };
 }
 
 export default async function ReportsPage({ params }: LocaleParams) {

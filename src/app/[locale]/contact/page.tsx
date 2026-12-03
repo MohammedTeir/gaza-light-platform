@@ -4,7 +4,8 @@ import { ORG } from '@/lib/org';
 import { PageHead } from '@/components/Blocks';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
-  return { title: (await resolveLocale(params)).t.contact.title };
+  const { t } = await resolveLocale(params);
+  return { title: t.contact.title, description: t.descriptions.contact };
 }
 
 export default async function ContactPage({ params }: LocaleParams) {

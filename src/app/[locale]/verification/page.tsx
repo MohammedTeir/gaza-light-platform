@@ -7,7 +7,7 @@ import { BoardList, LegalTimeline, PageHead, SectionTitle } from '@/components/B
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const { t } = await resolveLocale(params);
-  return { title: t.verification.title, description: t.verification.intro };
+  return { title: t.verification.title, description: t.descriptions.verification };
 }
 
 export default async function VerificationPage({ params }: LocaleParams) {

@@ -3,7 +3,8 @@ import { resolveLocale, type LocaleParams } from '@/i18n/page';
 import { PageHead } from '@/components/Blocks';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
-  return { title: (await resolveLocale(params)).t.privacy.title };
+  const { t } = await resolveLocale(params);
+  return { title: t.privacy.title, description: t.descriptions.privacy };
 }
 
 export default async function PrivacyPage({ params }: LocaleParams) {

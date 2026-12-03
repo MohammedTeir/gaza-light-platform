@@ -1,3 +1,4 @@
+import { clip } from '@/lib/meta';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { NotFoundView } from '@/components/NotFoundView';
@@ -20,7 +21,7 @@ async function resolve(params: P['params']) {
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { locale, t, project } = await resolve(params);
   if (!project) return { title: t.notFound.title, robots: { index: false, follow: false } };
-  return { title: pick(project, 'title', locale), description: pick(project, 'summary', locale) };
+  return { title: pick(project, 'title', locale), description: clip(pick(project, 'summary', locale)) };
 }
 
 export default async function ProjectPage({ params }: P) {

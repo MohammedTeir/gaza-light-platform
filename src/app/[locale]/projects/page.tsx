@@ -5,7 +5,8 @@ import { PageHead } from '@/components/Blocks';
 import { ProjectEntry } from '@/components/ProjectEntry';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
-  return { title: (await resolveLocale(params)).t.projects.title };
+  const { t } = await resolveLocale(params);
+  return { title: t.projects.title, description: t.descriptions.projects };
 }
 
 export default async function ProjectsPage({ params }: LocaleParams) {
@@ -15,7 +16,7 @@ export default async function ProjectsPage({ params }: LocaleParams) {
     <>
       <PageHead title={t.projects.title} intro={t.projects.intro} />
       <div className="wrap section" style={{ paddingBlockStart: 0 }}>
-        {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} level="h2" />) : <div className="empty"><p>{t.projects.empty}</p></div>}
+        {projects.length ? projects.map((p, i) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} level="h2" priority={i === 0} />) : <div className="empty"><p>{t.projects.empty}</p></div>}
       </div>
     </>
   );

@@ -9,7 +9,8 @@ import { WaitlistForm } from '@/components/WaitlistForm';
 import { DonationFlow } from '@/components/DonationFlow';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
-  return { title: (await resolveLocale(params)).t.donate.title };
+  const { t } = await resolveLocale(params);
+  return { title: t.donate.title, description: t.descriptions.donate };
 }
 
 export default async function DonatePage({ params, searchParams }: LocaleParams & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

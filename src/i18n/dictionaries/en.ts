@@ -1,8 +1,7 @@
 const en = {
   meta: {
     title: 'Gaza Light: Hope • Relief • Restoration',
-    description:
-      'Gaza Light is a newly formed Wyoming public benefit nonprofit corporation for humanitarian relief in Gaza. Donations are not open yet; this site states plainly where we stand.',
+    description: 'Gaza Light is a new Wyoming public benefit nonprofit for humanitarian relief in Gaza. Donations are not open yet; this site shows where we stand.',
   },
   a11y: { skip: 'Skip to main content', menu: 'Menu', close: 'Close', language: 'Language', external: '(opens in a new tab)' },
   nav: {
@@ -235,6 +234,16 @@ const en = {
   },
   common: { updated: 'Updated', learnMore: 'Read more', back: 'Back', none: '—', yes: 'Yes', no: 'No', pending: 'Pending', open: 'Open', notOpen: 'Not open' },
   verifiedOn: 'Verified {date}',
+  descriptions: {
+    pillars: 'The six areas of work Gaza Light is preparing, led by orphan sponsorship and child well-being. No program has started yet.',
+    projects: 'Projects with their pillar, status, objectives, milestones and how funds are allocated and spent. Programs begin after the legal foundation.',
+    updates: 'Field dispatches and distribution reports, published after a safety delay and without personal details of the people we serve or our teams.',
+    reports: 'Financial reports of money received and spent by category. Gaza Light has not received or spent any donated funds yet.',
+    verification: 'Check that Gaza Light is a real Wyoming nonprofit: filing number, registered agent, board, signing rules and how to verify each fact.',
+    donate: 'Donations are not open yet. See the legal steps still pending, how to be notified when giving opens, and how to report anyone asking for money.',
+    contact: 'Official contact points for Gaza Light: phone, email and mailing address. Only these channels speak for the organization.',
+    privacy: 'What Gaza Light collects and why: the waitlist stores only your email, language, interests and consent. No IP addresses, no tracking cookies.',
+  },
   notFound: { title: 'Page not found', body: 'The page you are looking for does not exist.', home: 'Go to the home page' },
 };
 

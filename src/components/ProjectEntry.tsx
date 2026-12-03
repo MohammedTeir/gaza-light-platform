@@ -23,14 +23,14 @@ export function FundingBar({ p, locale, t }: { p: PublicProject; locale: Locale;
 }
 
 /** `level` follows the page outline: h2 on the project list (under the h1), h3 under a section heading. */
-export function ProjectEntry({ project: p, locale, t, level = 'h3' }: { project: PublicProject; locale: Locale; t: Dictionary; level?: 'h2' | 'h3' }) {
+export function ProjectEntry({ project: p, locale, t, level = 'h3', priority = false }: { project: PublicProject; locale: Locale; t: Dictionary; level?: 'h2' | 'h3'; priority?: boolean }) {
   const H = level;
   const cover = p.media.find((m) => m.role === 'cover' && m.kind === 'image');
   return (
     <article className={cover ? 'entry entry-with-cover' : 'entry'}>
       {cover && (
         <div className="entry-cover">
-          <MediaImage m={cover} locale={locale} sizes="(min-width: 48rem) 16rem, 100vw" preferThumb />
+          <MediaImage m={cover} locale={locale} sizes="(min-width: 48rem) 16rem, 100vw" preferThumb eager={priority} />
         </div>
       )}
       <H className="entry-title">

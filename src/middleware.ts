@@ -65,6 +65,7 @@ export function middleware(req: NextRequest) {
   requestHeaders.set('content-security-policy', csp);
   requestHeaders.set('x-locale', first);
   requestHeaders.delete('x-gl-not-found'); // only middleware may set it
+  requestHeaders.set('x-gl-path', rest ? `/${rest}` : ''); // path after the locale (canonical / hreflang)
 
   const securityHeaders = (res: NextResponse) => {
     res.headers.set('Content-Security-Policy', csp);

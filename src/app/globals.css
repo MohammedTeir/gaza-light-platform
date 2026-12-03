@@ -45,6 +45,7 @@
   --max: 72rem;
   --leading: 1.65;
   --shadow: 0 1px 2px rgb(28 38 32 / 0.08);
+  --shadow-lift: 0 6px 18px rgb(28 38 32 / 0.08);
 }
 
 :root:lang(ar) {
@@ -313,9 +314,6 @@ p.small,
 }
 .nav-list a[aria-current='page'] {
   border-block-end-color: var(--dawn);
-}
-.nav-list a:hover {
-  border-block-end-color: var(--line);
 }
 .lang-switch {
   font-size: var(--step--1);
@@ -1142,4 +1140,134 @@ table.data th.num {
   list-style: none;
   padding: 0;
   margin: 0 0 var(--space-2);
+}
+
+/* ---------- Interaction pass (jury review 2026-12-03) ---------- */
+/* Board: role and location on their own lines. */
+.board li > span {
+  display: block;
+}
+.board li > .muted {
+  margin-block-start: var(--space-half);
+}
+
+/* Language pill keeps its full border (the nav underline rule must not override it). */
+.nav-list a.lang-switch {
+  display: inline-block;
+  border: 1px solid var(--ink);
+  padding: 0.3rem 0.85rem;
+}
+.nav-list a.lang-switch:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Nav: an ochre underline drawn under the pointer (the current page keeps a static one). */
+.nav-list a:not(.lang-switch) {
+  background-image: linear-gradient(var(--dawn), var(--dawn));
+  background-repeat: no-repeat;
+  background-size: 0% 2px;
+  background-position: left bottom;
+}
+[dir='rtl'] .nav-list a:not(.lang-switch) {
+  background-position: right bottom;
+}
+.nav-list a:not(.lang-switch):hover {
+  background-size: 100% 2px;
+}
+
+/* Secondary buttons flood on hover; arrows travel with the reading direction. */
+.btn-secondary:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.on-ink .btn-secondary:hover {
+  background: var(--on-ink);
+  border-color: var(--on-ink);
+  color: var(--ink);
+}
+.btn:hover .icon-dir {
+  translate: 4px 0;
+}
+[dir='rtl'] .btn:hover .icon-dir {
+  translate: -4px 0;
+}
+
+/* Logo: the sun rises in ochre. */
+.brand:hover .brand-mark {
+  color: var(--dawn-text);
+}
+
+/* Flagship pillar: the card answers when its link is pointed at or focused. */
+.flagship:has(a:hover, a:focus-visible) {
+  border-color: var(--dawn);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Photos: a slight zoom inside the frame. */
+.media-figure a {
+  overflow: hidden;
+}
+.media-figure a:hover img {
+  scale: 1.03;
+}
+
+/* Status-strip link: thicker ochre underline on hover. */
+.status-strip a:hover {
+  text-decoration-color: var(--dawn);
+  text-decoration-thickness: 2px;
+}
+
+/* Tap targets of at least 24 px for small inline links. */
+.site-footer ul a,
+.status-strip a,
+.pillar-index a {
+  display: inline-block;
+  padding-block: 0.2rem;
+  min-block-size: 1.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-list a:not(.lang-switch) {
+    transition: background-size 0.25s ease;
+  }
+  .btn,
+  .lang-switch {
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .btn .icon-dir {
+    transition: translate 0.2s ease;
+  }
+  .brand-mark,
+  .flagship {
+    transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .media-figure img {
+    transition: scale 0.35s ease;
+  }
+  /* Page change: the content rises in while header and status strip stay put. */
+  .page-enter {
+    animation: page-enter 0.28s ease both;
+  }
+}
+@keyframes page-enter {
+  from {
+    opacity: 0.35;
+    translate: 0 6px;
+  }
+}
+
+/* Narrow screens: the status-strip link always takes its own line, so the strip's height
+   does not change when the web font replaces the fallback (was the main source of CLS). */
+@media (max-width: 40rem) {
+  .status-strip .wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+/* Latin names keep LTR order but follow the page's alignment in Arabic. */
+[dir='rtl'] .board .name {
+  text-align: right;
 }

@@ -22,6 +22,7 @@ export function MediaImage({ m, locale, sizes, eager = false, preferThumb = fals
       height={h}
       alt={pick(m, 'alt', locale)}
       loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
       decoding="async"
     />
   );

@@ -7,7 +7,8 @@ import { PageHead } from '@/components/Blocks';
 import { MediaGallery } from '@/components/Media';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
-  return { title: (await resolveLocale(params)).t.updates.title };
+  const { t } = await resolveLocale(params);
+  return { title: t.updates.title, description: t.descriptions.updates };
 }
 
 export default async function UpdatesPage({ params }: LocaleParams) {

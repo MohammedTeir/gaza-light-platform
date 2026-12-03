@@ -8,7 +8,7 @@ import { PillarIcon } from '@/components/Icons';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const { t } = await resolveLocale(params);
-  return { title: t.pillarsPage.title };
+  return { title: t.pillarsPage.title, description: t.descriptions.pillars };
 }
 
 export default async function PillarsPage({ params }: LocaleParams) {

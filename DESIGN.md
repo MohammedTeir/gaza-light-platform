@@ -300,3 +300,27 @@ axe on 8 pages × 2 widths. Run on the local Worker build, including a placehold
 
 **Result:** hallmark rendered tier 0 FAIL on 13 pages; static tier 0 real FAIL (5 dismissed or not applicable,
 reasons above); axe 0 violations; no horizontal overflow; impeccable reports only the kept background.
+
+### Jury pass (2026-12-03): blind critic, juliobsz/skills `/jury` (commit 65131d3)
+
+Evidence from the jury's own scripts (`shoot.mjs` on 6 key pages, `audit.mjs` crawling 20 pages) on the
+local Worker build, scored by a fresh subagent that saw only screenshots, report fields and the audit.
+The crawl mode was replaced by one page at a time after it followed a video URL as a page.
+
+**First score:** critic 6.7 (Design 6.5, Usability 7, Creativity 6.5, Content 7). The jury estimate (critic + 1.1,
+calibrated on only two sites) is about 7.8. The critic read the idea as intended: a pre-launch nonprofit whose
+design is radical transparency.
+
+| Critic finding | Decision |
+|---|---|
+| Board role and location ran together ("Registered AgentRiverton") | Fixed: each on its own line; Latin names follow the RTL alignment |
+| Primary targets with no hover (Verify us, flagship, photos, logo); nav hover faint | Fixed: buttons flood, arrows travel with reading direction, flagship border turns ochre and lifts, photos zoom 3%, logo sun turns ochre, nav draws an ochre underline |
+| Page changes are hard cuts | Fixed: content rises in over 280 ms on navigation (`template.tsx`), off under reduced motion |
+| Language pill lost its bottom border | Fixed |
+| Tap targets under 24 px (footer, pillar, status links) | Fixed: at least 24 px |
+| No canonical, hreflang, og:image, favicon link, sitemap, JSON-LD; one long description everywhere | Fixed: per-page canonical and hreflang, `og.png` (rendered from the site's own fonts), favicon, sitemap from live data, NGO JSON-LD (verified facts only, no tax-exempt claim), a description under 160 characters per page |
+| Mobile CLS on Arabic pages (0.19 to 0.36) | Fixed: status-strip link on its own line on phones; Arabic fonts `display: optional` and preloaded. Measured CLS now 0 to 0.025. On a slow first visit Arabic text may stay in the system font |
+| Projects list LCP 2.5 s on a lazy image | Fixed: first cover loads eagerly with high fetch priority |
+| Placeholder content | Applies only to the local demo project used for previews; not in the code or deployment |
+| Arabic display face "generic" | Kept: Noto Naskh is the Arabic display face; reconsider with a native designer |
+| Skip link covers the top bar when focused | Kept: it is a solid overlay shown only on keyboard focus |

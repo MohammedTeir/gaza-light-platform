@@ -1,3 +1,4 @@
+import { clip } from '@/lib/meta';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { NotFoundView } from '@/components/NotFoundView';
@@ -19,7 +20,7 @@ async function resolve(params: P['params']) {
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { locale, t, pillar } = await resolve(params);
   if (!pillar) return { title: t.notFound.title, robots: { index: false, follow: false } };
-  return { title: pick(pillar, 'title', locale), description: pick(pillar, 'summary', locale) };
+  return { title: pick(pillar, 'title', locale), description: clip(pick(pillar, 'summary', locale)) };
 }
 
 export default async function PillarPage({ params }: P) {
