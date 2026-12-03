@@ -13,7 +13,6 @@ const en = {
     verification: 'Verification',
     donate: 'Giving status',
     contact: 'Contact',
-    switchTo: 'العربية',
   },
   status: {
     closedShort: 'Donations are not open yet.',
@@ -222,7 +221,7 @@ const en = {
   privacy: {
     title: 'Privacy',
     body: [
-      'We collect as little as possible. The waitlist stores your email address, language, optional interests, and the date and version of your consent. Nothing else.',
+      'We collect as little as possible. The waitlist stores your email address, optional interests, and the date and version of your consent. Nothing else.',
       'We do not store IP addresses. To prevent abuse we use a one-way, daily-rotating hash of your connection address, which cannot be turned back into the address.',
       'We do not use advertising or tracking cookies. Administrators use a single strictly necessary session cookie.',
       'Field reports never contain personal details of beneficiaries or field teams.',
@@ -247,7 +246,7 @@ const en = {
     verification: 'Check that Gaza Light is a real Wyoming nonprofit: filing number, registered agent, board, signing rules and how to verify each fact.',
     donate: 'Donations are not open yet. See the legal steps still pending, how to be notified when giving opens, and how to report anyone asking for money.',
     contact: 'Official contact points for Gaza Light: phone, email and mailing address. Only these channels speak for the organization.',
-    privacy: 'What Gaza Light collects and why: the waitlist stores only your email, language, interests and consent. No IP addresses, no tracking cookies.',
+    privacy: 'What Gaza Light collects and why: the waitlist stores only your email, interests and consent. No IP addresses, no tracking cookies.',
   },
   notFound: { title: 'Page not found', body: 'The page you are looking for does not exist.', home: 'Go to the home page' },
 };

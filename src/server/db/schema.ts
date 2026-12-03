@@ -3,8 +3,8 @@
  *
  * Conventions
  * - Money is stored as integer minor units (cents) to avoid float drift.
- * - Bilingual content is stored side by side (`*En`, `*Ar`) so a single row
- *   renders either locale without joins.
+ * - Content text is English only (`*En` columns; the Arabic columns were dropped
+ *   in migration 0006).
  * - Timestamps are ISO-8601 strings (UTC) — portable and human-auditable.
  * - No beneficiary PII is modelled anywhere. Field data is aggregate-only and
  *   location is restricted to governorate level (see `REGIONS`).
@@ -74,11 +74,8 @@ export const pillars = sqliteTable(
     isFlagship: bool('is_flagship').notNull().default(false),
     icon: text('icon').notNull(),
     titleEn: text('title_en').notNull(),
-    titleAr: text('title_ar').notNull(),
     summaryEn: text('summary_en').notNull(),
-    summaryAr: text('summary_ar').notNull(),
     bodyEn: text('body_en').notNull().default(''),
-    bodyAr: text('body_ar').notNull().default(''),
     published: bool('published').notNull().default(true),
     createdAt: text('created_at').notNull().default(now),
     updatedAt: text('updated_at').notNull().default(now),
@@ -96,12 +93,9 @@ export const projects = sqliteTable(
     slug: text('slug').notNull(),
     pillarId: text('pillar_id').notNull().references(() => pillars.id),
     titleEn: text('title_en').notNull(),
-    titleAr: text('title_ar').notNull(),
     summaryEn: text('summary_en').notNull(),
-    summaryAr: text('summary_ar').notNull(),
     /** JSON array of strings. */
     objectivesEn: text('objectives_en').notNull().default('[]'),
-    objectivesAr: text('objectives_ar').notNull().default('[]'),
     status: text('status', { enum: PROJECT_STATUSES }).notNull().default('planned'),
     region: text('region', { enum: REGIONS }).notNull().default('undisclosed'),
     currency: text('currency').notNull().default('USD'),
@@ -113,7 +107,6 @@ export const projects = sqliteTable(
     verified: bool('verified').notNull().default(false),
     verifiedAt: text('verified_at'),
     verificationNoteEn: text('verification_note_en'),
-    verificationNoteAr: text('verification_note_ar'),
     published: bool('published').notNull().default(false),
     createdAt: text('created_at').notNull().default(now),
     updatedAt: text('updated_at').notNull().default(now),
@@ -130,7 +123,6 @@ export const projectMilestones = sqliteTable(
       .references(() => projects.id, { onDelete: 'cascade' }),
     sortOrder: integer('sort_order').notNull().default(0),
     titleEn: text('title_en').notNull(),
-    titleAr: text('title_ar').notNull(),
     status: text('status', { enum: MILESTONE_STATUSES }).notNull().default('pending'),
     targetDate: text('target_date'),
     completedAt: text('completed_at'),
@@ -150,15 +142,12 @@ export const fieldUpdates = sqliteTable(
     projectId: text('project_id').references(() => projects.id),
     pillarId: text('pillar_id').references(() => pillars.id),
     titleEn: text('title_en').notNull(),
-    titleAr: text('title_ar').notNull(),
     bodyEn: text('body_en').notNull(),
-    bodyAr: text('body_ar').notNull(),
     region: text('region', { enum: REGIONS }).notNull().default('undisclosed'),
     eventDate: text('event_date').notNull(),
     /** Aggregate count only — never names, ages, photos of identifiable minors, etc. */
     beneficiariesCount: integer('beneficiaries_count'),
     itemsSummaryEn: text('items_summary_en'),
-    itemsSummaryAr: text('items_summary_ar'),
     /** JSON array of PII-scanner findings recorded at last save. */
     piiFlags: text('pii_flags').notNull().default('[]'),
     piiReviewed: bool('pii_reviewed').notNull().default(false),
@@ -182,9 +171,7 @@ export const financialReports = sqliteTable(
     periodStart: text('period_start').notNull(),
     periodEnd: text('period_end').notNull(),
     titleEn: text('title_en').notNull(),
-    titleAr: text('title_ar').notNull(),
     summaryEn: text('summary_en').notNull().default(''),
-    summaryAr: text('summary_ar').notNull().default(''),
     currency: text('currency').notNull().default('USD'),
     totalReceivedCents: integer('total_received_cents').notNull().default(0),
     totalSpentCents: integer('total_spent_cents').notNull().default(0),
@@ -276,7 +263,7 @@ export const waitlistSubscribers = sqliteTable(
     email: text('email').notNull(),
     /** Peppered SHA-256 of the normalised email: dedupe without scanning plaintext. */
     emailHash: text('email_hash').notNull(),
-    locale: text('locale', { enum: ['en', 'ar'] }).notNull().default('en'),
+    locale: text('locale', { enum: ['en'] }).notNull().default('en'),
     /** JSON array of pillar slugs the subscriber cares about. */
     interests: text('interests').notNull().default('[]'),
     consentVersion: text('consent_version').notNull(),
@@ -378,9 +365,7 @@ export const mediaAssets = sqliteTable(
     uploadId: text('upload_id'),
     uploadKey: text('upload_key'),
     altEn: text('alt_en').notNull().default(''),
-    altAr: text('alt_ar').notNull().default(''),
     captionEn: text('caption_en'),
-    captionAr: text('caption_ar'),
     privacyConfirmed: bool('privacy_confirmed').notNull().default(false),
     privacyConfirmedBy: text('privacy_confirmed_by'),
     privacyConfirmedAt: text('privacy_confirmed_at'),

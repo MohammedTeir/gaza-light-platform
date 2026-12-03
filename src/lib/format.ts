@@ -1,7 +1,6 @@
 import type { Locale } from '@/i18n/config';
 
-// Western digits in both locales so identifiers and money match legal documents exactly.
-const tag = (l: Locale) => (l === 'ar' ? 'ar-u-nu-latn' : 'en-US');
+const tag = (_l: Locale) => 'en-US';
 
 export function formatDate(iso: string | null | undefined, l: Locale): string {
   if (!iso) return '—';

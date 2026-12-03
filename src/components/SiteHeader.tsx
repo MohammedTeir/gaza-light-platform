@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
-import { otherLocale, type Locale } from '@/i18n/config';
+import type { Locale } from '@/i18n/config';
 import { BrandMark } from './Icons';
 
 export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
@@ -36,15 +36,13 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
     ['donate', t.nav.donate],
     ['contact', t.nav.contact],
   ];
-  const alt = otherLocale(locale);
-  const altPath = pathname.replace(/^\/(en|ar)(?=\/|$)/, `/${alt}`);
 
   return (
     <header className="site-header">
       <div className="wrap bar">
         <Link href={`/${locale}`} className="brand" aria-label={`Gaza Light — ${t.nav.home}`}>
           <BrandMark className="brand-mark" />
-          <span>{locale === 'ar' ? 'ضوء غزة' : 'Gaza Light'}</span>
+          <span>Gaza Light</span>
         </Link>
         <button type="button" className="btn btn-secondary nav-toggle" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen((o) => !o)}>
           {open ? t.a11y.close : t.a11y.menu}
@@ -62,19 +60,6 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
                 </li>
               );
             })}
-            <li>
-              <a
-                className="lang-switch"
-                href={altPath}
-                hrefLang={alt}
-                lang={alt}
-                onClick={() => {
-                  document.cookie = `gl_locale=${alt}; path=/; max-age=31536000; samesite=lax`;
-                }}
-              >
-                {t.nav.switchTo}
-              </a>
-            </li>
           </ul>
         </nav>
       </div>

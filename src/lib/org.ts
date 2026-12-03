@@ -12,13 +12,13 @@
  */
 export const ORG = {
   legalName: 'Gaza Light',
-  legalForm: { en: 'Public Benefit Nonprofit Corporation', ar: 'مؤسسة غير ربحية للنفع العام' },
-  jurisdiction: { en: 'State of Wyoming, USA', ar: 'ولاية وايومنغ، الولايات المتحدة الأمريكية' },
+  legalForm: { en: 'Public Benefit Nonprofit Corporation' },
+  jurisdiction: { en: 'State of Wyoming, USA' },
   wyomingId: '2026-002138182',
   filedAt: '2026-11-19',
   filedTime: '3:19 PM',
   verifyUrl: 'https://wyobiz.wyo.gov/Business/FilingSearch.aspx',
-  vision: { en: ['Hope', 'Relief', 'Restoration'], ar: ['أمل', 'إغاثة', 'تعافٍ'] },
+  vision: { en: ['Hope', 'Relief', 'Restoration'] },
   registeredAgent: {
     name: 'Orren P. Janis Sr.',
     address: '81 Gabes Rd #Kinnear 67 (#K67), Riverton, WY 82501, USA',
@@ -34,38 +34,37 @@ export const ORG = {
 
 export type BoardMember = {
   name: string;
-  role: { en: string; ar: string };
+  role: { en: string };
   /** Only where the vetting packet states one. */
-  location?: { en: string; ar: string };
-  note?: { en: string; ar: string };
+  location?: { en: string };
+  note?: { en: string };
 };
 
 /** Directors hold equal standing: one director, one vote. Titles are administrative. */
 export const BOARD: readonly BoardMember[] = [
   {
     name: 'Orren P. Janis Sr.',
-    role: { en: 'President & Registered Agent', ar: 'الرئيس والوكيل المسجَّل' },
-    location: { en: 'Riverton, Wyoming, USA', ar: 'ريفرتون، وايومنغ، الولايات المتحدة' },
+    role: { en: 'President & Registered Agent' },
+    location: { en: 'Riverton, Wyoming, USA' },
   },
   {
     name: 'Khdair K. K. Abudaqqa',
-    role: { en: 'Vice President and Founder', ar: 'نائب الرئيس والمؤسس' },
-    location: { en: 'Khan Younis, Gaza', ar: 'خان يونس، غزة' },
+    role: { en: 'Vice President and Founder' },
+    location: { en: 'Khan Younis, Gaza' },
   },
   {
     name: 'Travis Coy',
-    role: { en: 'Secretary', ar: 'أمين السر' },
-    location: { en: 'Lander, Wyoming, USA', ar: 'لاندر، وايومنغ، الولايات المتحدة' },
+    role: { en: 'Secretary' },
+    location: { en: 'Lander, Wyoming, USA' },
   },
   {
     name: 'Kenneth Baker',
-    role: { en: 'Treasurer and second authorized signer', ar: 'أمين الصندوق والمفوَّض الثاني بالتوقيع' },
-    note: { en: 'Agreed November 26, 2026', ar: 'قَبِل المهمة في 26 نوفمبر 2026' },
+    role: { en: 'Treasurer and second authorized signer' },
+    note: { en: 'Agreed November 26, 2026' },
   },
 ] as const;
 
 /** Documents that are board records and are never published. */
 export const CONFIDENTIAL_RECORDS = {
   en: ['Bylaws', 'Board minutes', 'Banking documents', 'Tax filings', 'Form SS-4 (never shared: contains a personal SSN)'],
-  ar: ['النظام الداخلي', 'محاضر مجلس الإدارة', 'المستندات المصرفية', 'الإقرارات الضريبية', 'نموذج SS-4 (لا يُشارك أبدًا لاحتوائه على رقم ضمان اجتماعي شخصي)'],
 } as const;

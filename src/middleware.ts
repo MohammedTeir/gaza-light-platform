@@ -1,11 +1,11 @@
 /**
  * Edge middleware:
- *  - locale routing: "/" and unprefixed paths → /{en|ar}/… by cookie, then Accept-Language
+ *  - routing: "/" and unprefixed paths → /en/…; the retired /ar/… URLs → /en/… (301)
  *  - per-request CSP nonce (Next applies it to its own inline scripts)
  *  - baseline security headers for every HTML response
  */
 import { NextResponse, type NextRequest } from 'next/server';
-import { DEFAULT_LOCALE, isLocale, negotiate } from '@/i18n/config';
+import { DEFAULT_LOCALE, isLocale } from '@/i18n/config';
 
 /** Every public route below /{locale}. Keep in sync with src/app/[locale]. */
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
@@ -31,15 +31,19 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const first = pathname.split('/')[1];
 
-  if (!isLocale(first)) {
-    const cookie = req.cookies.get('gl_locale')?.value;
-    const locale = isLocale(cookie) ? cookie : negotiate(req.headers.get('accept-language')) ?? DEFAULT_LOCALE;
+  // The Arabic edition was retired: send its old links to the same English page.
+  if (first === 'ar') {
     const url = req.nextUrl.clone();
-    url.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
+    url.pathname = `/${DEFAULT_LOCALE}${pathname.slice(3)}`;
+    return NextResponse.redirect(url, 301);
+  }
+  if (!isLocale(first)) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/${DEFAULT_LOCALE}${pathname === '/' ? '' : pathname}`;
     return NextResponse.redirect(url, 307);
   }
 
-  // Unknown paths → real localized 404 page (server-rendered, HTTP 404).
+  // Unknown paths → real 404 page (server-rendered, HTTP 404).
   const rest = pathname.split('/').slice(2).join('/').replace(/\/$/, '');
   const unknown = !KNOWN_ROUTES.some((re) => re.test(rest));
 
@@ -65,7 +69,7 @@ export function middleware(req: NextRequest) {
   requestHeaders.set('content-security-policy', csp);
   requestHeaders.set('x-locale', first);
   requestHeaders.delete('x-gl-not-found'); // only middleware may set it
-  requestHeaders.set('x-gl-path', rest ? `/${rest}` : ''); // path after the locale (canonical / hreflang)
+  requestHeaders.set('x-gl-path', rest ? `/${rest}` : ''); // path after the locale (canonical URL)
 
   const securityHeaders = (res: NextResponse) => {
     res.headers.set('Content-Security-Policy', csp);
@@ -78,7 +82,7 @@ export function middleware(req: NextRequest) {
   };
 
   if (unknown) {
-    // Render the localized, server-side 404 page in place and keep HTTP 404. OpenNext honors the
+    // Render the server-side 404 page in place and keep HTTP 404. OpenNext honors the
     // rewrite status, so no sub-request (a Worker may not fetch its own hostname) is needed.
     const target = new URL(`/${first}/page-not-found`, req.url);
     requestHeaders.set('x-gl-not-found', '1');

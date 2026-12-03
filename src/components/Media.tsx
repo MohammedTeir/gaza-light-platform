@@ -29,7 +29,7 @@ export function MediaImage({ m, locale, sizes, eager = false, preferThumb = fals
 }
 
 export function MediaFigure({ m, locale, t, sizes = '(min-width: 64rem) 30rem, 100vw' }: { m: PublicMedia; locale: Locale; t: Dictionary; sizes?: string }) {
-  const caption = locale === 'ar' ? m.captionAr || m.captionEn : m.captionEn || m.captionAr;
+  const caption = m.captionEn;
   return (
     <figure className="media-figure">
       {m.kind === 'image' ? (

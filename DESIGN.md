@@ -57,22 +57,20 @@ non-partisan (Articles of Incorporation, Art. VII).
 
 ## 3. Typography Rules
 
-| Use | Latin (`en`) | Arabic (`ar`) |
-|---|---|---|
-| Display / headings | **Newsreader** (editorial serif with optical sizes; replaced Fraunces, which impeccable flags as overused) | **Noto Naskh Arabic** (book Naskh, dignified, highly legible) |
-| Body / UI | **IBM Plex Sans** | **IBM Plex Sans Arabic** (same skeleton as Plex Sans) |
-| Figures, IDs, hashes | IBM Plex Mono | IBM Plex Mono (always LTR-isolated) |
+The site is English only (the Arabic edition was removed on 2026-12-03; old `/ar/…` links redirect to `/en/…`).
+
+| Use | Face |
+|---|---|
+| Display / headings | **Newsreader** (editorial serif with optical sizes; replaced Fraunces, which impeccable flags as overused) |
+| Body / UI | **IBM Plex Sans** |
+| Figures, IDs, hashes | IBM Plex Mono |
 
 - Scale (fluid, `clamp`): 14 · 16 · 18 · 22 · 28 · 36 · 48 · 64.
-- Body 18px/1.65 in English and **19px/1.9 in Arabic**. Naskh needs extra
-  leading for diacritics and descenders.
-- Arabic is never letter-spaced and never set in all-caps-style tracking.
-  Latin small labels may use +0.02em, but **no tracked-capital eyebrows above
+- Body 18px/1.65.
+- Small labels may use +0.02em, but **no tracked-capital eyebrows above
   headings**.
-- Legal identifiers (Wyoming ID, EIN, phone, tx hashes) use `<bdi dir="ltr">`
-  with tabular mono figures so they read correctly inside RTL prose.
-- Numerals: Western digits for identifiers and money in both locales, for
-  exact matching with legal documents.
+- Legal identifiers (Wyoming ID, EIN, phone, tx hashes) use tabular mono
+  figures, written exactly as in the legal documents.
 
 ## 4. Component Stylings
 
@@ -87,7 +85,7 @@ non-partisan (Articles of Incorporation, Art. VII).
 - **Pillar index:** a numbered editorial list (01–06), not a card grid.
   The flagship gets its own wide feature block above the list.
 - **Data tables (reports, transactions):** hairline rules, right-aligned
-  figures (mirrored in RTL via logical alignment), sticky header on scroll.
+  figures, sticky header on scroll.
 - **Forms:** labels above inputs, helper text below, errors in clay with an
   icon and text. Consent checkboxes are never pre-checked.
 - **Crypto address block:** mono address, network name repeated in the
@@ -107,14 +105,10 @@ non-partisan (Articles of Incorporation, Art. VII).
 
 ## 5. Layout Principles
 
-- 12-column fluid grid, max content width 72rem; prose max 38rem (`en`) /
-  36rem (`ar`).
-- **Logical properties only** (`margin-inline-start`, `padding-inline`,
-  `inset-inline-end`, `text-align: start`). Nothing hard-coded to left/right.
-  Switching `dir` mirrors the layout with no extra CSS.
-- Directional icons (arrows, chevrons) flip with `[dir=rtl] .icon-dir
-  { transform: scaleX(-1) }`. Non-directional icons never flip.
-- Text measure: 36rem (English) / 34rem (Arabic) for body text, 34rem for large intro text and 30rem for
+- 12-column fluid grid, max content width 72rem; prose max 38rem.
+- Logical properties (`margin-inline-start`, `padding-inline`,
+  `inset-inline-end`, `text-align: start`) are kept as the house style.
+- Text measure: 36rem for body text, 34rem for large intro text and 30rem for
   small text, which keeps lines at roughly 60–75 characters.
 - Vertical rhythm on an 8px base; section spacing `clamp(4rem, 10vw, 8rem)`.
 - Asymmetric hero: vision words set large at inline-start, the facts column
@@ -158,18 +152,17 @@ people responsible. Show the date of every claim.
 | > 1024px | Asymmetric hero; sticky in-page nav on long pages |
 
 Low-bandwidth first: no web video, no 3D, fonts subset and `display: swap`,
-JS only for the language switch, forms and the admin. Core pages work with
+JS only for the menu, forms and the admin. Core pages work with
 JS disabled.
 
 ## 9. Agent Prompt Guide
 
 When generating UI for Gaza Light:
 1. Read `src/app/globals.css` tokens; never introduce raw hex values.
-2. Use logical CSS properties; test both `dir="rtl"` and `dir="ltr"`.
+2. Use logical CSS properties.
 3. Pull every legal or organizational fact from `src/lib/org.ts` or the
    `organization_status` row. Never type a fact from memory.
-4. Bilingual copy lives in `src/i18n/dictionaries/*.ts`; add both
-   languages in the same change.
+4. Copy lives in `src/i18n/dictionaries/en.ts` (admin: `src/i18n/admin/en.ts`).
 5. While `donations.open === false`, no component may render payment UI.
 6. Before merging visual work, run a critique pass (see §10).
 
@@ -193,9 +186,7 @@ When generating UI for Gaza Light:
 
 ## 11. Exact compliance copy — donations closed (pending EIN / 501(c)(3))
 
-Rendered from `src/i18n/dictionaries/*.ts` (`donate.closed.*`). Edit there.
-
-**English**
+Rendered from `src/i18n/dictionaries/en.ts` (`donate.closed.*`). Edit there.
 
 > **Donations are not open yet.**
 > Gaza Light is a newly formed public benefit nonprofit corporation in the
@@ -215,28 +206,11 @@ Rendered from `src/i18n/dictionaries/*.ts` (`donate.closed.*`). Edit there.
 > If anyone asks you for money on Gaza Light's behalf today, please do not
 > pay. Report it to contact@gazalight.org or +1 (307) 288-2389.
 
-**العربية**
-
-> **باب التبرعات لم يُفتح بعد.**
-> «ضوء غزة» مؤسسة غير ربحية للنفع العام تأسست حديثًا في ولاية وايومنغ
-> (قُيّدت في 19 نوفمبر 2026، رقم القيد في وايومنغ 2026-002138182).
-> لا نقبل أي تبرعات من أي نوع حتى تصدر مصلحة الضرائب الأمريكية (IRS) خطاب
-> اعتمادنا بموجب البند 501(c)(3)، ولا يُعدّ أي مبلغ يُقدَّم قبل ذلك قابلًا للخصم
-> الضريبي. ولا يحق لأي شخص جمع الأموال باسم «ضوء غزة» قبل ذلك.
->
-> **الترتيب الذي نتبعه عن قصد:**
-> 1. التأسيس في وايومنغ. *تمّ في 19 نوفمبر 2026.*
-> 2. رقم التعريف الضريبي الفيدرالي (EIN). *قُدّم الطلب في 19 نوفمبر 2026، وخطاب IRS قيد الانتظار.*
-> 3. الحساب المصرفي. *يُفتح فور صدور رقم EIN.*
-> 4. طلب الإعفاء 501(c)(3) (النموذج 1023 الكامل). *قيد الإعداد. مؤسسة «ضوء غزة» ليست بعدُ منظمة معفاة من الضرائب معتمدة من IRS.*
-> 5. تبدأ البرامج بعد اكتمال الأساس القانوني والمصرفي.
->
-> إن طلب منك أحدٌ اليوم مالًا باسم «ضوء غزة» فلا تدفع، وأبلغنا على
-> contact@gazalight.org أو ‎+1 (307) 288-2389.
-
 ---
 
 ## 12. Design review record (2026-12-02)
+
+> Historical record. Arabic items below refer to the Arabic edition, which was removed on 2026-12-03.
 
 **Method:** axe-core (WCAG 2.0/2.1/2.2 A+AA, plus best practices) on every public page in both languages at
 390 and 1366 px, and on every admin tab after sign-in. Horizontal-overflow checks at 320, 390, 768, 1024 and
@@ -381,5 +355,9 @@ Scores across the four rounds: 6.7, 7.0, 6.9, 7.0. The scorecard's misses were r
 - **Still judged a hard cut:** page transitions, for the capture-timing reason noted above.
 - **Open suggestions:**
   - replace empty boxes with the last two timeline steps;
-  - Arabic spellings of the directors' names (needs the board: names are the legal record);
   - a shared-element transition for the ledger.
+
+**Arabic edition removed (owner's decision, 2026-12-03):** the site is English only. `/ar/…` links redirect
+(301) to the same `/en/…` page; the language switch, Arabic fonts, RTL rules, Arabic dictionaries and the
+Arabic content columns (migration 0006) are gone. Media alt text is required in English only. The privacy
+scanner still recognises Arabic-script names and Arabic-Indic digits, because it protects people, not the UI.

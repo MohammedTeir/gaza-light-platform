@@ -12,7 +12,7 @@ import type { AppContext } from '../context';
 
 export const CONSENT_VERSION = '2026-12-01';
 
-export async function subscribe(ctx: AppContext, input: { email: string; locale: 'en' | 'ar'; interests: string[] }) {
+export async function subscribe(ctx: AppContext, input: { email: string; locale: 'en'; interests: string[] }) {
   const emailHash = await pepperedHash(ctx.env.HASH_PEPPER, `email:${input.email}`);
   const token = randomToken(24);
   const tokenHash = await pepperedHash(ctx.env.HASH_PEPPER, `unsub:${token}`);

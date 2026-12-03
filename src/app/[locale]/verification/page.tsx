@@ -42,7 +42,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
             <div><dt>{v.legalName}</dt><dd lang="en" dir="ltr" style={{ textAlign: 'start' }}>{ORG.legalName}</dd></div>
             <div><dt>{v.form}</dt><dd>{ORG.legalForm[locale]}</dd></div>
             <div><dt>{v.jurisdiction}</dt><dd>{ORG.jurisdiction[locale]}</dd></div>
-            <div><dt>{v.filed}</dt><dd>{formatDate(ORG.filedAt, locale)}{locale === 'ar' ? '، ' : ', '}<bdi className="ltr">{ORG.filedTime}</bdi></dd></div>
+            <div><dt>{v.filed}</dt><dd>{formatDate(ORG.filedAt, locale)}{', '}<bdi className="ltr">{ORG.filedTime}</bdi></dd></div>
             <div><dt>{v.wyomingId}</dt><dd><bdi className="ltr">{ORG.wyomingId}</bdi></dd></div>
             <div><dt>{v.agent}</dt><dd><bdi dir="ltr">{ORG.registeredAgent.name}, {ORG.registeredAgent.address}</bdi></dd></div>
             <div><dt>{v.mailing}</dt><dd><bdi dir="ltr">{ORG.mailingAddress}</bdi></dd></div>

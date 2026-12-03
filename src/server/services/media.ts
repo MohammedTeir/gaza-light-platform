@@ -29,7 +29,7 @@ export const MEDIA_LIMITS = {
 export const VARIANTS = ['main', 'thumb', 'poster'] as const;
 export type Variant = (typeof VARIANTS)[number];
 
-export type PublicMedia = Pick<MediaAsset, 'id' | 'kind' | 'role' | 'width' | 'height' | 'altEn' | 'altAr' | 'captionEn' | 'captionAr'> & {
+export type PublicMedia = Pick<MediaAsset, 'id' | 'kind' | 'role' | 'width' | 'height' | 'altEn' | 'captionEn'> & {
   thumb: boolean;
   poster: boolean;
 };
@@ -49,9 +49,7 @@ export function toPublic(a: MediaAsset): PublicMedia {
     width: a.width,
     height: a.height,
     altEn: a.altEn,
-    altAr: a.altAr,
     captionEn: a.captionEn,
-    captionAr: a.captionAr,
     thumb: !!a.thumbKey,
     poster: !!a.posterKey,
   };

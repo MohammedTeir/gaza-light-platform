@@ -10,7 +10,7 @@ const reqText = (max: number) => z.string().trim().min(1).max(max);
 const cents = z.number().int().min(0).max(1_000_000_000_00);
 const httpsUrl = z.string().url().max(500).refine((u) => u.startsWith('https://'), 'must be https');
 
-export const localeSchema = z.enum(['en', 'ar']);
+export const localeSchema = z.enum(['en']);
 
 export const waitlistInput = z.strictObject({
   email: z.string().trim().toLowerCase().email().max(254),
@@ -38,11 +38,8 @@ export const pillarInput = z.strictObject({
   isFlagship: z.boolean().default(false),
   icon: z.enum(['child', 'water', 'food', 'medical', 'shelter', 'education']),
   titleEn: reqText(120),
-  titleAr: reqText(120),
   summaryEn: reqText(400),
-  summaryAr: reqText(400),
   bodyEn: text(8000).default(''),
-  bodyAr: text(8000).default(''),
   published: z.boolean().default(true),
 });
 
@@ -51,11 +48,8 @@ export const projectInput = z
     slug,
     pillarId: reqText(64),
     titleEn: reqText(160),
-    titleAr: reqText(160),
     summaryEn: reqText(600),
-    summaryAr: reqText(600),
     objectivesEn: z.array(reqText(300)).max(20).default([]),
-    objectivesAr: z.array(reqText(300)).max(20).default([]),
     status: z.enum(PROJECT_STATUSES).default('planned'),
     region: z.enum(REGIONS).default('undisclosed'),
     currency: z.literal('USD').default('USD'),
@@ -66,13 +60,11 @@ export const projectInput = z
     endDate: isoDate.nullable().optional(),
     verified: z.boolean().default(false),
     verificationNoteEn: text(600).nullable().optional(),
-    verificationNoteAr: text(600).nullable().optional(),
     published: z.boolean().default(false),
     milestones: z
       .array(
         z.strictObject({
           titleEn: reqText(200),
-          titleAr: reqText(200),
           status: z.enum(MILESTONE_STATUSES).default('pending'),
           targetDate: isoDate.nullable().optional(),
         }),
@@ -84,8 +76,8 @@ export const projectInput = z
     message: 'spent cannot exceed allocated',
     path: ['fundingSpentCents'],
   })
-  .refine((p) => !p.verified || (p.verificationNoteEn && p.verificationNoteAr), {
-    message: 'verified projects need a bilingual verification note',
+  .refine((p) => !p.verified || (p.verificationNoteEn), {
+    message: 'verified projects need a verification note',
     path: ['verificationNoteEn'],
   });
 
@@ -95,14 +87,11 @@ export const fieldUpdateInput = z.strictObject({
   projectId: z.string().max(64).nullable().optional(),
   pillarId: z.string().max(64).nullable().optional(),
   titleEn: reqText(160),
-  titleAr: reqText(160),
   bodyEn: reqText(8000),
-  bodyAr: reqText(8000),
   region: z.enum(REGIONS).default('undisclosed'),
   eventDate: isoDate,
   beneficiariesCount: z.number().int().min(0).max(10_000_000).nullable().optional(),
   itemsSummaryEn: text(600).nullable().optional(),
-  itemsSummaryAr: text(600).nullable().optional(),
   piiReviewed: z.boolean().default(false),
   status: z.enum(PUBLISH_STATUSES).default('draft'),
 });
@@ -113,9 +102,7 @@ export const financialReportInput = z
     periodStart: isoDate,
     periodEnd: isoDate,
     titleEn: reqText(160),
-    titleAr: reqText(160),
     summaryEn: text(4000).default(''),
-    summaryAr: text(4000).default(''),
     currency: z.literal('USD').default('USD'),
     totalReceivedCents: cents.default(0),
     totalSpentCents: cents.default(0),
@@ -144,7 +131,7 @@ export const statusInput = z.strictObject({
 export const donationToggleInput = z.strictObject({
   enabled: z.boolean(),
   /** Typed confirmation guards against accidental clicks. */
-  confirm: z.enum([CONFIRM_PHRASES.en, CONFIRM_PHRASES.ar]).optional(),
+  confirm: z.literal(CONFIRM_PHRASES.en).optional(),
 });
 
 export const networkConfigInput = z.strictObject({
@@ -198,9 +185,7 @@ export const mediaCreateInput = z.strictObject({
 
 export const mediaPatchInput = z.strictObject({
   altEn: text(300).optional(),
-  altAr: text(300).optional(),
   captionEn: text(500).nullable().optional(),
-  captionAr: text(500).nullable().optional(),
   role: z.enum(MEDIA_ROLES).optional(),
   sortOrder: z.number().int().min(0).max(999).optional(),
   privacyConfirmed: z.boolean().optional(),

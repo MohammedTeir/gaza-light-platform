@@ -89,7 +89,7 @@ export function BoardList({ locale }: { locale: Locale }) {
           </span>
           <span>{m.role[locale]}</span>
           {(m.location || m.note) && (
-            <span className="muted small">{[m.location?.[locale], m.note?.[locale]].filter(Boolean).join(locale === 'ar' ? '، ' : ', ')}</span>
+            <span className="muted small">{[m.location?.[locale], m.note?.[locale]].filter(Boolean).join(', ')}</span>
           )}
         </li>
       ))}
@@ -151,7 +151,7 @@ export function StatusLedger({ status, t, locale, id, title, cta = false, compac
           <dt>{h.factIncorporated}</dt>
           <dd>
             {formatDate(ORG.filedAt, locale)}
-            {locale === 'ar' ? '، ' : ', '}
+            {', '}
             <bdi className="ltr">WY {ORG.wyomingId}</bdi>
           </dd>
         </div>

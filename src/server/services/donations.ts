@@ -41,7 +41,7 @@ async function resolveDesignation(ctx: AppContext, pillarSlug?: string | null, p
 
 export async function startFiatCheckout(
   ctx: AppContext,
-  input: { amountCents: number; currency: string; frequency: 'one_time' | 'monthly'; pillarSlug?: string | null; projectSlug?: string | null; locale: 'en' | 'ar' },
+  input: { amountCents: number; currency: string; frequency: 'one_time' | 'monthly'; pillarSlug?: string | null; projectSlug?: string | null; locale: 'en' },
   ipHash: string | null,
 ) {
   await assertDonationsOpen(ctx);

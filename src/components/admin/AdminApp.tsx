@@ -1,6 +1,6 @@
 'use client';
 /**
- * Governance portal (client), bilingual (ar/en). Every action calls the Hono
+ * Governance portal (client), English. Every action calls the Hono
  * admin API, which enforces auth, 2FA, RBAC, validation and audit logging
  * server-side; the role checks here only hide controls a user cannot use.
  */
@@ -10,7 +10,6 @@ import { can, type Permission } from '@/server/security/rbac';
 import type { AdminRole } from '@/server/db/schema';
 import type { Locale } from '@/i18n/config';
 import adminEn, { type AdminDictionary } from '@/i18n/admin/en';
-import adminAr from '@/i18n/admin/ar';
 import { CONFIRM_PHRASES } from '@/lib/confirm';
 
 type User = { userId: string; email: string; name: string; role: AdminRole };
@@ -47,16 +46,13 @@ function errText(t: AdminDictionary, r: ApiResult): string {
   const base = (t.errors as Record<string, string>)[d.error] ?? d.message ?? d.error ?? `HTTP ${r.status}`;
   if (d.issues) {
     const fields = t.fields as Record<string, string>;
-    const fieldLabel = (path: string) => {
-      const lang = /Ar$/.test(path) ? ` (${t.common.arabic})` : /En$/.test(path) ? ` (${t.common.english})` : '';
-      return (fields[path] ?? fields[path.replace(/(En|Ar)$/, '')] ?? path) + lang;
-    };
+    const fieldLabel = (path: string) => fields[path] ?? fields[path.replace(/En$/, '')] ?? path;
     const issueText = (i: { code?: string; message: string }) =>
       t.validation.custom[i.message] ?? (i.code && i.code !== 'custom' ? (t.validation as unknown as Record<string, string>)[i.code] : undefined) ?? i.message;
     return `${base} ${d.issues.map((i: { path: string; code?: string; message: string }) => `${fieldLabel(i.path)}: ${issueText(i)}`).join(' · ')}`;
   }
   if (d.findings) return `${base}: ${d.findings.map((f: { kind: string; sample: string }) => `${enumLabel(t, 'pii', f.kind)} (${f.sample})`).join(', ')}`;
-  if (d.gaps) return `${base}: ${d.gaps.map((g: string) => enumLabel(t, 'gap', g)).join('، ')}`;
+  if (d.gaps) return `${base}: ${d.gaps.map((g: string) => enumLabel(t, 'gap', g)).join(', ')}`;
   return base;
 }
 
@@ -81,7 +77,7 @@ const auditAction = (t: AdminDictionary, a: string) => t.auditActions[a] ?? (a.s
 type Stage = { kind: 'loading' } | { kind: 'password' } | { kind: 'code' } | { kind: 'enroll'; user: User } | { kind: 'recovery'; user: User; codes: string[] } | { kind: 'ready'; user: User };
 
 export function AdminApp({ locale = 'en' }: { locale?: Locale }) {
-  const value = useMemo(() => ({ t: locale === 'ar' ? adminAr : adminEn, locale }), [locale]);
+  const value = useMemo(() => ({ t: adminEn, locale }), [locale]);
   return (
     <I18n.Provider value={value}>
       <AdminRoot />
@@ -476,7 +472,7 @@ function NoticePanel({ canSend }: { canSend: boolean }) {
 
 type FieldKey = keyof AdminDictionary['fields'];
 
-function Input({ name, label, value, type = 'text', dir }: { name: string; label?: string; value: unknown; type?: string; dir?: 'rtl' | 'ltr' }) {
+function Input({ name, label, value, type = 'text', dir }: { name: string; label?: string; value: unknown; type?: string; dir?: 'ltr' }) {
   const { t } = useT();
   return (
     <div className="field">
@@ -498,15 +494,14 @@ function Select({ name, label, value, options, group }: { name: string; label?: 
 }
 
 /* ------------------------------------------------------------------ */
-/* Generic bilingual resource editor                                    */
+/* Generic resource editor                                              */
 /* ------------------------------------------------------------------ */
-type Lang = 'en' | 'ar';
 type Field =
-  | { name: string; label: FieldKey; lang?: Lang; type: 'text' | 'textarea' | 'date'; nullable?: boolean; ltr?: boolean }
+  | { name: string; label: FieldKey; type: 'text' | 'textarea' | 'date'; nullable?: boolean; ltr?: boolean }
   | { name: string; label: FieldKey; type: 'number' | 'money'; nullable?: boolean }
   | { name: string; label: FieldKey; type: 'checkbox' }
   | { name: string; label: FieldKey; type: 'select'; group: EnumGroup; options: readonly string[] }
-  | { name: string; label: FieldKey; lang: Lang; type: 'lines' }
+  | { name: string; label: FieldKey; type: 'lines' }
   | { name: string; label: FieldKey; type: 'milestones' };
 
 type ColKey = keyof AdminDictionary['columns'];
@@ -525,10 +520,8 @@ type ResourceDef = {
 
 const REGIONS = ['undisclosed', 'north_gaza', 'gaza_city', 'deir_al_balah', 'khan_younis', 'rafah'] as const;
 const PUBLISH = ['draft', 'published'] as const;
-const bi = (name: string, label: FieldKey, type: 'text' | 'textarea' = 'text', nullable = false): Field[] => [
-  { name: `${name}En`, label, lang: 'en', type, nullable },
-  { name: `${name}Ar`, label, lang: 'ar', type, nullable },
-];
+/** A content column (stored as `*En`). */
+const bi = (name: string, label: FieldKey, type: 'text' | 'textarea' = 'text', nullable = false): Field[] => [{ name: `${name}En`, label, type, nullable }];
 
 const PILLARS: ResourceDef = {
   path: '/pillars',
@@ -555,14 +548,13 @@ const PROJECTS: ResourceDef = {
   canDelete: true,
   media: 'project',
   columns: [{ key: 'slug' }, { key: 'titleEn' }, { key: 'status', group: 'projectStatus' }, { key: 'verified' }, { key: 'published' }],
-  toForm: (r) => ({ ...r, objectivesEn: safeList(r.objectivesEn), objectivesAr: safeList(r.objectivesAr) }),
+  toForm: (r) => ({ ...r, objectivesEn: safeList(r.objectivesEn) }),
   fields: [
     { name: 'slug', label: 'slug', type: 'text', ltr: true },
     { name: 'pillarId', label: 'pillarId', type: 'text', ltr: true },
     ...bi('title', 'title'),
     ...bi('summary', 'summary', 'textarea'),
-    { name: 'objectivesEn', label: 'objectives', lang: 'en', type: 'lines' },
-    { name: 'objectivesAr', label: 'objectives', lang: 'ar', type: 'lines' },
+    { name: 'objectivesEn', label: 'objectives', type: 'lines' },
     { name: 'status', label: 'status', type: 'select', group: 'projectStatus', options: ['planned', 'active', 'completed', 'paused'] },
     { name: 'region', label: 'region', type: 'select', group: 'region', options: REGIONS },
     { name: 'fundingGoalCents', label: 'fundingGoalCents', type: 'money' },
@@ -633,11 +625,10 @@ function safeList(s: unknown): string[] {
   }
 }
 
-/** Milestone status may be typed as the English code or the Arabic/English label. */
+/** Milestone status may be typed as the code or its label. */
 const MILESTONE_ALIASES: Record<string, string> = Object.fromEntries(
   (['pending', 'in_progress', 'done'] as const).flatMap((code) => [
     [code, code],
-    [adminAr.milestoneStatus[code], code],
     [adminEn.milestoneStatus[code], code],
   ]),
 );
@@ -664,8 +655,8 @@ function formToBody(def: ResourceDef, fd: FormData) {
         out[f.name] = str
           .split('\n')
           .map((l) => l.split('|').map((x) => x.trim()))
-          .filter((p) => p.length >= 4)
-          .map(([status, targetDate, titleEn, titleAr]) => ({ status: MILESTONE_ALIASES[status!.trim()] ?? status, targetDate: targetDate || null, titleEn, titleAr }));
+          .filter((p) => p.length >= 3)
+          .map(([status, targetDate, titleEn]) => ({ status: MILESTONE_ALIASES[status!.trim()] ?? status, targetDate: targetDate || null, titleEn }));
         break;
       default:
         out[f.name] = str === '' && 'nullable' in f && f.nullable ? null : str;
@@ -693,7 +684,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
     const r = editing?.id ? await api('PUT', `${def.path}/${editing.id}`, body) : await api('POST', def.path, body);
     if (r.ok) {
       const findings = r.data?.findings as { kind: string }[] | undefined;
-      setMsg({ ok: true, text: findings?.length ? fmt(t.resources.savedFlagged, { list: findings.map((f) => enumLabel(t, 'pii', f.kind)).join('، ') }) : t.common.savedCache });
+      setMsg({ ok: true, text: findings?.length ? fmt(t.resources.savedFlagged, { list: findings.map((f) => enumLabel(t, 'pii', f.kind)).join(', ') }) : t.common.savedCache });
       setEditing(null);
       load();
     } else setMsg({ ok: false, text: errText(t, r) });
@@ -716,7 +707,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
 
   const formValues = editing ? (def.toForm ? def.toForm(editing) : editing) : null;
   const cell = (r: any, c: ResourceDef['columns'][number]) => {
-    const v = c.key === 'titleEn' && locale === 'ar' ? r.titleAr || r.titleEn : r[c.key];
+    const v = r[c.key];
     if (typeof v === 'boolean') return v ? t.common.yes : t.common.no;
     if (c.group) return enumLabel(t, c.group, v);
     return String(v ?? '—');
@@ -783,8 +774,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
 function FieldInput({ f, value }: { f: Field; value: any }) {
   const { t } = useT();
   const id = `r-${f.name}`;
-  const lang = 'lang' in f ? f.lang : undefined;
-  const label = `${t.fields[f.label]}${lang ? ` (${lang === 'en' ? t.common.english : t.common.arabic})` : ''}`;
+  const label = t.fields[f.label];
   if (f.type === 'checkbox')
     return (
       <label className="check field">
@@ -800,25 +790,23 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
         </select>
       </div>
     );
-  // Content direction follows the content language, not the UI language.
-  const dir: 'rtl' | 'ltr' | 'auto' | undefined = lang === 'ar' ? 'rtl' : lang === 'en' || ('ltr' in f && f.ltr) || f.type === 'date' || f.type === 'money' || f.type === 'number' ? 'ltr' : f.type === 'milestones' ? 'auto' : undefined;
+  const dir: 'ltr' | undefined = ('ltr' in f && f.ltr) || f.type === 'date' || f.type === 'money' || f.type === 'number' ? 'ltr' : undefined;
   let def: string = value ?? '';
   if (f.type === 'money') def = value != null && value !== '' ? String(Number(value) / 100) : '';
   if (f.type === 'lines') def = Array.isArray(value) ? value.join('\n') : '';
-  if (f.type === 'milestones') def = Array.isArray(value) ? value.map((m: any) => [t.milestoneStatus[m.status as keyof AdminDictionary['milestoneStatus']] ?? m.status, m.targetDate ?? '', m.titleEn, m.titleAr].join(' | ')).join('\n') : '';
+  if (f.type === 'milestones') def = Array.isArray(value) ? value.map((m: any) => [t.milestoneStatus[m.status as keyof AdminDictionary['milestoneStatus']] ?? m.status, m.targetDate ?? '', m.titleEn].join(' | ')).join('\n') : '';
   const multiline = f.type === 'textarea' || f.type === 'lines' || f.type === 'milestones';
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {multiline ? (
-        <textarea id={id} name={f.name} className="input" dir={dir} lang={lang} defaultValue={def} />
+        <textarea id={id} name={f.name} className="input" dir={dir} defaultValue={def} />
       ) : (
         <input
           id={id}
           name={f.name}
           className="input"
           dir={dir}
-          lang={lang}
           type={f.type === 'money' || f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
           step={f.type === 'money' ? '0.01' : undefined}
           defaultValue={def}
@@ -842,9 +830,7 @@ type MediaItem = {
   width: number | null;
   height: number | null;
   altEn: string;
-  altAr: string;
   captionEn: string | null;
-  captionAr: string | null;
   privacyConfirmed: boolean;
   privacyConfirmedBy: string | null;
   sanitizeReport: string;
@@ -1060,9 +1046,7 @@ function MediaCard({ m, parentType, writable, first, last, onMove, onChange, onM
     const s = (k: string) => String(fd.get(k) ?? '').trim();
     const body: Record<string, unknown> = {
       altEn: s('altEn'),
-      altAr: s('altAr'),
       captionEn: s('captionEn') || null,
-      captionAr: s('captionAr') || null,
       privacyConfirmed: fd.get('privacyConfirmed') === 'on',
     };
     if (parentType === 'project' && m.kind === 'image') body.role = s('role') || 'gallery';
@@ -1081,28 +1065,20 @@ function MediaCard({ m, parentType, writable, first, last, onMove, onChange, onM
     <li className="media-card">
       <div className="media-preview">
         {m.status === 'ready' && m.kind === 'image' && <img src={`${base}/${m.hasThumb ? 'thumb' : 'main'}`} alt="" width={m.width ?? undefined} height={m.height ?? undefined} />}
-        {m.status === 'ready' && m.kind === 'video' && <video src={`${base}/main`} poster={m.hasPoster ? `${base}/poster` : undefined} controls preload="metadata" playsInline aria-label={m.altAr || m.altEn || t.media.video} />}
+        {m.status === 'ready' && m.kind === 'video' && <video src={`${base}/main`} poster={m.hasPoster ? `${base}/poster` : undefined} controls preload="metadata" playsInline aria-label={m.altEn || t.media.video} />}
       </div>
       <div>
         <p style={{ margin: 0 }}>
           <span className="chip">{m.kind === 'image' ? t.media.image : t.media.video}</span>{' '}
           <span className="chip" data-state={m.privacyConfirmed ? 'ok' : 'pending'}>{status}</span>
         </p>
-        {m.status === 'ready' && <p className="muted" style={{ fontSize: 'var(--step--1)' }}>{removed.length ? fmt(t.media.removed, { list: removed.join('، ') }) : t.media.removedNone}</p>}
+        {m.status === 'ready' && <p className="muted" style={{ fontSize: 'var(--step--1)' }}>{removed.length ? fmt(t.media.removed, { list: removed.join(', ') }) : t.media.removedNone}</p>}
         {m.status === 'ready' && (
           <form onSubmit={save}>
             <fieldset disabled={!writable} style={{ border: 0, padding: 0, margin: 0 }}>
               <div className="field">
-                <label htmlFor={`alt-ar-${m.id}`}>{t.media.altAr}</label>
-                <input id={`alt-ar-${m.id}`} name="altAr" className="input" dir="rtl" lang="ar" defaultValue={m.altAr} maxLength={300} />
-              </div>
-              <div className="field">
                 <label htmlFor={`alt-en-${m.id}`}>{t.media.altEn}</label>
                 <input id={`alt-en-${m.id}`} name="altEn" className="input" dir="ltr" lang="en" defaultValue={m.altEn} maxLength={300} />
-              </div>
-              <div className="field">
-                <label htmlFor={`cap-ar-${m.id}`}>{t.media.captionAr}</label>
-                <input id={`cap-ar-${m.id}`} name="captionAr" className="input" dir="rtl" lang="ar" defaultValue={m.captionAr ?? ''} maxLength={500} />
               </div>
               <div className="field">
                 <label htmlFor={`cap-en-${m.id}`}>{t.media.captionEn}</label>
@@ -1219,7 +1195,7 @@ function CryptoPanel({ user }: { user: User }) {
             <tr><th>{t.crypto.date}</th><th>{t.crypto.netAsset}</th><th>{t.crypto.hash}</th><th>{t.crypto.amount}</th><th>{t.crypto.status}</th><th><span className="visually-hidden">{t.common.edit}</span></th></tr>
           </thead>
           <tbody>
-            {txs.length === 0 && <tr><td colSpan={6} className="muted">{t.common.none}</td></tr>}
+            {txs.length === 0 && <tr><td colSpan={5} className="muted">{t.common.none}</td></tr>}
             {txs.map((x) => (
               <tr key={x.id}>
                 <td dir="ltr">{x.createdAt.slice(0, 16).replace('T', ' ')}</td>
@@ -1272,13 +1248,12 @@ function WaitlistPanel() {
       </p>
       <div className="table-wrap">
         <table className="data">
-          <thead><tr><th>{t.waitlist.email}</th><th>{t.waitlist.lang}</th><th>{t.waitlist.interests}</th><th>{t.waitlist.consent}</th><th>{t.waitlist.status}</th><th><span className="visually-hidden">{t.waitlist.erase}</span></th></tr></thead>
+          <thead><tr><th>{t.waitlist.email}</th><th>{t.waitlist.interests}</th><th>{t.waitlist.consent}</th><th>{t.waitlist.status}</th><th><span className="visually-hidden">{t.waitlist.erase}</span></th></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={6} className="muted">{t.common.none}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={5} className="muted">{t.common.none}</td></tr>}
             {rows.map((r) => (
               <tr key={r.id}>
                 <td className="mono" dir="ltr">{r.email}</td>
-                <td>{r.locale === 'ar' ? t.common.arabic : t.common.english}</td>
                 <td className="small" dir="ltr">{safeList(r.interests).join(', ') || '—'}</td>
                 <td className="small" dir="ltr">{r.consentVersion} · {r.consentedAt.slice(0, 10)}</td>
                 <td>{enumLabel(t, 'subStatus', r.status)}</td>
@@ -1349,8 +1324,8 @@ function AuditPanel() {
 
 /** Human-readable audit change: "field: before → after", raw JSON on demand. */
 function DiffView({ raw }: { raw: string }) {
-  const { t, locale } = useT();
-  const arrow = locale === 'ar' ? '←' : '→';
+  const { t } = useT();
+  const arrow = '→';
   let d: any = null;
   try {
     d = JSON.parse(raw);
@@ -1361,7 +1336,8 @@ function DiffView({ raw }: { raw: string }) {
   const fields = t.fields as Record<string, string>;
   const label = (k: string) => {
     const base = k.replace(/(En|Ar)$/, '');
-    const lang = k !== base ? ` (${/Ar$/.test(k) ? t.common.arabic : t.common.english})` : '';
+    // Entries from before the site became English only can still name the retired Arabic columns.
+    const lang = /Ar$/.test(k) && k !== base ? ' (AR, retired)' : '';
     return (t.auditKeys[k] ?? t.auditKeys[base] ?? fields[k] ?? fields[base] ?? k) + lang;
   };
   const show = (v: unknown) => {

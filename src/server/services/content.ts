@@ -5,9 +5,8 @@ import { cached, CACHE_KEYS } from '../cache/kv';
 import type { AppContext } from '../context';
 import { publicMediaFor, type PublicMedia } from './media';
 
-export type PublicProject = Omit<Project, 'objectivesEn' | 'objectivesAr'> & {
+export type PublicProject = Omit<Project, 'objectivesEn'> & {
   objectivesEn: string[];
-  objectivesAr: string[];
   milestones: ProjectMilestone[];
   pillarSlug: string;
   /** Ready, privacy-confirmed photos and video (the file route re-checks visibility). */
@@ -43,7 +42,6 @@ export function listProjects(ctx: AppContext): Promise<PublicProject[]> {
     return rows.map((p) => ({
       ...p,
       objectivesEn: parseList(p.objectivesEn),
-      objectivesAr: parseList(p.objectivesAr),
       milestones: ms.filter((m) => m.projectId === p.id),
       pillarSlug: pillarSlug.get(p.pillarId) ?? '',
       media: media.get(p.id) ?? [],

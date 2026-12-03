@@ -91,40 +91,28 @@ describe('organizational facts', () => {
 });
 
 describe('donation toggle confirmation phrase', () => {
-  it('accepts the exact English or Arabic phrase, nothing else', async () => {
+  it('accepts the exact phrase, nothing else', async () => {
     const { donationToggleInput } = await import('@/server/validation');
     const { CONFIRM_PHRASES } = await import('@/lib/confirm');
     expect(donationToggleInput.safeParse({ enabled: true, confirm: CONFIRM_PHRASES.en }).success).toBe(true);
-    expect(donationToggleInput.safeParse({ enabled: true, confirm: CONFIRM_PHRASES.ar }).success).toBe(true);
+    expect(donationToggleInput.safeParse({ enabled: true, confirm: 'أؤكد استيفاء المتطلبات القانونية' }).success).toBe(false);
     expect(donationToggleInput.safeParse({ enabled: true, confirm: 'yes' }).success).toBe(false);
-  });
-});
-
-describe('admin dictionary', () => {
-  it('Arabic covers every server error code the English dictionary maps', async () => {
-    const en = (await import('@/i18n/admin/en')).default;
-    const ar = (await import('@/i18n/admin/ar')).default;
-    expect(Object.keys(ar.errors).sort()).toEqual(Object.keys(en.errors).sort());
-    expect(Object.keys(ar.enums.region).sort()).toEqual(Object.keys(en.enums.region).sort());
   });
 });
 
 describe('admin translations stay complete', () => {
   const fs = require('node:fs') as typeof import('node:fs');
-  it('every fixed verification message has an English and Arabic label', async () => {
+  it('every fixed verification message has a label', async () => {
     const en = (await import('@/i18n/admin/en')).default;
-    const ar = (await import('@/i18n/admin/ar')).default;
     const src = fs.readFileSync('src/server/services/crypto/verify.ts', 'utf8');
     const notes = [...src.matchAll(/note: '([^']+)'/g)].map((m) => m[1]!);
     expect(notes.length).toBeGreaterThan(10);
     for (const n of notes) {
       expect(en.verifyNotes.exact[n], n).toBeTruthy();
-      expect(ar.verifyNotes.exact[n], n).toBeTruthy();
     }
   });
-  it('every audit action the server writes has a label in both languages', async () => {
+  it('every audit action the server writes has a label', async () => {
     const en = (await import('@/i18n/admin/en')).default;
-    const ar = (await import('@/i18n/admin/ar')).default;
     const files = ['src/server/api/routes/admin/index.ts', 'src/server/api/routes/webhooks.ts'];
     const actions = new Set<string>();
     for (const f of files) {
@@ -137,7 +125,6 @@ describe('admin translations stay complete', () => {
     expect(actions.size).toBeGreaterThan(20);
     for (const a of actions) {
       expect(en.auditActions[a], a).toBeTruthy();
-      expect(ar.auditActions[a], a).toBeTruthy();
     }
   });
 });

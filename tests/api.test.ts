@@ -61,7 +61,7 @@ describe('waitlist', () => {
     expect((await s.call('POST', '/api/waitlist', { email: 'x@example.org', consent: false })).status).toBe(400);
   });
   it('accepts, dedupes by hash, does not enumerate, and rate-limits', async () => {
-    const a = await s.call('POST', '/api/waitlist', { email: 'Donor@Example.org', consent: true, locale: 'ar', interests: ['orphan-sponsorship'] });
+    const a = await s.call('POST', '/api/waitlist', { email: 'Donor@Example.org', consent: true, locale: 'en', interests: ['orphan-sponsorship'] });
     const b = await s.call('POST', '/api/waitlist', { email: 'donor@example.org', consent: true });
     expect(a.status).toBe(202);
     expect(b.json).toEqual(a.json);
@@ -143,7 +143,7 @@ describe('admin, RBAC, legal gate & audit', () => {
   });
 
   it('blocks field updates containing PII from being published', async () => {
-    const body = { slug: 'winter-kit', titleEn: 'Winter kits', titleAr: 'حقائب الشتاء', bodyEn: 'Contact +970 59 123 4567 for details', bodyAr: 'تفاصيل', eventDate: '2026-11-01', status: 'published' };
+    const body = { slug: 'winter-kit', titleEn: 'Winter kits', bodyEn: 'Contact +970 59 123 4567 for details', eventDate: '2026-11-01', status: 'published' };
     const r = await s.call('POST', '/api/admin/field-updates', body);
     expect(r.status).toBe(422);
     expect(r.json.error).toBe('PII_REVIEW_REQUIRED');

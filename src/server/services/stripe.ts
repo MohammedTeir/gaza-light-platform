@@ -14,7 +14,7 @@ export type CheckoutInput = {
   description: string;
   successUrl: string;
   cancelUrl: string;
-  locale: 'en' | 'ar';
+  locale: 'en';
   fetchImpl?: typeof fetch;
 };
 
@@ -24,7 +24,7 @@ export async function createCheckoutSession(i: CheckoutInput): Promise<{ id: str
   p.set('success_url', i.successUrl);
   p.set('cancel_url', i.cancelUrl);
   p.set('client_reference_id', i.intentId);
-  p.set('locale', i.locale === 'ar' ? 'auto' : 'en');
+  p.set('locale', 'en');
   if (i.frequency === 'one_time') p.set('submit_type', 'donate');
   p.set('line_items[0][quantity]', '1');
   p.set('line_items[0][price_data][currency]', i.currency.toLowerCase());

@@ -283,7 +283,7 @@ const projectRoutes = new Hono<AppEnv>()
   });
 
 async function saveProject(c: C, id: string | null, input: z.infer<typeof projectInput>) {
-  const { milestones, objectivesEn, objectivesAr, ...v } = input;
+  const { milestones, objectivesEn, ...v } = input;
   const db = c.var.ctx.db;
   const pillar = (await db.select({ id: pillars.id }).from(pillars).where(eq(pillars.id, v.pillarId)).limit(1))[0];
   if (!pillar) return c.json({ error: 'UNKNOWN_PILLAR' }, 400);
@@ -293,7 +293,6 @@ async function saveProject(c: C, id: string | null, input: z.infer<typeof projec
   const row = {
     ...v,
     objectivesEn: JSON.stringify(objectivesEn),
-    objectivesAr: JSON.stringify(objectivesAr),
     verifiedAt: v.verified ? (before?.verified ? before.verifiedAt : nowIso()) : null,
     updatedAt: nowIso(),
   };
@@ -315,7 +314,7 @@ const updateRoutes = new Hono<AppEnv>()
   .get('/', requirePerm('content:read'), async (c) => c.json(await c.var.ctx.db.select().from(fieldUpdates).orderBy(desc(fieldUpdates.eventDate)).limit(500)))
   .post('/scan', requirePerm('content:write'), async (c) => {
     const b = (await c.req.json().catch(() => ({}))) as Record<string, string | undefined>;
-    return c.json({ findings: scanPii(b.titleEn, b.titleAr, b.bodyEn, b.bodyAr, b.itemsSummaryEn, b.itemsSummaryAr) });
+    return c.json({ findings: scanPii(b.titleEn, b.bodyEn, b.itemsSummaryEn) });
   })
   .post('/', requirePerm('content:write'), json(fieldUpdateInput), async (c) => saveUpdate(c, null, c.req.valid('json')))
   .put('/:id', requirePerm('content:write'), json(fieldUpdateInput), async (c) => saveUpdate(c, c.req.param('id'), c.req.valid('json')))
@@ -331,7 +330,7 @@ const updateRoutes = new Hono<AppEnv>()
 
 async function saveUpdate(c: C, id: string | null, v: z.infer<typeof fieldUpdateInput>) {
   const db = c.var.ctx.db;
-  const findings = scanPii(v.titleEn, v.titleAr, v.bodyEn, v.bodyAr, v.itemsSummaryEn, v.itemsSummaryAr);
+  const findings = scanPii(v.titleEn, v.bodyEn, v.itemsSummaryEn);
   if (v.status === 'published') {
     const blockers = publicationBlockers(findings, v.piiReviewed);
     if (blockers.length) return c.json({ error: 'PII_REVIEW_REQUIRED', findings: blockers }, 422);
@@ -740,8 +739,8 @@ const mediaRoutes = new Hono<AppEnv>()
     const confirming = v.privacyConfirmed === true && !a.privacyConfirmed;
     if (next.privacyConfirmed) {
       if (a.status !== 'ready') return c.json({ error: 'NOT_READY' }, 409);
-      if (!next.altEn.trim() || !next.altAr.trim()) return c.json({ error: 'ALT_TEXT_REQUIRED' }, 422);
-      const blockers = publicationBlockers(scanPii(next.altEn, next.altAr, next.captionEn, next.captionAr), false);
+      if (!next.altEn.trim()) return c.json({ error: 'ALT_TEXT_REQUIRED' }, 422);
+      const blockers = publicationBlockers(scanPii(next.altEn, next.captionEn), false);
       if (blockers.length) return c.json({ error: 'PII_REVIEW_REQUIRED', findings: blockers }, 422);
     }
     const db = c.var.ctx.db;

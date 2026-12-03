@@ -1,6 +1,6 @@
 # Gaza Light — Platform
 
-Bilingual (`ar` RTL / `en` LTR) humanitarian platform for **Gaza Light**, a Wyoming public benefit
+English-language humanitarian platform for **Gaza Light**, a Wyoming public benefit
 nonprofit corporation (filed Nov 19, 2026 · Wyoming ID `2026-002138182`).
 
 > **Legal state encoded in this codebase:** donations are **not open**. The EIN letter is pending,
@@ -18,7 +18,7 @@ Design system: [`DESIGN.md`](./DESIGN.md) · Organizational facts: [`src/lib/org
 Browser ──► one Cloudflare Worker (OpenNext)
               │
               ├─ static assets ........ JS, CSS, fonts (Workers Static Assets, edge CDN)
-              ├─ middleware.ts ......... locale routing, CSP nonce, security headers
+              ├─ middleware.ts ......... / → /en, retired /ar/* → /en/* (301), CSP nonce, security headers
               ├─ /[locale]/* (RSC) ..... Next.js App Router pages, server-rendered ─┐
               └─ /api/* ............... Hono app, same Worker ───────────────────┤
                                                                                ▼
@@ -55,7 +55,7 @@ src/
     api/[[...route]]/    Hono mount (same Worker)
     globals.css          design tokens (logical properties only)
   components/            Blocks, Icons, SiteHeader, Reveal, WaitlistForm, DonationFlow, admin/AdminApp
-  i18n/                  config, dictionaries/{en,ar}.ts (ar is type-checked against en)
+  i18n/                  config, dictionaries/en.ts, admin/en.ts (UI strings)
   lib/                   org.ts (ground truth), data.ts (RSC loaders + safe fallbacks), format.ts
   middleware.ts
   server/
@@ -66,7 +66,7 @@ src/
     services/            status (gate), content, waitlist, donations, auth, audit, stripe,
                          crypto/{registry,validate,verify}
     validation.ts        Zod schemas for every input
-migrations/              0000_init (generated), 0001 audit triggers + verified seed
+migrations/              0000_init (generated), 0001 audit triggers + verified seed, … 0006 drops the Arabic columns
 scripts/create-admin.mjs bootstrap the first admin (no default credentials)
 tests/                   Vitest + Miniflare (real local D1/KV)
 ```
@@ -76,7 +76,7 @@ tests/                   Vitest + Miniflare (real local D1/KV)
 | Table | Purpose |
 |---|---|
 | `organization_status` | Singleton holding the legal milestones (EIN, 501(c)(3), bank) and the board's donation toggle |
-| `pillars` | The six pillars, bilingual; `is_flagship` marks Orphan Sponsorship |
+| `pillars` | The six pillars; `is_flagship` marks Orphan Sponsorship |
 | `projects`, `project_milestones` | Verified projects with funding goal/allocated/spent (cents), objectives, milestones |
 | `field_updates` | Dispatches and distribution reports: aggregate counts, governorate-level region only, PII flags |
 | `financial_reports` | Received / program / admin / fundraising (must sum) |
@@ -235,7 +235,7 @@ Editors attach photos and video to **projects** and **field updates** in the por
       leftover bytes in padding boxes (`free`, `skip`, `wide`) are zeroed. Files with timed-metadata, GPS or
       subtitle tracks, fragmented files and unknown top-level, `moov`, `trak` or `mdia` boxes are refused. An
       uploaded file is never replaced in place, and a new thumbnail or poster clears the privacy confirmation. A
-      file is public only when an editor confirms the privacy checklist with alt text in both languages AND
+      file is public only when an editor confirms the privacy checklist with alt text AND
       its parent is public, including the field-update delay; this is re-checked against D1 on every
       request. The bucket is private, and files are served with `sandbox` CSP, `nosniff` and byte ranges.
       Uploads, edits, confirmations, rejections and deletions are audited; deleting a project or update
@@ -245,8 +245,8 @@ Editors attach photos and video to **projects** and **field updates** in the por
 
 ## 7. Next steps
 
-- **First deploy checks on the real Worker:** `/api/health` shows `secretsConfigured: true`, both locales
-  render, an unknown URL returns 404, admin sign-in with 2FA works, and Turnstile works on the waitlist.
+- **First deploy checks on the real Worker:** `/api/health` shows `secretsConfigured: true`, pages
+  render, `/ar/…` redirects to `/en/…`, an unknown URL returns 404, admin sign-in with 2FA works, and Turnstile works on the waitlist.
   Verified so far only in the local Worker preview (2026-12-02), using dev secrets and Cloudflare's Turnstile
   test keys. With the committed production `[vars]` and example secrets, the preview served public pages and
   returned 503 `INSECURE_CONFIG` for the waitlist and admin login, as intended. Real secrets and
@@ -254,9 +254,6 @@ Editors attach photos and video to **projects** and **field updates** in the por
 - **Workers Logs (observability) is off.** Turning it on stores request URLs and logs in Cloudflare. Decide
   this deliberately, because waitlist unsubscribe links carry a token in the URL.
 - **Next 16 upgrade** (OpenNext supports `>=16.4.5`), as its own change with a full retest.
-- **Native-speaker review of all Arabic** (first pass and open board decisions: [docs/ARABIC_REVIEW.md](docs/ARABIC_REVIEW.md)). This covers the public copy, the admin portal, the donations-open
-  email, and the Arabic confirmation phrase («أؤكد استيفاء المتطلبات القانونية»). The Arabic name «ضوء غزة» was
-  decided on 2026-12-03.
 - **Counsel review.** Covers the compliance copy, whether the waitlist counts as solicitation before the IRS
   letter, state charitable-solicitation registration (consider a sixth gate condition), and the wording
   of the donations-open email.

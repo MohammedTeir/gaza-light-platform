@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
-import { Newsreader, IBM_Plex_Mono, IBM_Plex_Sans, IBM_Plex_Sans_Arabic, Noto_Naskh_Arabic } from 'next/font/google';
+import { Newsreader, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
 import '../globals.css';
-import { dirOf, getDictionary, isLocale, LOCALES } from '@/i18n/config';
+import { getDictionary, isLocale } from '@/i18n/config';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter, StatusStrip } from '@/components/Blocks';
 import { getStatus } from '@/lib/data';
@@ -16,9 +16,6 @@ export const dynamic = 'force-dynamic';
 const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', display: 'swap', axes: ['opsz'], style: ['normal'] });
 const plex = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '600'], variable: '--font-plex', display: 'swap' });
 const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-plex-mono', display: 'swap' });
-const plexAr = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '600'], variable: '--font-plex-ar', display: 'optional', preload: true });
-// 'optional': the preloaded display face is used when it arrives in time and never swaps in later (no layout shift).
-const naskh = Noto_Naskh_Arabic({ subsets: ['arabic'], weight: ['500', '600'], variable: '--font-naskh', display: 'optional', preload: true });
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
@@ -32,28 +29,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (h.get('x-gl-not-found') === '1') {
     return {
       metadataBase: new URL('https://gazalight.org'),
-      title: { absolute: `${t.notFound.title} · ${locale === 'ar' ? 'ضوء غزة' : 'Gaza Light'}` },
+      title: { absolute: `${t.notFound.title} · Gaza Light` },
       robots: { index: false, follow: false },
     };
   }
-  // Canonical and hreflang for this exact page (middleware passes the path after the locale).
+  // Canonical URL for this exact page (middleware passes the path after the locale).
   const path = (h.get('x-gl-path') ?? '').replace(/[^a-z0-9/-]/gi, '');
-  const name = locale === 'ar' ? 'ضوء غزة' : 'Gaza Light';
+  const name = 'Gaza Light';
   return {
     metadataBase: new URL(SITE),
     title: { default: t.meta.title, template: `%s · ${name}` },
     description: t.meta.description,
-    alternates: {
-      canonical: `/${locale}${path}`,
-      languages: { ...Object.fromEntries(LOCALES.map((l) => [l, `/${l}${path}`])), 'x-default': `/en${path}` },
-    },
+    alternates: { canonical: `/${locale}${path}` },
     icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }] },
     openGraph: {
       title: t.meta.title,
       description: t.meta.description,
       url: `/${locale}${path}`,
       siteName: name,
-      locale: locale === 'ar' ? 'ar' : 'en_US',
+      locale: 'en_US',
       type: 'website',
       images: [{ url: '/og.png', width: 1200, height: 630, alt: t.meta.title }],
     },
@@ -69,9 +63,9 @@ export default async function LocaleLayout({ children, params }: Props) {
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
   const status = await getStatus();
-  const fonts = [newsreader, plex, plexMono, plexAr, naskh].map((f) => f.variable).join(' ');
+  const fonts = [newsreader, plex, plexMono].map((f) => f.variable).join(' ');
   return (
-    <html lang={locale} dir={dirOf(locale)} className={fonts}>
+    <html lang={locale} dir="ltr" className={fonts}>
       <body>
         <a className="skip-link" href="#main">
           {t.a11y.skip}
@@ -89,13 +83,12 @@ export default async function LocaleLayout({ children, params }: Props) {
 }
 
 /** Organization facts as JSON-LD (schema.org NGO). States only verified facts; no tax-exempt claim. */
-function orgJsonLd(locale: 'en' | 'ar'): string {
+function orgJsonLd(locale: string): string {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'NGO',
     name: ORG.legalName,
     legalName: ORG.legalName,
-    alternateName: 'ضوء غزة',
     url: `${SITE}/${locale}`,
     logo: `${SITE}/favicon.svg`,
     foundingDate: ORG.filedAt,

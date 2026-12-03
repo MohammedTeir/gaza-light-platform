@@ -65,7 +65,7 @@ function CardForm({ t, locale, target }: { t: T; locale: Locale; target: { pilla
   const [amount, setAmount] = useState(5000);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const fmt = (c: number) => new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(c / 100);
+  const fmt = (c: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(c / 100);
 
   async function go() {
     setBusy(true);

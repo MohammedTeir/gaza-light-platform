@@ -47,50 +47,32 @@ export async function noticeProgress(ctx: AppContext) {
   };
 }
 
-function compose(locale: 'en' | 'ar', site: string, unsubscribeUrl: string, determinationDate: string | null): Omit<EmailMessage, 'to' | 'headers'> {
-  const donate = `${site}/${locale}/donate`;
-  const verify = `${site}/${locale}/verification`;
-  const footerEn = `You are receiving this single message because you asked to be notified when Gaza Light opens donations. This is the only email we will send you.\nUnsubscribe and delete your address: ${unsubscribeUrl}\nGaza Light · ${ORG.mailingAddress} · ${ORG.emails.general} · ${ORG.phone.display}`;
-  const footerAr = `تصلك هذه الرسالة الوحيدة لأنك طلبت إبلاغك عند فتح باب التبرعات لدى «ضوء غزة». ولن نرسل إليك أي رسالة أخرى.\nلإلغاء الاشتراك وحذف عنوانك: ${unsubscribeUrl}\nضوء غزة (Gaza Light) · ${ORG.mailingAddress} · ${ORG.emails.general} · ${ORG.phone.display}`;
-  const dateLine = determinationDate ? (locale === 'ar' ? ` (تاريخ خطاب الاعتماد: ${determinationDate})` : ` (determination letter dated ${determinationDate})`) : '';
-  const t =
-    locale === 'ar'
-      ? {
-          subject: 'باب التبرعات لدى «ضوء غزة» مفتوح الآن',
-          lines: [
-            'السلام عليكم،',
-            `أصبحت مؤسسة «ضوء غزة» الآن معترفًا بها من مصلحة الضرائب الأمريكية كمنظمة معفاة من الضرائب بموجب البند \u2066501(c)(3)\u2069${dateLine}، وأصبح بإمكاننا قبول التبرعات. التبرعات قابلة للخصم الضريبي في الحدود التي يسمح بها القانون.`,
-            `للتبرع: ${donate}`,
-            `للتحقق من وضعنا القانوني: ${verify}`,
-            'شكرًا لانتظارك معنا.',
-          ],
-          footer: footerAr,
-        }
-      : {
-          subject: 'Gaza Light is now accepting donations',
-          lines: [
-            'Hello,',
-            `Gaza Light is now recognized by the IRS as tax-exempt under section 501(c)(3)${dateLine}, and we are able to accept donations. Gifts are tax-deductible to the extent allowed by law.`,
-            `Give: ${donate}`,
-            `Verify our legal standing: ${verify}`,
-            'Thank you for waiting with us.',
-          ],
-          footer: footerEn,
-        };
-  const text = `${t.lines.join('\n\n')}\n\n—\n${t.footer}\n`;
-  const dir = locale === 'ar' ? 'rtl' : 'ltr';
+function compose(site: string, unsubscribeUrl: string, determinationDate: string | null): Omit<EmailMessage, 'to' | 'headers'> {
+  const donate = `${site}/en/donate`;
+  const verify = `${site}/en/verification`;
+  const footer = `You are receiving this single message because you asked to be notified when Gaza Light opens donations. This is the only email we will send you.\nUnsubscribe and delete your address: ${unsubscribeUrl}\nGaza Light · ${ORG.mailingAddress} · ${ORG.emails.general} · ${ORG.phone.display}`;
+  const dateLine = determinationDate ? ` (determination letter dated ${determinationDate})` : '';
+  const subject = 'Gaza Light is now accepting donations';
+  const lines = [
+    'Hello,',
+    `Gaza Light is now recognized by the IRS as tax-exempt under section 501(c)(3)${dateLine}, and we are able to accept donations. Gifts are tax-deductible to the extent allowed by law.`,
+    `Give: ${donate}`,
+    `Verify our legal standing: ${verify}`,
+    'Thank you for waiting with us.',
+  ];
+  const text = `${lines.join('\n\n')}\n\n—\n${footer}\n`;
   const linkify = (s: string) => escapeHtml(s).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" style="color:#225a63">$1</a>');
-  const html = `<!doctype html><html lang="${locale}" dir="${dir}"><body style="margin:0;background:#f6f1e7;font-family:Arial,Helvetica,sans-serif;color:#1c2620">
-<div style="max-width:560px;margin:0 auto;padding:32px 24px;text-align:${dir === 'rtl' ? 'right' : 'left'}">
+  const html = `<!doctype html><html lang="en" dir="ltr"><body style="margin:0;background:#f6f1e7;font-family:Arial,Helvetica,sans-serif;color:#1c2620">
+<div style="max-width:560px;margin:0 auto;padding:32px 24px;text-align:left">
 <div style="height:2px;background:#d08a2e;margin-bottom:24px"></div>
-${t.lines.map((l) => `<p style="font-size:16px;line-height:1.7;margin:0 0 16px">${linkify(l)}</p>`).join('\n')}
+${lines.map((l) => `<p style="font-size:16px;line-height:1.7;margin:0 0 16px">${linkify(l)}</p>`).join('\n')}
 <hr style="border:0;border-top:1px solid #d6cab2;margin:24px 0">
-${t.footer
+${footer
   .split('\n')
   .map((l) => `<p style="font-size:13px;line-height:1.6;color:#3d4a42;margin:0 0 8px">${linkify(l)}</p>`)
   .join('\n')}
 </div></body></html>`;
-  return { subject: t.subject, text, html };
+  return { subject, text, html };
 }
 
 export async function sendNoticeBatch(ctx: AppContext, provider?: EmailProvider): Promise<{ sent: number; remaining: number }> {
@@ -115,7 +97,7 @@ export async function sendNoticeBatch(ctx: AppContext, provider?: EmailProvider)
     .update(waitlistSubscribers)
     .set({ notifiedAt: claimedAt })
     .where(and(inArray(waitlistSubscribers.id, candidates.map((c) => c.id)), isNull(waitlistSubscribers.notifiedAt), eq(waitlistSubscribers.status, 'subscribed')))
-    .returning({ id: waitlistSubscribers.id, email: waitlistSubscribers.email, locale: waitlistSubscribers.locale });
+    .returning({ id: waitlistSubscribers.id, email: waitlistSubscribers.email });
 
   const site = ctx.env.SITE_URL.replace(/\/$/, '');
   const messages: EmailMessage[] = [];
@@ -128,11 +110,11 @@ export async function sendNoticeBatch(ctx: AppContext, provider?: EmailProvider)
         .set({ unsubscribeTokenHash: await pepperedHash(ctx.env.HASH_PEPPER, `unsub:${token}`) })
         .where(eq(waitlistSubscribers.id, sub.id)),
     );
-    const pageUrl = `${site}/${sub.locale}/waitlist/unsubscribe?token=${token}`;
+    const pageUrl = `${site}/en/waitlist/unsubscribe?token=${token}`;
     const oneClick = `${site}/api/waitlist/unsubscribe?token=${token}`;
     messages.push({
       to: sub.email,
-      ...compose(sub.locale, site, pageUrl, status?.irsDeterminationAt ?? null),
+      ...compose(site, pageUrl, status?.irsDeterminationAt ?? null),
       headers: {
         'List-Unsubscribe': `<${oneClick}>, <mailto:${ORG.emails.general}?subject=unsubscribe>`,
         'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

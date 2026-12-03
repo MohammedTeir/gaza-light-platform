@@ -68,14 +68,15 @@ describe('one-time "donations are open" notice', () => {
     expect(batches[0]!.key).not.toBe(batches[1]!.key);
   });
 
-  it('writes each email in the subscriber\'s language with unsubscribe headers and the postal address', async () => {
+  it('writes every email in English (also for old rows saved with locale "ar") with unsubscribe headers and the postal address', async () => {
     const all = batches.flatMap((b) => b.msgs);
     const en = all.find((m) => m.to[0] === 'p0@example.org')!;
-    const ar = all.find((m) => m.to[0] === 'p1@example.org')!;
-    expect(en.subject).toBe('Gaza Light is now accepting donations');
-    expect(ar.subject).toContain('مفتوح الآن');
-    expect(ar.html).toContain('dir="rtl"');
-    for (const m of [en, ar]) {
+    const legacy = all.find((m) => m.to[0] === 'p1@example.org')!;
+    for (const m of [en, legacy]) {
+      expect(m.subject).toBe('Gaza Light is now accepting donations');
+      expect(m.html).toContain('lang="en" dir="ltr"');
+      expect(m.text).toContain('/en/donate');
+      expect(m.text).not.toMatch(/[\u0600-\u06FF]/);
       expect(m.text).toContain('PO Box 67, Kinnear, WY 82516, USA');
       expect(m.text).toContain('2027-03-01');
       expect(m.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');

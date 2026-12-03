@@ -11,9 +11,7 @@ const PROJECT = {
   slug: 'winter-kits',
   pillarId: 'pil_shelter',
   titleEn: 'Winter kits',
-  titleAr: 'حقائب الشتاء',
   summaryEn: 'Planned winter kits.',
-  summaryAr: 'حقائب شتوية مخطط لها.',
 };
 
 describe('media', () => {
@@ -70,16 +68,16 @@ describe('media', () => {
     const pub = () => s.raw('GET', `/api/media/${imageId}/main`);
     expect((await pub()).status).toBe(404);
     expect((await s.call('PATCH', `/api/admin/media/${imageId}`, { privacyConfirmed: true })).json.error).toBe('ALT_TEXT_REQUIRED');
-    const pii = await s.call('PATCH', `/api/admin/media/${imageId}`, { altEn: 'Call +970 59 123 4567', altAr: 'بطانيات', privacyConfirmed: true });
+    const pii = await s.call('PATCH', `/api/admin/media/${imageId}`, { altEn: 'Call +970 59 123 4567', privacyConfirmed: true });
     expect(pii.json.error).toBe('PII_REVIEW_REQUIRED');
-    const ok = await s.call('PATCH', `/api/admin/media/${imageId}`, { altEn: 'Folded blankets on a table', altAr: 'بطانيات مطوية على طاولة', privacyConfirmed: true, role: 'cover' });
+    const ok = await s.call('PATCH', `/api/admin/media/${imageId}`, { altEn: 'Folded blankets on a table', privacyConfirmed: true, role: 'cover' });
     expect(ok.status).toBe(200);
     expect(ok.json.item).toMatchObject({ privacyConfirmed: true, privacyConfirmedBy: 'editor@gazalight.org', role: 'cover' });
     expect((await pub()).status).toBe(404); // project still a draft
 
     const p = (await s.call('GET', '/api/admin/projects')).json[0];
     const { id, createdAt, updatedAt, verifiedAt, milestones, ...rest } = p;
-    const put = await s.call('PUT', `/api/admin/projects/${id}`, { ...rest, objectivesEn: [], objectivesAr: [], milestones: [], published: true });
+    const put = await s.call('PUT', `/api/admin/projects/${id}`, { ...rest, objectivesEn: [], milestones: [], published: true });
     expect(put.status).toBe(200);
     const r = await pub();
     expect(r.status).toBe(200);
@@ -88,7 +86,7 @@ describe('media', () => {
     expect(r.headers.get('cache-control')).toBe('public, max-age=300');
 
     const list = (await s.call('GET', '/api/public/projects')).json;
-    expect(list[0].media).toEqual([expect.objectContaining({ id: imageId, kind: 'image', role: 'cover', altAr: 'بطانيات مطوية على طاولة', thumb: false })]);
+    expect(list[0].media).toEqual([expect.objectContaining({ id: imageId, kind: 'image', role: 'cover', thumb: false })]);
     expect(JSON.stringify(list)).not.toMatch(/media\/med_|mainKey|privacyConfirmedBy|sanitizeReport/);
   });
 
@@ -115,7 +113,7 @@ describe('media', () => {
     expect(stored.length).toBe(file.length);
     expect(has(stored, '34.4667')).toBe(false);
 
-    await s.call('PATCH', `/api/admin/media/${videoId}`, { altEn: 'Test pattern', altAr: 'نمط اختبار', privacyConfirmed: true });
+    await s.call('PATCH', `/api/admin/media/${videoId}`, { altEn: 'Test pattern', privacyConfirmed: true });
     const r = await s.raw('GET', `/api/media/${videoId}/main`, undefined, { range: 'bytes=0-99' });
     expect(r.status).toBe(206);
     expect(r.headers.get('content-range')).toBe(`bytes 0-99/${file.length}`);
@@ -160,12 +158,12 @@ describe('media', () => {
 
   it('field-update media stays hidden inside the publication delay', async () => {
     const recent = new Date().toISOString().slice(0, 10);
-    const u = await s.call('POST', '/api/admin/field-updates', { slug: 'kits-dispatch', titleEn: 'Kits', titleAr: 'حقائب', bodyEn: 'Kits dispatched.', bodyAr: 'أُرسلت الحقائب.', eventDate: recent, status: 'published', region: 'khan_younis' });
+    const u = await s.call('POST', '/api/admin/field-updates', { slug: 'kits-dispatch', titleEn: 'Kits', bodyEn: 'Kits dispatched.', eventDate: recent, status: 'published', region: 'khan_younis' });
     expect(u.status).toBe(201);
     const c = await s.call('POST', '/api/admin/media', { parentType: 'field_update', parentId: u.json.update.id, kind: 'image', sizeBytes: fx('gps.jpg').length });
     const id = c.json.item.id;
     await s.raw('PUT', `/api/admin/media/${id}/file/main`, fx('gps.jpg'));
-    await s.call('PATCH', `/api/admin/media/${id}`, { altEn: 'Boxes', altAr: 'صناديق', privacyConfirmed: true });
+    await s.call('PATCH', `/api/admin/media/${id}`, { altEn: 'Boxes', privacyConfirmed: true });
     expect((await s.raw('GET', `/api/media/${id}/main`)).status).toBe(404);
     await s.DB.prepare("UPDATE field_updates SET event_date = '2026-01-01' WHERE id = ?").bind(u.json.update.id).run();
     expect((await s.raw('GET', `/api/media/${id}/main`)).status).toBe(200);
@@ -186,7 +184,7 @@ describe('media', () => {
     await s.loginAs('editor@gazalight.org');
     const p = (await s.call('GET', '/api/admin/projects')).json[0];
     const { id, createdAt, updatedAt, verifiedAt, milestones, ...rest } = p;
-    await s.call('PUT', `/api/admin/projects/${id}`, { ...rest, objectivesEn: [], objectivesAr: [], milestones: [], published: false });
+    await s.call('PUT', `/api/admin/projects/${id}`, { ...rest, objectivesEn: [], milestones: [], published: false });
     expect((await s.call('DELETE', `/api/admin/projects/${projectId}`)).status).toBe(200);
     expect((await s.MEDIA.list({ prefix: 'media/' })).objects).toEqual([]);
     expect((await s.DB.prepare('SELECT COUNT(*) AS n FROM media_assets').first<{ n: number }>())!.n).toBe(0);

@@ -22,7 +22,7 @@ export type AssetMeta = { symbol: string; decimals: number; contract?: string; n
 
 export type NetworkMeta = {
   id: string;
-  name: { en: string; ar: string };
+  name: { en: string };
   kind: ChainKind;
   /** EVM chain id (decimal) for wallet_switchEthereumChain. */
   chainId?: number;
@@ -31,27 +31,26 @@ export type NetworkMeta = {
   /** Browser wallet connection available (EIP-1193 injected providers). */
   walletConnect: boolean;
   /** Plain-language warning shown next to the address. */
-  warning: { en: string; ar: string };
+  warning: { en: string };
 };
 
-const evmWarning = (name: string, nameAr: string) => ({
+const evmWarning = (name: string) => ({
   en: `Send only on ${name}. This address format is shared by other EVM chains — funds sent on the wrong network may be lost permanently.`,
-  ar: `أرسل عبر شبكة ${nameAr} فقط. هذا الشكل من العناوين تشترك فيه شبكات EVM أخرى، وقد تضيع الأموال المرسلة عبر شبكة خاطئة نهائيًا.`,
 });
 
 export const NETWORKS: readonly NetworkMeta[] = [
   {
     id: 'bitcoin',
-    name: { en: 'Bitcoin', ar: 'بيتكوين' },
+    name: { en: 'Bitcoin' },
     kind: 'utxo',
     assets: [{ symbol: 'BTC', decimals: 8, native: true }],
     explorer: { tx: 'https://mempool.space/tx/{hash}', address: 'https://mempool.space/address/{address}' },
     walletConnect: false,
-    warning: { en: 'Send only BTC on the Bitcoin network.', ar: 'أرسل BTC عبر شبكة بيتكوين فقط.' },
+    warning: { en: 'Send only BTC on the Bitcoin network.' },
   },
   {
     id: 'ethereum',
-    name: { en: 'Ethereum', ar: 'إيثريوم' },
+    name: { en: 'Ethereum' },
     kind: 'evm',
     chainId: 1,
     assets: [
@@ -61,11 +60,11 @@ export const NETWORKS: readonly NetworkMeta[] = [
     ],
     explorer: { tx: 'https://etherscan.io/tx/{hash}', address: 'https://etherscan.io/address/{address}' },
     walletConnect: true,
-    warning: evmWarning('Ethereum mainnet', 'إيثريوم الرئيسية'),
+    warning: evmWarning('Ethereum mainnet'),
   },
   {
     id: 'solana',
-    name: { en: 'Solana', ar: 'سولانا' },
+    name: { en: 'Solana' },
     kind: 'solana',
     assets: [
       { symbol: 'SOL', decimals: 9, native: true },
@@ -73,11 +72,11 @@ export const NETWORKS: readonly NetworkMeta[] = [
     ],
     explorer: { tx: 'https://solscan.io/tx/{hash}', address: 'https://solscan.io/account/{address}' },
     walletConnect: false,
-    warning: { en: 'Send only SOL or SPL tokens on Solana.', ar: 'أرسل SOL أو رموز SPL عبر شبكة سولانا فقط.' },
+    warning: { en: 'Send only SOL or SPL tokens on Solana.' },
   },
   {
     id: 'polygon',
-    name: { en: 'Polygon PoS', ar: 'بوليغون' },
+    name: { en: 'Polygon PoS' },
     kind: 'evm',
     chainId: 137,
     assets: [
@@ -86,11 +85,11 @@ export const NETWORKS: readonly NetworkMeta[] = [
     ],
     explorer: { tx: 'https://polygonscan.com/tx/{hash}', address: 'https://polygonscan.com/address/{address}' },
     walletConnect: true,
-    warning: evmWarning('Polygon PoS', 'بوليغون'),
+    warning: evmWarning('Polygon PoS'),
   },
   {
     id: 'arbitrum',
-    name: { en: 'Arbitrum One', ar: 'أربيتروم ون' },
+    name: { en: 'Arbitrum One' },
     kind: 'evm',
     chainId: 42161,
     assets: [
@@ -99,11 +98,11 @@ export const NETWORKS: readonly NetworkMeta[] = [
     ],
     explorer: { tx: 'https://arbiscan.io/tx/{hash}', address: 'https://arbiscan.io/address/{address}' },
     walletConnect: true,
-    warning: evmWarning('Arbitrum One', 'أربيتروم ون'),
+    warning: evmWarning('Arbitrum One'),
   },
   {
     id: 'bsc',
-    name: { en: 'BNB Smart Chain', ar: 'سلسلة BNB الذكية' },
+    name: { en: 'BNB Smart Chain' },
     kind: 'evm',
     chainId: 56,
     assets: [
@@ -111,11 +110,11 @@ export const NETWORKS: readonly NetworkMeta[] = [
     ],
     explorer: { tx: 'https://bscscan.com/tx/{hash}', address: 'https://bscscan.com/address/{address}' },
     walletConnect: true,
-    warning: evmWarning('BNB Smart Chain (BEP-20)', 'BNB الذكية (BEP-20)'),
+    warning: evmWarning('BNB Smart Chain (BEP-20)'),
   },
   {
     id: 'tron',
-    name: { en: 'Tron', ar: 'ترون' },
+    name: { en: 'Tron' },
     kind: 'tron',
     assets: [
       { symbol: 'TRX', decimals: 6, native: true },
@@ -123,7 +122,7 @@ export const NETWORKS: readonly NetworkMeta[] = [
     ],
     explorer: { tx: 'https://tronscan.org/#/transaction/{hash}', address: 'https://tronscan.org/#/address/{address}' },
     walletConnect: false,
-    warning: { en: 'Send only TRX or TRC-20 tokens on Tron.', ar: 'أرسل TRX أو رموز TRC-20 عبر شبكة ترون فقط.' },
+    warning: { en: 'Send only TRX or TRC-20 tokens on Tron.' },
   },
 ];
 

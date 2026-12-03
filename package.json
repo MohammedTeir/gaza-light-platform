@@ -2,7 +2,7 @@
   "name": "gaza-light-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "Gaza Light — bilingual (ar/en) humanitarian platform on Next.js + Cloudflare Workers (OpenNext), Hono, D1 (Drizzle), KV and Upstash Redis.",
+  "description": "Gaza Light — humanitarian platform on Next.js + Cloudflare Workers (OpenNext), Hono, D1 (Drizzle), KV and Upstash Redis.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

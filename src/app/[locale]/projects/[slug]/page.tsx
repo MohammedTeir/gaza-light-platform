@@ -30,7 +30,7 @@ export default async function ProjectPage({ params }: P) {
   const [pillars, status] = await Promise.all([getPillars(), getStatus()]);
   const pillar = pillars.find((x) => x.id === p.pillarId);
   const canSupport = p.status === 'planned' || p.status === 'active';
-  const objectives = locale === 'ar' ? p.objectivesAr : p.objectivesEn;
+  const objectives = p.objectivesEn;
   const cover = p.media.find((m) => m.role === 'cover' && m.kind === 'image');
   const gallery = p.media.filter((m) => m !== cover);
   return (
@@ -62,8 +62,8 @@ export default async function ProjectPage({ params }: P) {
       {cover && (
         <figure className="media-cover">
           <MediaImage m={cover} locale={locale} sizes="(min-width: 72rem) 72rem, 100vw" eager />
-          {(locale === 'ar' ? cover.captionAr || cover.captionEn : cover.captionEn || cover.captionAr) && (
-            <figcaption>{locale === 'ar' ? cover.captionAr || cover.captionEn : cover.captionEn || cover.captionAr}</figcaption>
+          {cover.captionEn && (
+            <figcaption>{cover.captionEn}</figcaption>
           )}
         </figure>
       )}
