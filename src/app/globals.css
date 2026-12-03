@@ -1405,3 +1405,7 @@ table.data th.num {
     navigation: auto;
   }
 }
+/* The status-strip rule above is more specific than .link-draw; keep its link at 24 px+. */
+.status-strip a.link-draw {
+  padding-block: 0.3rem;
+}

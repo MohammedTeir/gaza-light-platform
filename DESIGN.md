@@ -347,3 +347,16 @@ Animations 5). The audit went from 76 warnings to 5. Open items from this pass:
 - **Empty right column:** the status ledger is now a shared component. It shows "Where this pillar stands" beside the pillar header and sits next to the empty states on projects and field updates.
 - **IRS sentence:** the status row and the 501(c)(3) facts are worded differently from the timeline, so no page repeats a sentence. The mailing address moved out of the footer; it stays on contact and verification.
 - **Skip link:** ochre focus ring.
+
+**Third score (fresh blind critic, 2026-12-03):** critic 6.9 (Design 7, Usability 7, Creativity 6, Content 8;
+WPO 9, Accessibility 8, Semantics/SEO 8, Markup 8, Responsive 7, Animations 5). Audit: 0 FAIL, 0 WARN.
+
+The score is flat across three critics (6.7, 7.0, 6.9), which is within the variation between critics. Notes:
+- **Tap target:** the status-strip link still measured 23 px, because a more specific rule overrode `.link-draw`. Fixed: it now measures 34 px on desktop and 36 px on phones.
+- **"Hard cut" page transitions:** this is a timing limit of the capture tool, not a missing effect. `shoot.mjs` takes its first frame 300 ms after the click, and the entrance (320 ms) has finished by then. In a browser, opacity measures 0.19, 0.53, 0.81, then 1.0 after a click. We did not lengthen the motion to suit the tool.
+- **Open, design choices (not defects):**
+  - hover on the plain pillar rows;
+  - a compact one-line status strip instead of the full ledger on inner pages and phones;
+  - a sticky ledger, and an in-page index on verification;
+  - a larger mobile hero;
+  - a contrast check on muted text over the dark hero (axe reports no violations).
