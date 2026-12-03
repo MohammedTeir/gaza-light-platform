@@ -7,6 +7,10 @@ import { BoardList, LegalTimeline, SectionTitle, StatusLedger } from '@/componen
 import { Arrow, PillarIcon } from '@/components/Icons';
 import { Reveal } from '@/components/Reveal';
 import { SpotlightCard } from '@/components/vendor/spotlight';
+import { LighthouseScrub } from '@/components/LighthouseScrub';
+
+/** From oil-motion's compiled timeline (design/lighthouse/timeline.json): frames and rate of the scrub video. */
+const LIGHTHOUSE_TIMELINE = { fps: 24, frames: 72 };
 
 export default async function Home({ params }: LocaleParams) {
   const { locale, t } = await resolveLocale(params);
@@ -30,6 +34,20 @@ export default async function Home({ params }: LocaleParams) {
             <p>{h.heroBody}</p>
           </div>
           <StatusLedger status={status} t={t} locale={locale} id="facts-title" cta />
+        </div>
+      </section>
+
+      {/* The scroll moment: the logo's lighthouse built in Blender (blender-by-parts), its beam turning with the scroll
+          (oil-motion frame scrub over a baked video, the blender-to-web "film hero" pattern). */}
+      <section className="lighthouse-band on-ink" aria-labelledby="light-title">
+        <LighthouseScrub desktop="/api/video/lighthouse-1280.mp4" mobile="/api/video/lighthouse-720.mp4" poster="/media/lighthouse-poster.jpg" timeline={LIGHTHOUSE_TIMELINE} width={1280} height={720} />
+        <div className="wrap lighthouse-copy">
+          <h2 id="light-title">{h.lightTitle}</h2>
+          <p>{h.lightBody}</p>
+          <Link className="link-draw link-arrow" href={`/${locale}/verification`}>
+            {h.lightLink} <Arrow style={{ display: 'inline' }} />
+          </Link>
+          <p className="small muted lighthouse-note">{h.lightNote}</p>
         </div>
       </section>
 
@@ -106,6 +124,23 @@ export default async function Home({ params }: LocaleParams) {
             <li><Link className="link-draw" href={`/${locale}/updates`}>{t.nav.updates}</Link></li>
             <li><Link className="link-draw" href={`/${locale}/reports`}>{t.nav.reports}</Link></li>
           </ul>
+        </div>
+      </section>
+
+      {/* A closing invitation before the footer (structure studied with site-clone on a reference
+          nonprofit, adapted): the waitlist while giving is closed, Donate only once the legal gate opens. */}
+      <section className="section closing" aria-labelledby="closing-title">
+        <div className="wrap closing-inner">
+          <div>
+            <h2 id="closing-title">{status.donations.open ? h.closingOpenTitle : h.closingTitle}</h2>
+            <p>{status.donations.open ? h.closingOpenBody : h.closingBody}</p>
+          </div>
+          <p className="closing-actions">
+            <Link className="btn btn-primary" href={`/${locale}/donate${status.donations.open ? '' : '#waitlist'}`}>
+              {status.donations.open ? h.closingDonate : h.closingNotify} <Arrow />
+            </Link>
+            <Link className="btn btn-secondary" href={`/${locale}/verification`}>{h.closingVerify}</Link>
+          </p>
         </div>
       </section>
     </>

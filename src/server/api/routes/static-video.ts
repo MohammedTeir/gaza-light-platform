@@ -11,7 +11,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../types';
 import { parseRange } from '../../services/media';
 
-const FILES: Record<string, string> = { 'order-of-steps.mp4': 'video/mp4' };
+const FILES: Record<string, string> = { 'order-of-steps.mp4': 'video/mp4', 'lighthouse-1280.mp4': 'video/mp4', 'lighthouse-720.mp4': 'video/mp4' };
 
 export const staticVideoRoutes = new Hono<AppEnv>().get('/:file', async (c) => {
   const file = c.req.param('file');

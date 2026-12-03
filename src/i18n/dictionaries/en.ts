@@ -44,6 +44,17 @@ const en = {
     transparencyTitle: 'Transparency, from the first dollar',
     transparencyBody:
       'Verified projects, field updates and financial reports will be published here as they happen. There are none yet, and we will not pretend otherwise.',
+    lightTitle: 'Every step in public view',
+    lightBody: 'Like a lighthouse, Gaza Light is meant to be checked from far away: the legal record, the people responsible and, once giving opens, every dollar.',
+    lightLink: 'Check the record',
+    lightNote: 'Illustration: the lighthouse from our logo.',
+    closingTitle: 'Be told when giving opens',
+    closingBody: 'One email, sent only when the IRS letter has arrived and Gaza Light can legally accept gifts. Nothing else, ever.',
+    closingOpenTitle: 'Giving is open',
+    closingOpenBody: 'Gaza Light is recognized by the IRS as tax-exempt. Every gift is recorded and reported.',
+    closingNotify: 'Notify me',
+    closingDonate: 'Donate',
+    closingVerify: 'Verify us first',
   },
   timeline: {
     incorporated: { title: 'Incorporated in Wyoming', detail: 'Articles filed and Certificate of Incorporation issued, November 19, 2026.' },

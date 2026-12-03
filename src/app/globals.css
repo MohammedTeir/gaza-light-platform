@@ -1738,6 +1738,90 @@ h2[id] {
     inset-block-start: calc(4.5rem + var(--space-3));
   }
 }
+/* Home: the lighthouse scroll band (poster first; the video takes over once loaded). */
+.lighthouse-band {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink);
+}
+.lighthouse-scrub video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 72% 50%;
+  background: var(--ink);
+}
+.lighthouse-copy {
+  padding-block: var(--space-4) var(--space-6);
+}
+.lighthouse-copy h2 {
+  font-size: var(--step-4);
+}
+.lighthouse-copy p {
+  max-inline-size: 30rem;
+}
+.lighthouse-note {
+  margin-block: var(--space-3) 0;
+}
+@media (min-width: 64rem) {
+  .lighthouse-band {
+    min-block-size: min(46rem, 56.25vw);
+    display: grid;
+    align-items: center;
+  }
+  .lighthouse-scrub {
+    position: absolute;
+    inset: 0;
+  }
+  .lighthouse-scrub video {
+    block-size: 100%;
+    aspect-ratio: auto;
+  }
+  .lighthouse-copy {
+    position: relative;
+    padding-block: var(--space-6);
+  }
+  /* keeps the copy readable when the gold beam passes behind it */
+  .lighthouse-band::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(90deg, rgb(11 28 45 / 0.92) 0%, rgb(11 28 45 / 0.75) 34%, rgb(11 28 45 / 0) 58%);
+    pointer-events: none;
+  }
+  .lighthouse-copy {
+    z-index: 2;
+  }
+}
+/* Home: the closing invitation band before the footer. */
+.closing {
+  background: var(--sand);
+}
+.closing-inner {
+  display: grid;
+  gap: var(--space-3);
+  align-items: center;
+}
+.closing h2 {
+  font-size: var(--step-3);
+}
+.closing p {
+  margin-block-end: 0;
+}
+.closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+@media (min-width: 64rem) {
+  .closing-inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-6);
+  }
+}
 /* The explainer video (animate skill): letterboxed on navy, sized by its own width/height. */
 .explainer {
   margin: 0 0 var(--space-2);
