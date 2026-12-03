@@ -13,6 +13,7 @@ import { DonationError } from '../services/donations';
 import type { AppEnv } from './types';
 import { publicRoutes } from './routes/public';
 import { mediaRoutes } from './routes/media';
+import { staticVideoRoutes } from './routes/static-video';
 import { waitlistRoutes } from './routes/waitlist';
 import { donationRoutes } from './routes/donations';
 import { webhookRoutes } from './routes/webhooks';
@@ -80,6 +81,7 @@ export function createApp(overrides: ContextOverrides = {}) {
   });
   app.route('/public', publicRoutes);
   app.route('/media', mediaRoutes);
+  app.route('/video', staticVideoRoutes);
   app.route('/waitlist', waitlistRoutes);
   app.route('/donations', donationRoutes);
   app.route('/webhooks', webhookRoutes);

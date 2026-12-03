@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The order we are following — Gaza Light</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1c2d; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, calc(100vh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; display: block; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+"use strict";
+// =====================================================================
+//  THE ORDER WE ARE FOLLOWING — 16:9, 40s @ 120 BPM, 24fps, music + on-screen text.
+//  One fixed stage: a lighthouse on a night shore. Each legal step that is done lights a window; steps in progress
+//  glow dimly; steps not started are dashed. The beam is only sketched: programs begin when the foundation is complete.
+//  Facts: Articles of Incorporation (filed Nov 19, 2026) and the vetting packet (Nov 29, 2026). Status as of December 2026.
+// =====================================================================
+const FPS = 24, W = 1920, H = 1080;
+const BPM = 120, BEAT = 60 / BPM, E8 = BEAT / 2, E16 = BEAT / 4;
+const DURATION = 40.0;
+const NFRAMES = Math.round(DURATION * FPS);
+const LOOP_T = NFRAMES / FPS;
+const SAFE = { top: 60, bottom: 60, right: 60 };
+const HAND = GL_SANS_FALLBACK();
+function GL_SANS_FALLBACK() { return '"IBM Plex Sans", "Helvetica Neue", Helvetica, Arial, sans-serif'; }
+const CX = 480;
+const CUE = { title: 0.4, s1: 3.0, s2: 8.0, s3: 13.0, s4: 18.0, s5: 22.0, turn: 27.0, pay: 31.0, back: 35.0 };
+
+const ERA_LIST = [[0, DURATION, () => sceneShore()]];
+const SHOTS = [['shore', 0, 0.0, DURATION, 'a lighthouse on a night shore, built up one step at a time']];
+const TIMELINE = {
+  width: W, height: H, fps: FPS, bpm: BPM, duration: DURATION, frames: NFRAMES, loop: LOOP_T, safe: SAFE,
+  format: 'F2',
+  shots: SHOTS.map(([key, era, t0, t1, title], i) => ({ id: i + 1, key, era, t0, t1, title })),
+  cuts: [], morphs: [],
+  cues: CUE,
+  acts: [
+    { name: '1 Night', role: 'setup', t0: 0, t1: 3 },
+    { name: '2 Done', role: 'build', t0: 3, t1: 13 },
+    { name: '3 Waiting', role: 'build', t0: 13, t1: 27 },
+    { name: '4 Turn', role: 'turn', t0: 27, t1: 31 },
+    { name: '5 Payoff', role: 'gift', t0: 31, t1: 35 },
+    { name: '6 Return', role: 'return', t0: 35, t1: 40 },
+  ],
+  board: [
+    { t: 2.2, title: 'night shore, unlit lighthouse', sound: 'low pad', next: 'the base draws on' },
+    { t: 6.5, title: '1 incorporated: first window lit', sound: 'pluck', next: 'the door' },
+    { t: 11.5, title: '2 second signer: door with two locks', sound: 'two plucks', next: 'a letter over the sea' },
+    { t: 16.5, title: '3 EIN: letter halfway, window glows dimly', sound: 'pulsing pluck', next: 'a dashed window' },
+    { t: 20.5, title: '4 bank account: dashed window', sound: 'soft tick', next: 'the lantern' },
+    { t: 25.5, title: '5 501(c)(3): lantern dashed, form being written', sound: 'pen scratches', next: 'silence' },
+    { t: 29.5, title: 'turn: the beam is only sketched', sound: 'silence', next: 'the payoff' },
+    { t: 33.0, title: 'payoff: no donations until then', sound: 'loudest chord', next: 'back to the shore' },
+    { t: 38.5, title: 'return: two windows lit, verify every step', sound: 'pad resolves', next: 'end' },
+  ],
+  narration: [],
+};
+window.TIMELINE = TIMELINE;

@@ -1,0 +1,9 @@
+{
+  "name": "order",
+  "title": "The order we are following",
+  "format": { "width": 1920, "height": 1080, "fps": 24, "bpm": 120, "duration": 40.0, "frames": 960 },
+  "storyFormat": "F2 chronology, fixed stage (locked-off build: one lighthouse, a window per step)",
+  "style": "gazalight",
+  "formats": ["16:9"],
+  "review": { "safe": { "top": 60, "bottom": 60, "right": 60 }, "refs": {} }
+}

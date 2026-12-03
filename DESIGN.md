@@ -190,7 +190,7 @@ people responsible. Show the date of every claim.
 | 640–1024px | Two columns for facts/governance; pillar list stays single column |
 | > 1024px | Asymmetric hero; sticky in-page nav on long pages |
 
-Low-bandwidth first: no web video, no 3D, fonts subset and `display: swap`,
+Low-bandwidth first: no autoplaying video (the one explainer loads nothing until play), no 3D, fonts subset and `display: swap`,
 JS only for the menu, forms and the admin. Core pages work with
 JS disabled.
 
@@ -221,7 +221,7 @@ When generating UI for Gaza Light:
 | `DavidHDev/react-bits` | Used | `SpotlightCard` vendored verbatim (`src/components/vendor/`, licence kept): a gold beam that follows the pointer or keyboard focus on the home flagship card. No dependencies, ~3 KB. |
 | `cth9191/site-clone` | Needs a reference URL from the owner | Its teardown would be used to study a reference page's structure, then adapted, never cloned. |
 | `oil-oil/oil-motion` | Feasible without its AI service | `compile_scroll_video.py` takes a local video (baked route) and calls nothing external; source frames would come from the Blender lighthouse below. Awaiting the owner's go-ahead for the home signature moment. |
-| `cth9191/animate` | Feasible (ffmpeg + headless Chromium are here) | Candidate: a short explainer of "the order we are following" from `org.ts` and the status row only. Its own gates (beat table, style frames, storyboard) need the owner's approval first. |
+| `cth9191/animate` | Used | A 40 s explainer, "The order we are following" (verification page), made through all of the skill's gates with the owner: intake, story check (F2, fixed stage), look check (a new `gazalight` style from the brand), storyboard (9 panels), build, export, `review.mjs`. Review: text, cuts, stage, silence before the payoff, payoff loudest, dead beats PASS; -14.7 LUFS, peak -1 dBFS; F2 morph-bridge and counter checks FAIL by design (one fixed stage) and are recorded in `design/animate/pieces/order/LOG.md`. Facts come from the primary documents; the skill's web search was skipped on purpose. Source in `design/animate/`. |
 | `cth9191/blender-to-web`, `apekshik/anymachine` | Feasible (`bpy` 5.3 renders and exports GLB headless on CPU) | Honest subject: the logo's lighthouse with a turning lantern. Awaiting the owner's go-ahead. |
 | `Nyxera0x/blueprint` | Not applicable now | It builds houses from a real plan or sketch; a house would imply shelter projects that do not exist. |
 

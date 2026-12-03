@@ -26,6 +26,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
             {[
               ['legal', v.legalTitle],
               ['how', v.howTitle],
+              ['video', v.videoTitle],
               ['board', v.boardTitle],
               ['controls', v.controlsTitle],
             ].map(([id, label]) => (
@@ -62,6 +63,25 @@ export default async function VerificationPage({ params }: LocaleParams) {
             </p>
           </div>
           <LegalTimeline status={s} t={t} />
+        </section>
+
+        <section className="section" aria-labelledby="video">
+          <SectionTitle id="video">{v.videoTitle}</SectionTitle>
+          {/* Made with the animate skill (cth9191/animate) in the brand style. Nothing loads until play. */}
+          <figure className="explainer">
+            <video controls preload="none" playsInline width={1920} height={1080} poster="/media/order-of-steps-poster.jpg" aria-describedby="video-caption">
+              <source src="/api/video/order-of-steps.mp4" type="video/mp4" />
+            </video>
+            <figcaption id="video-caption" className="small muted">{v.videoCaption}</figcaption>
+          </figure>
+          <details className="transcript">
+            <summary>{v.videoTranscript}</summary>
+            <ol>
+              {v.videoLines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ol>
+          </details>
         </section>
 
         <section className="section" aria-labelledby="board">

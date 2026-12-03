@@ -1738,6 +1738,38 @@ h2[id] {
     inset-block-start: calc(4.5rem + var(--space-3));
   }
 }
+/* The explainer video (animate skill): letterboxed on navy, sized by its own width/height. */
+.explainer {
+  margin: 0 0 var(--space-2);
+}
+.explainer video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  background: var(--ink);
+  border-radius: var(--radius);
+}
+.explainer figcaption {
+  margin-block-start: var(--space-1);
+}
+.transcript summary {
+  cursor: pointer;
+  color: var(--sea);
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+  min-block-size: 1.5rem;
+}
+.transcript summary:hover {
+  color: var(--ink);
+  text-decoration-color: var(--dawn);
+  text-decoration-thickness: 3px;
+}
+.transcript ol {
+  margin-block: var(--space-2) 0;
+  padding-inline-start: 1.25rem;
+  font-size: var(--step--1);
+}
 /* Verification sections sit closer together (the contents list already separates them). */
 .toc-body > .section {
   padding-block: clamp(2.5rem, 6vw, 4.5rem);

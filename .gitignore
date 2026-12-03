@@ -13,3 +13,10 @@ next-env.d.ts
 !.dev.vars.example
 coverage/
 .DS_Store
+
+# animate renders and review output
+design/animate/**/renders/
+design/animate/**/frames/
+design/animate/**/review/
+design/animate/**/index.html
+design/animate/**/*.png
