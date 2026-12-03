@@ -26,13 +26,13 @@ export default async function UpdatesPage({ params }: LocaleParams) {
               <span className="chip">{u.kind === 'distribution' ? t.updates.distribution : t.updates.dispatch}</span>
               <span>{t.regions[u.region]}</span>
             </div>
-            <h3>{pick(u, 'title', locale)}</h3>
+            <h2 className="entry-title">{pick(u, 'title', locale)}</h2>
             {pick(u, 'body', locale)
               .split(/\n{2,}/)
               .map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
-            <MediaGallery items={u.media} locale={locale} t={t} headingLevel="h4" />
+            <MediaGallery items={u.media} locale={locale} t={t} headingLevel="h3" />
             {(u.beneficiariesCount != null || pick(u, 'itemsSummary', locale)) && (
               <dl className="deflist">
                 {u.beneficiariesCount != null && (

@@ -29,9 +29,12 @@ export type Mp4Result =
 const MAX_HEADER_BOX = 32 * 1024 * 1024; // moov larger than this is refused
 const MAX_META_BOX = 4 * 1024 * 1024; // top-level metadata box read into memory to zero it
 const NEUTRALIZE = new Set(['udta', 'meta', 'uuid']);
-const TOP_OK = new Set(['ftyp', 'moov', 'mdat', 'free', 'skip', 'wide', 'pdin']);
-const MOOV_OK = new Set(['mvhd', 'trak', 'iods', 'free', 'skip', 'wide']);
-const TRAK_OK = new Set(['tkhd', 'edts', 'mdia', 'tref', 'tapt', 'free', 'skip', 'wide']);
+/** Padding boxes may still hold old bytes left by editing tools: their payload is zeroed too. */
+const PADDING = new Set(['free', 'skip', 'wide']);
+const MDIA_OK = new Set(['mdhd', 'hdlr', 'minf', 'elng']);
+const TOP_OK = new Set(['ftyp', 'moov', 'mdat', 'pdin']);
+const MOOV_OK = new Set(['mvhd', 'trak', 'iods']);
+const TRAK_OK = new Set(['tkhd', 'edts', 'mdia', 'tref', 'tapt']);
 const HANDLERS_OK = new Set(['vide', 'soun']);
 
 type Box = { type: string; start: number; headerSize: number; size: number };
@@ -74,6 +77,16 @@ function children(b: Uint8Array, from: number, to: number): Box[] | null {
 function neutralize(b: Uint8Array, box: Box) {
   b.set([0x66, 0x72, 0x65, 0x65], box.start + 4); // 'free'
   b.fill(0, box.start + box.headerSize, box.start + box.size);
+}
+
+/** Zeroes a padding box's payload; returns true if it held any non-zero byte. */
+function scrub(b: Uint8Array, box: Box): boolean {
+  const from = box.start + box.headerSize;
+  const to = box.start + box.size;
+  let dirty = false;
+  for (let i = from; i < to; i++) if (b[i] !== 0) { dirty = true; break; }
+  if (dirty) b.fill(0, from, to);
+  return dirty;
 }
 
 export async function inspectMp4(read: Reader, fileSize: number): Promise<Mp4Result> {
@@ -121,6 +134,16 @@ export async function inspectMp4(read: Reader, fileSize: number): Promise<Mp4Res
       return null;
     }
     if (box.type === 'ftyp') return { ok: false, error: 'CORRUPT_VIDEO' };
+    if (PADDING.has(box.type)) {
+      if (box.size <= box.headerSize) return null;
+      if (box.size > MAX_META_BOX) return { ok: false, error: 'UNSUPPORTED_VIDEO_STRUCTURE', detail: `large top-level ${box.type}` };
+      const bytes = new Uint8Array(await read(box.start, box.size));
+      if (scrub(bytes, { ...box, start: 0 })) {
+        patches.push({ offset: box.start, bytes });
+        removed.push(box.type);
+      }
+      return null;
+    }
     if (NEUTRALIZE.has(box.type)) {
       if (box.size > MAX_META_BOX) return { ok: false, error: 'UNSUPPORTED_VIDEO_STRUCTURE', detail: `large top-level ${box.type}` };
       const bytes = new Uint8Array(await read(box.start, box.size));
@@ -152,6 +175,8 @@ function sanitizeMoov(m: Uint8Array, headerSize: number, removed: string[], trac
     if (NEUTRALIZE.has(k.type)) {
       neutralize(m, k);
       removed.push(`moov/${k.type}`);
+    } else if (PADDING.has(k.type)) {
+      if (scrub(m, k)) removed.push(`moov/${k.type}`);
     } else if (k.type === 'trak') {
       const tk = children(m, k.start + k.headerSize, k.start + k.size);
       if (!tk) return { ok: false, error: 'CORRUPT_VIDEO' };
@@ -160,14 +185,20 @@ function sanitizeMoov(m: Uint8Array, headerSize: number, removed: string[], trac
         if (NEUTRALIZE.has(t.type)) {
           neutralize(m, t);
           removed.push(`trak/${t.type}`);
+        } else if (PADDING.has(t.type)) {
+          if (scrub(m, t)) removed.push(`trak/${t.type}`);
         } else if (t.type === 'mdia') {
           const md = children(m, t.start + t.headerSize, t.start + t.size);
           if (!md) return { ok: false, error: 'CORRUPT_VIDEO' };
           for (const x of md) {
             if (x.type === 'hdlr' && x.size >= x.headerSize + 12) handler = fourcc(m, x.start + x.headerSize + 8);
-            else if (NEUTRALIZE.has(x.type)) {
+            if (NEUTRALIZE.has(x.type)) {
               neutralize(m, x);
               removed.push(`mdia/${x.type}`);
+            } else if (PADDING.has(x.type)) {
+              if (scrub(m, x)) removed.push(`mdia/${x.type}`);
+            } else if (!MDIA_OK.has(x.type)) {
+              return { ok: false, error: 'UNSUPPORTED_VIDEO_STRUCTURE', detail: `mdia/${x.type}` };
             }
           }
         } else if (!TRAK_OK.has(t.type)) {

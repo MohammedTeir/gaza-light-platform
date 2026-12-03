@@ -699,6 +699,8 @@ const mediaRoutes = new Hono<AppEnv>()
     if (!b) return c.json({ error: 'MEDIA_UNAVAILABLE' }, 503);
     const allowed = a.kind === 'image' ? variant === 'main' || variant === 'thumb' : variant === 'poster';
     if (!VARIANTS.includes(variant) || !allowed) return c.json({ error: 'BAD_VARIANT' }, 400);
+    // A ready file is never replaced in place: delete it and upload again (so nothing skips review).
+    if (variant === 'main' && a.status !== 'uploading') return c.json({ error: 'ALREADY_UPLOADED' }, 409);
     if (variant === 'thumb' && !a.mainKey) return c.json({ error: 'MAIN_FIRST' }, 409);
     if (a.kind === 'video' && a.status !== 'ready') return c.json({ error: 'NOT_READY' }, 409);
     const max = variant === 'main' ? MEDIA_LIMITS.imageBytes : MEDIA_LIMITS.thumbBytes;
@@ -723,7 +725,9 @@ const mediaRoutes = new Hono<AppEnv>()
         : variant === 'thumb'
           ? { thumbKey: key }
           : { posterKey: key, width: a.width ?? r.width, height: a.height ?? r.height };
-    const [after] = await c.var.ctx.db.update(mediaAssets).set({ ...set, updatedAt: nowIso() }).where(eq(mediaAssets.id, a.id)).returning();
+    // New public bytes (thumbnail / poster) need a fresh privacy check.
+    const review = variant === 'main' ? {} : { privacyConfirmed: false, privacyConfirmedBy: null, privacyConfirmedAt: null };
+    const [after] = await c.var.ctx.db.update(mediaAssets).set({ ...set, ...review, updatedAt: nowIso() }).where(eq(mediaAssets.id, a.id)).returning();
     await audit(c, variant === 'main' ? 'media.upload_complete' : 'media.upload_variant', 'media_assets', a.id, adminMedia(a), adminMedia(after!));
     return c.json({ item: adminMedia(after!), removed: r.removed });
   })

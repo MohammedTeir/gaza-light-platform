@@ -187,6 +187,13 @@ Editors attach photos and video to **projects** and **field updates** in the por
 - **Storage:** Cloudflare R2. Stream was considered, but R2 is cheaper, needs no extra service and works in
   local tests. Videos are served as uploaded, not transcoded, so ask field staff for 720p/1080p H.264 MP4.
   iPhone HEVC video may not play in some browsers.
+- **Phone video:** tested with ffmpeg-made MP4/MOV files (including 25 MB and 142 MB multi-part uploads), not
+  yet with files straight from phones. iPhone videos often carry timed-metadata tracks, which are refused for
+  safety; then re-export the clip as a plain MP4 (an editor's export, or share it through a messaging app) and
+  upload that.
+- **Workers plan:** the Free plan allows 10 ms of CPU per request. Photo cleaning takes about 0.1 ms and
+  video copying is piped natively, but server-rendered pages and video finalizing can exceed 10 ms. Plan on
+  Workers Paid ($5/month) for production. R2's free tier covers 10 GB of storage.
 - **Captions:** there are no caption tracks yet (axe lists `video-caption` for review). Describe each video
   in its alt text and caption.
 
@@ -224,8 +231,10 @@ Editors attach photos and video to **projects** and **field updates** in the por
       `notFound()` shell; unknown pillar/project slugs render the same page with `noindex`
 - [x] Media (photos/video): sanitized on the server, not only in the browser. JPEG uses an allowlist of
       segments: EXIF/GPS/XMP, ICC, IPTC, comments and anything after the image end (motion photos) are dropped.
-      MP4/MOV metadata boxes (`udta`, `meta`, `uuid`) are blanked in place, so no sample offsets move. Files
-      with timed-metadata, GPS or subtitle tracks, fragmented files and unknown structures are refused. A
+      MP4/MOV metadata boxes (`udta`, `meta`, `uuid`) are blanked in place, so no sample offsets move, and
+      leftover bytes in padding boxes (`free`, `skip`, `wide`) are zeroed. Files with timed-metadata, GPS or
+      subtitle tracks, fragmented files and unknown top-level, `moov`, `trak` or `mdia` boxes are refused. An
+      uploaded file is never replaced in place, and a new thumbnail or poster clears the privacy confirmation. A
       file is public only when an editor confirms the privacy checklist with alt text in both languages AND
       its parent is public, including the field-update delay; this is re-checked against D1 on every
       request. The bucket is private, and files are served with `sandbox` CSP, `nosniff` and byte ranges.

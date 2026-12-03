@@ -15,7 +15,7 @@ export default async function ProjectsPage({ params }: LocaleParams) {
     <>
       <PageHead title={t.projects.title} intro={t.projects.intro} />
       <div className="wrap section" style={{ paddingBlockStart: 0 }}>
-        {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} />) : <div className="empty"><p>{t.projects.empty}</p></div>}
+        {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} level="h2" />) : <div className="empty"><p>{t.projects.empty}</p></div>}
       </div>
     </>
   );

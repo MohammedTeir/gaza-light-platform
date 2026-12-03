@@ -21,7 +21,9 @@ export function FundingBar({ p, locale, t }: { p: PublicProject; locale: Locale;
   );
 }
 
-export function ProjectEntry({ project: p, locale, t }: { project: PublicProject; locale: Locale; t: Dictionary }) {
+/** `level` follows the page outline: h2 on the project list (under the h1), h3 under a section heading. */
+export function ProjectEntry({ project: p, locale, t, level = 'h3' }: { project: PublicProject; locale: Locale; t: Dictionary; level?: 'h2' | 'h3' }) {
+  const H = level;
   const cover = p.media.find((m) => m.role === 'cover' && m.kind === 'image');
   return (
     <article className={cover ? 'entry entry-with-cover' : 'entry'}>
@@ -35,9 +37,9 @@ export function ProjectEntry({ project: p, locale, t }: { project: PublicProject
         {p.verified && <span className="chip" style={{ color: 'var(--olive)' }}>✓ {t.projects.verified}</span>}
         <span>{t.regions[p.region]}</span>
       </div>
-      <h3>
+      <H className="entry-title">
         <Link href={`/${locale}/projects/${p.slug}`}>{pick(p, 'title', locale)}</Link>
-      </h3>
+      </H>
       <p>{pick(p, 'summary', locale)}</p>
       <FundingBar p={p} locale={locale} t={t} />
     </article>

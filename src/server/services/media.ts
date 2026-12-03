@@ -217,20 +217,18 @@ async function writePatched(b: R2Bucket, src: string, dst: string, size: number,
   // Workers: stream through a fixed-length pipe so memory stays flat for large files.
   const { readable, writable } = new FixedLengthStream(size);
   const put = b.put(dst, readable, { httpMetadata });
-  const writer = writable.getWriter();
+  let writer = writable.getWriter();
   for (const s of segs) {
     if ('bytes' in s) {
       await writer.write(s.bytes);
       continue;
     }
+    writer.releaseLock();
     const part = await b.get(src, { range: { offset: s.from, length: s.to - s.from } });
     if (!part) throw new Error('object vanished');
-    const reader = part.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      await writer.write(value);
-    }
+    // Native pipe: bytes move without passing through JS (keeps CPU time flat for large files).
+    await part.body.pipeTo(writable, { preventClose: true });
+    writer = writable.getWriter();
   }
   await writer.close();
   await put;

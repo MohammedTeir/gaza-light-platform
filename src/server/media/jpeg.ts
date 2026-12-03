@@ -71,21 +71,14 @@ export function sanitizeJpeg(input: Uint8Array): JpegResult {
       // SOS: header, then entropy-coded data up to the next real marker.
       sawSos = true;
       let j = segEnd;
-      while (j < b.length) {
-        if (b[j] === 0xff) {
-          const n = b[j + 1];
-          if (n === undefined) return { ok: false, error: 'CORRUPT_JPEG' };
-          if (n === 0x00 || (n >= 0xd0 && n <= 0xd7)) {
-            j += 2; // stuffed byte or restart marker: part of the scan
-            continue;
-          }
-          if (n === 0xff) {
-            j += 1;
-            continue;
-          }
-          break;
-        }
-        j++;
+      for (;;) {
+        const ff = b.indexOf(0xff, j);
+        const n = ff < 0 ? undefined : b[ff + 1];
+        if (n === undefined) return { ok: false, error: 'CORRUPT_JPEG' };
+        j = ff;
+        if (n === 0x00 || (n >= 0xd0 && n <= 0xd7)) j += 2; // stuffed byte or restart marker: part of the scan
+        else if (n === 0xff) j += 1; // fill byte before a marker
+        else break; // next real marker
       }
       out.push(b.subarray(markerStart, j));
       i = j;

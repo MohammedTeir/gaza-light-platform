@@ -51,6 +51,12 @@ describe('media', () => {
     for (const t of ['TestCam', 'Exif', 'secret comment', 'MOTIONPHOTO']) expect(has(stored, t)).toBe(false);
   });
 
+  it('never replaces an uploaded file in place', async () => {
+    const r = await s.raw('PUT', `/api/admin/media/${imageId}/file/main`, fx('gps.jpg'));
+    expect(r.status).toBe(409);
+    expect(((await r.json()) as any).error).toBe('ALREADY_UPLOADED');
+  });
+
   it('refuses non-JPEG uploads and removes the half-created asset', async () => {
     const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>');
     const u = await uploadImage(svg);
@@ -122,8 +128,12 @@ describe('media', () => {
     const r = await s.raw('PUT', `/api/admin/media/${videoId}/file/poster`, poster);
     expect(r.status).toBe(200);
     expect(((await r.json()) as any).item.hasPoster).toBe(true);
-    expect((await s.raw('GET', `/api/media/${videoId}/poster`)).headers.get('content-type')).toBe('image/jpeg');
     expect((await s.call('PATCH', `/api/admin/media/${videoId}`, { role: 'cover' })).json.error).toBe('COVER_PROJECT_IMAGE_ONLY');
+    // New public bytes need a fresh privacy check.
+    expect((await s.call('GET', `/api/admin/media?parentType=project&parentId=${projectId}`)).json.items.find((i: any) => i.id === videoId).privacyConfirmed).toBe(false);
+    expect((await s.raw('GET', `/api/media/${videoId}/poster`)).status).toBe(404);
+    await s.call('PATCH', `/api/admin/media/${videoId}`, { privacyConfirmed: true });
+    expect((await s.raw('GET', `/api/media/${videoId}/poster`)).headers.get('content-type')).toBe('image/jpeg');
   });
 
   it('rejects videos with data tracks and leaves nothing behind', async () => {

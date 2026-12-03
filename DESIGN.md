@@ -92,6 +92,18 @@ non-partisan (Articles of Incorporation, Art. VII).
   icon and text. Consent checkboxes are never pre-checked.
 - **Crypto address block:** mono address, network name repeated in the
   label, copy button, explicit mismatch warning in a clay-ruled panel.
+- **Photos and video:** real field media only, never stock or generated. A project
+  has at most one cover photo: full width under the page header (6px radius, sand
+  placeholder while loading, at most 34rem tall) and a 16rem 4:3 thumbnail beside the
+  entry in lists. Other files sit in a gallery: an auto-fill grid of 17rem 4:3 tiles,
+  with captions in ink-soft below. Video is letterboxed on ink with a poster frame and
+  loads nothing until played. Width and height are always set (no layout shift). Alt
+  text is required in both languages. The privacy rules (no recognisable faces of the
+  people we serve, never children, no names, documents or locating landmarks) match
+  the public privacy promise on the updates page.
+- **"Support this project":** while donations are closed, the project page shows an
+  info notice with a link to the waitlist, never a disabled button. When the gate
+  opens, a primary button opens the donate page with that project preselected.
 
 ## 5. Layout Principles
 

@@ -86,6 +86,24 @@ describe('MP4 / MOV sanitizer', () => {
     });
   }
 
+  it('zeroes leftover bytes inside padding boxes', async () => {
+    // Append a top-level 'free' box holding stale text (as metadata editors can leave behind).
+    const src = fx('gps.mp4');
+    const junk = new TextEncoder().encode('OLD-GPS +31.5000+034.4667/ device secret');
+    const box = new Uint8Array(8 + junk.length);
+    new DataView(box.buffer).setUint32(0, box.length);
+    box.set([0x66, 0x72, 0x65, 0x65], 4);
+    box.set(junk, 8);
+    const file = new Uint8Array(src.length + box.length);
+    file.set(src);
+    file.set(box, src.length);
+    const r = await inspectMp4(reader(file), file.length);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.removed).toContain('free');
+    expect(contains(apply(file, r.patches), 'OLD-GPS')).toBe(false);
+  });
+
   it('rejects files with a subtitle/data track', async () => {
     const src = fx('datatrack.mp4');
     const r = await inspectMp4(reader(src), src.length);
