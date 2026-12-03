@@ -324,3 +324,15 @@ design is radical transparency.
 | Placeholder content | Applies only to the local demo project used for previews; not in the code or deployment |
 | Arabic display face "generic" | Kept: Noto Naskh is the Arabic display face; reconsider with a native designer |
 | Skip link covers the top bar when focused | Kept: it is a solid overlay shown only on keyboard focus |
+
+**Re-score (fresh blind critic, after the fixes above, with the local demo content unpublished):** critic 7.0
+(Design 7, Usability 7, Creativity 7, Content 7; WPO 9, Accessibility 8, Semantics/SEO 8, Markup 8, Responsive 7,
+Animations 5). The audit went from 76 warnings to 5. Open items from this pass:
+- whole-card link and hover on the flagship pillar;
+- stronger hover on "See why", the logo and "Back" links;
+- the page entrance was not visible in the captured frames, so check it;
+- a few 22 px tap targets;
+- shorter pillar rows on phones;
+- using the empty right column on pillar and empty-state pages;
+- the repeated IRS sentence;
+- an amber focus ring on the skip link.
