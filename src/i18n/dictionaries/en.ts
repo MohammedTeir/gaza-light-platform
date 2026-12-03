@@ -26,6 +26,8 @@ const en = {
       'Gaza Light was incorporated in Wyoming on November 19, 2026. We are completing our legal and banking foundation before any program begins or any donation is accepted, in that order and on purpose.',
     factsTitle: 'Where we stand today',
     pillarStands: 'Where this pillar stands',
+    stepsShort: { incorporated: 'Incorporated', treasurer: 'Second signer', ein: 'EIN', bank: 'Bank account', exempt: '501(c)(3)', programs: 'Programs' },
+    stepsDetails: 'See the details',
     exemptRow: 'In preparation. Not yet approved by the IRS as tax-exempt.',
     factIncorporated: 'Incorporated',
     factEin: 'Federal tax ID (EIN)',

@@ -21,7 +21,7 @@ export default async function ProjectsPage({ params }: LocaleParams) {
         ) : (
           <div className="grid-2">
             <div className="empty"><p>{t.projects.empty}</p></div>
-            <StatusLedger status={status} t={t} locale={locale} id="projects-stand" />
+            <StatusLedger status={status} t={t} locale={locale} id="projects-stand" compactOnPhone />
           </div>
         )}
       </div>

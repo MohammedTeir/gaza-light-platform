@@ -55,8 +55,8 @@ export default async function Home({ params }: LocaleParams) {
             {rest.map((p) => (
               <li key={p.id}>
                 <h3>
-                  <Link href={`/${locale}/pillars/${p.slug}`} style={{ color: 'inherit' }}>
-                    {pick(p, 'title', locale)}
+                  <Link className="row-link" href={`/${locale}/pillars/${p.slug}`}>
+                    {pick(p, 'title', locale)} <Arrow />
                   </Link>
                 </h3>
                 <p>{pick(p, 'summary', locale)}</p>

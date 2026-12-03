@@ -360,3 +360,8 @@ The score is flat across three critics (6.7, 7.0, 6.9), which is within the vari
   - a sticky ledger, and an in-page index on verification;
   - a larger mobile hero;
   - a contrast check on muted text over the dark hero (axe reports no violations).
+
+**After the third score (owner's choice, 2026-12-03):**
+- **Pillar rows** (home and the pillars page) are now one link each. On hover or focus the row tints cream, the number and icon turn ochre, the icon moves 4 px toward the text, and an arrow appears after the title.
+- **Phones:** inner pages (pillar, projects and field updates) show a compact line of the six legal steps instead of the full ledger. Each step has a state mark and a text label, plus a screen-reader state, and the line links to the verification page. Desktop keeps the full ledger, and the home page keeps it on every size.
+- The Arabic heading font comparison is set aside for now.

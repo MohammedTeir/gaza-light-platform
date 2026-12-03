@@ -139,10 +139,12 @@ export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Local
  * "Where we stand today": the organization's legal status as a small ledger. The site's
  * central device; reused wherever a page would otherwise be empty.
  */
-export function StatusLedger({ status, t, locale, id, title, cta = false }: { status: PublicStatus; t: Dictionary; locale: Locale; id: string; title?: string; cta?: boolean }) {
+export function StatusLedger({ status, t, locale, id, title, cta = false, compactOnPhone = false }: { status: PublicStatus; t: Dictionary; locale: Locale; id: string; title?: string; cta?: boolean; compactOnPhone?: boolean }) {
   const h = t.home;
   return (
-    <aside className="facts" aria-labelledby={id}>
+    <>
+    {compactOnPhone && <StatusSteps status={status} t={t} locale={locale} title={title ?? h.factsTitle} />}
+    <aside className={compactOnPhone ? 'facts facts-full' : 'facts'} aria-labelledby={id}>
       <h2 id={id}>{title ?? h.factsTitle}</h2>
       <dl>
         <div>
@@ -180,5 +182,28 @@ export function StatusLedger({ status, t, locale, id, title, cta = false }: { st
         </p>
       )}
     </aside>
+    </>
+  );
+}
+
+/** Phones: the legal steps as one compact line of state marks with labels, linking to the details. */
+function StatusSteps({ status, t, locale, title }: { status: PublicStatus; t: Dictionary; locale: Locale; title: string }) {
+  const short = t.home.stepsShort as Record<string, string>;
+  return (
+    <nav className="steps-compact" aria-label={title}>
+      <p className="steps-title">{title}</p>
+      <ol>
+        {legalSteps(status, t).map((s) => (
+          <li key={s.key} data-state={s.state}>
+            <span className="marker" aria-hidden />
+            {short[s.key] ?? s.title}
+            <span className="visually-hidden">: {t.timeline.states[s.state]}</span>
+          </li>
+        ))}
+      </ol>
+      <Link className="link-draw" href={`/${locale}/verification`}>
+        {t.home.stepsDetails}
+      </Link>
+    </nav>
   );
 }

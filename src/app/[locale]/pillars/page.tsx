@@ -4,7 +4,7 @@ import { resolveLocale, type LocaleParams } from '@/i18n/page';
 import { pick } from '@/i18n/config';
 import { getPillars } from '@/lib/data';
 import { PageHead } from '@/components/Blocks';
-import { PillarIcon } from '@/components/Icons';
+import { Arrow, PillarIcon } from '@/components/Icons';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const { t } = await resolveLocale(params);
@@ -22,8 +22,8 @@ export default async function PillarsPage({ params }: LocaleParams) {
           {pillars.map((p) => (
             <li key={p.id}>
               <h2>
-                <Link href={`/${locale}/pillars/${p.slug}`} style={{ color: 'inherit' }}>
-                  {pick(p, 'title', locale)}
+                <Link className="row-link" href={`/${locale}/pillars/${p.slug}`}>
+                  {pick(p, 'title', locale)} <Arrow />
                 </Link>
                 {p.isFlagship && <span className="chip" style={{ marginInlineStart: '.5rem', color: 'var(--dawn-text)' }}>{t.home.flagship}</span>}
               </h2>

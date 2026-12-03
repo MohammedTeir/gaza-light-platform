@@ -22,7 +22,7 @@ export default async function UpdatesPage({ params }: LocaleParams) {
         {updates.length === 0 && (
           <div className="grid-2" style={{ marginBlockStart: '2rem' }}>
             <div className="empty"><p>{t.updates.empty}</p></div>
-            <StatusLedger status={status} t={t} locale={locale} id="updates-stand" />
+            <StatusLedger status={status} t={t} locale={locale} id="updates-stand" compactOnPhone />
           </div>
         )}
         {updates.map((u) => (

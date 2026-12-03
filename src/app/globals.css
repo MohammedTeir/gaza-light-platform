@@ -1409,3 +1409,109 @@ table.data th.num {
 .status-strip a.link-draw {
   padding-block: 0.3rem;
 }
+
+/* ---------- Pillar rows: the whole row is the link ---------- */
+.pillar-index li {
+  position: relative;
+  border-radius: var(--radius);
+}
+.pillar-index a.row-link {
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.row-link .icon-dir {
+  opacity: 0;
+  color: var(--dawn-text);
+  vertical-align: middle;
+}
+.pillar-index li:hover,
+.pillar-index li:focus-within {
+  background: var(--paper-raised);
+}
+.pillar-index li:hover::before,
+.pillar-index li:focus-within::before,
+.pillar-index li:hover .pillar-icon,
+.pillar-index li:focus-within .pillar-icon {
+  color: var(--dawn-text);
+}
+.pillar-index li:hover .pillar-icon {
+  translate: -4px 0;
+}
+[dir='rtl'] .pillar-index li:hover .pillar-icon {
+  translate: 4px 0;
+}
+.pillar-index li:hover .row-link .icon-dir,
+.pillar-index li:focus-within .row-link .icon-dir {
+  opacity: 1;
+}
+
+/* ---------- Compact legal steps (phones, inner pages) ---------- */
+.steps-compact {
+  display: none;
+}
+@media (max-width: 51.99rem) {
+  .facts-full {
+    display: none;
+  }
+  .steps-compact {
+    display: block;
+    border-block: 1px solid var(--line);
+    padding-block: var(--space-2);
+    margin-block: var(--space-3) 0;
+  }
+  .steps-compact .steps-title {
+    margin: 0 0 var(--space-1);
+    font-weight: 600;
+    font-size: var(--step--1);
+  }
+  .steps-compact ol {
+    list-style: none;
+    margin: 0 0 var(--space-1);
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--step--1);
+  }
+  .steps-compact li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .steps-compact .marker {
+    inline-size: 0.8rem;
+    block-size: 0.8rem;
+    border-radius: 50%;
+    border: 2px solid var(--olive);
+    flex: none;
+  }
+  .steps-compact [data-state='done'] .marker {
+    background: var(--olive);
+  }
+  .steps-compact [data-state='current'] .marker {
+    border-color: var(--dawn);
+    box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 6px var(--dawn);
+  }
+  .steps-compact [data-state='upcoming'] .marker {
+    border-style: dashed;
+    border-color: var(--ink-soft);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pillar-index li,
+  .pillar-index .pillar-icon,
+  .row-link .icon-dir {
+    transition: background-color 0.2s ease, color 0.2s ease, translate 0.2s ease, opacity 0.2s ease;
+  }
+}
+.pillar-index li {
+  margin-inline: calc(-1 * var(--space-1));
+  padding-inline: var(--space-1);
+}

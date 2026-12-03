@@ -40,7 +40,7 @@ export default async function PillarPage({ params }: P) {
           <p style={{ fontSize: 'var(--step-1)' }}>{pick(pillar, 'summary', locale)}</p>
           <p className="muted">{pick(pillar, 'body', locale)}</p>
         </div>
-        <StatusLedger status={status} t={t} locale={locale} id="pillar-stands" title={t.home.pillarStands} />
+        <StatusLedger status={status} t={t} locale={locale} id="pillar-stands" title={t.home.pillarStands} compactOnPhone />
       </header>
       <section className="wrap section" style={{ paddingBlockStart: 0 }}>
         <h2>{t.pillarsPage.projectsTitle}</h2>
