@@ -31,24 +31,28 @@ export default async function PillarPage({ params }: P) {
   const projects = allProjects.filter((p) => p.pillarId === pillar.id);
   return (
     <article>
-      <header className="page-head wrap grid-2">
+      <div className="wrap grid-2">
         <div>
-          <PillarIcon name={pillar.icon} className="pillar-icon" />
-          {pillar.isFlagship && <p className="small" style={{ color: 'var(--dawn-text)', fontWeight: 600 }}>{t.home.flagship}</p>}
-          <h1>{pick(pillar, 'title', locale)}</h1>
-          <span className="heading-rule" aria-hidden />
-          <p style={{ fontSize: 'var(--step-1)' }}>{pick(pillar, 'summary', locale)}</p>
-          <p className="muted">{pick(pillar, 'body', locale)}</p>
+          <header className="page-head">
+            <PillarIcon name={pillar.icon} className="pillar-icon" />
+            {pillar.isFlagship && <p className="small" style={{ color: 'var(--dawn-text)', fontWeight: 600 }}>{t.home.flagship}</p>}
+            <h1>{pick(pillar, 'title', locale)}</h1>
+            <span className="heading-rule" aria-hidden />
+            <p style={{ fontSize: 'var(--step-1)' }}>{pick(pillar, 'summary', locale)}</p>
+            <p className="muted">{pick(pillar, 'body', locale)}</p>
+          </header>
+          <section className="section" style={{ paddingBlockStart: 0 }}>
+            <h2>{t.pillarsPage.projectsTitle}</h2>
+            {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} />) : <div className="empty"><p>{t.projects.empty}</p></div>}
+            <p style={{ marginBlockStart: '2rem' }}>
+              <Link className="link-draw" href={`/${locale}/pillars`}>{t.common.back}</Link>
+            </p>
+          </section>
         </div>
-        <StatusLedger status={status} t={t} locale={locale} id="pillar-stands" title={t.home.pillarStands} compactOnPhone />
-      </header>
-      <section className="wrap section" style={{ paddingBlockStart: 0 }}>
-        <h2>{t.pillarsPage.projectsTitle}</h2>
-        {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} />) : <div className="empty"><p>{t.projects.empty}</p></div>}
-        <p style={{ marginBlockStart: '2rem' }}>
-          <Link className="link-draw" href={`/${locale}/pillars`}>{t.common.back}</Link>
-        </p>
-      </section>
+        <div className="ledger-col">
+          <StatusLedger status={status} t={t} locale={locale} id="pillar-stands" title={t.home.pillarStands} compactOnPhone />
+        </div>
+      </div>
     </article>
   );
 }

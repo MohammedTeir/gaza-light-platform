@@ -65,6 +65,7 @@ const en = {
     title: 'Verification',
     intro:
       'This page lets any partner, agency or community contact verify that Gaza Light is a real, legally formed organization, who is responsible for it, and exactly where it stands.',
+    onThisPage: 'On this page',
     legalTitle: 'Legal standing',
     legalName: 'Legal name',
     form: 'Form',

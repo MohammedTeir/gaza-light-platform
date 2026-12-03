@@ -19,7 +19,23 @@ export default async function VerificationPage({ params }: LocaleParams) {
   return (
     <>
       <PageHead title={v.title} intro={v.intro} />
-      <div className="wrap">
+      <div className="wrap with-toc">
+        <nav className="toc" aria-labelledby="toc-title">
+          <p id="toc-title" className="toc-title">{v.onThisPage}</p>
+          <ol>
+            {[
+              ['legal', v.legalTitle],
+              ['how', v.howTitle],
+              ['board', v.boardTitle],
+              ['controls', v.controlsTitle],
+            ].map(([id, label]) => (
+              <li key={id}>
+                <a className="link-draw" href={`#${id}`}>{label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="toc-body">
         <section className="section" style={{ paddingBlockStart: 0 }} aria-labelledby="legal">
           <SectionTitle id="legal">{v.legalTitle}</SectionTitle>
           <dl className="deflist">
@@ -67,6 +83,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
           </div>
         </section>
         <p className="small muted" style={{ paddingBlockEnd: 'var(--section)' }}>{v.sourceNote}</p>
+        </div>
       </div>
     </>
   );

@@ -365,3 +365,9 @@ The score is flat across three critics (6.7, 7.0, 6.9), which is within the vari
 - **Pillar rows** (home and the pillars page) are now one link each. On hover or focus the row tints cream, the number and icon turn ochre, the icon moves 4 px toward the text, and an arrow appears after the title.
 - **Phones:** inner pages (pillar, projects and field updates) show a compact line of the six legal steps instead of the full ledger. Each step has a state mark and a text label, plus a screen-reader state, and the line links to the verification page. Desktop keeps the full ledger, and the home page keeps it on every size.
 - The Arabic heading font comparison is set aside for now.
+
+**Remaining design items (owner's choice, 2026-12-03):**
+- **Sticky ledger:** on desktop the status ledger stays in view while you scroll. On the pillar page its column now runs the full length of the article, so it holds beside the projects list as well.
+- **Verification contents:** a pinned "On this page" list on wide screens (sized to its longest entry, one line per item). It becomes an inline list under the page heading on smaller screens. Section headings leave room for the sticky header when you jump to them.
+- **Phone hero:** the headline is sized from the content width (about 5.3 em of "Restoration"), so it fills the column (66 px at 390 px) and never spills. A glyph-level check from 320 to 1440 px, in both languages, finds no text outside the viewport. This check matters because `overflow-x: clip` hides spills instead of scrolling.
+- **Contrast check:** muted text on the dark hero is 8.7:1, body text there 13.4:1, muted text on cream 8.3:1, and ochre text 5.6:1. All pass WCAG AA (4.5:1).
