@@ -504,6 +504,13 @@ p.small,
   color: var(--ink);
   font-size: var(--step--1);
 }
+/* Small phones: label above value, so long pillar names keep to one or two lines. */
+@media (max-width: 26.5rem) {
+  .side-card dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+}
 .side-card-foot {
   margin-block: var(--space-2) var(--space-1);
   padding-block-start: var(--space-2);
@@ -985,7 +992,8 @@ table.data th.num {
     grid-column: auto;
   }
 }
-@media (min-width: 64rem) {
+/* Four columns only where each is wide enough that no link wraps (hallmark 49b at 1024 px). */
+@media (min-width: 75rem) {
   .site-footer .cols {
     grid-template-columns: 2fr 1.2fr 1fr 1fr;
   }
@@ -1514,6 +1522,17 @@ main :is(p, li, dd, td, figcaption) a:not(.btn):not(.link-draw):not(.card-link):
 /* Flagship: the whole card is the link (stretched link); title underline draws, arrow travels. */
 .flagship {
   position: relative;
+}
+/* react-bits SpotlightCard on the flagship: keep the site's card shape, surface and border
+   (the component's own defaults are a 1.5rem radius, 2rem padding and a drop shadow). */
+.flagship.spotlight-card {
+  border-radius: var(--radius);
+  padding: var(--space-panel);
+  background-color: var(--paper-raised);
+  box-shadow: none;
+}
+.flagship .spotlight-card__border {
+  display: none; /* the card already has its own 1px border */
 }
 /* Inline, so the arrow follows the last word of a title that wraps (phones) instead of
    floating at the far edge. */

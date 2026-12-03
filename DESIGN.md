@@ -207,19 +207,24 @@ When generating UI for Gaza Light:
 
 ---
 
-## 10. Repository adoption plan (phased)
+## 10. Repository adoption (status 2026-12-03)
 
-| Phase | Repo | How it is applied here |
+"Used" means the tool ran on this build or its output ships, with the evidence named here.
+
+| Repo | Status | Evidence |
 |---|---|---|
-| 1 | `VoltAgent/awesome-design-md` | Section structure of this file (9 sections + agent prompt guide). |
-| 1 | `Nutlope/hallmark` | Floor / reflex / finish tiers → §7 floor rules and banned list. `/hallmark audit <path>` is the recommended pre-release check. |
-| 1 | `Leonxlnx/taste-skill` | Principles adopted: equal content edges, one entrance + 1–2 "moments" per page, no placeholder text or invented addresses. Its photo-led hero layouts were **not** adopted (no authentic photography exists yet). |
-| 1 | `cth9191/site-clone` | Not used: no third-party reference page is being decomposed. |
-| 2 | `DavidHDev/react-bits` | Patterns re-implemented from scratch (scroll progress indicator, reveal-on-scroll) instead of copying source: its license is MIT + Commons Clause, and we only need ~40 lines. |
-| 2 | `oil-oil/oil-motion`, `cth9191/animate` | Not used: both need AI-video or ffmpeg pipelines and paid generation, which goes against our low-bandwidth, dignity-first rules. Motion is limited to the CSS horizon reveal. |
-| 3 | `pbakaus/impeccable` | Review gate: `npx impeccable detect src/` (62 deterministic rules) and `/impeccable critique` before release. |
-| 3 | `juliobsz/skills` | `/jury` blind critique of the home and verification pages as a quality bar. Its "no fake metrics" principle is enforced in §7. |
-| 4 | `anymachine`, `blender-to-web`, `blueprint` | Deferred. No 3D need exists. If one appears, lazy-load it behind a static fallback. |
+| `VoltAgent/awesome-design-md` | Used | This file follows its section structure (9 sections + agent guide). |
+| `Nutlope/hallmark` | Used | `sloplint --render` on 7 pages after the rebrand: 0 FAIL, 0 WARN, 16 REFLEX (link wraps). Fixed: footer at 1024 px (four columns only from 75rem), "Projects by pillar" labels on small phones; wraps at 320 px dismissed. |
+| `Leonxlnx/taste-skill` | Used (its checkers) | `copy-lint.mjs` on 8 pages: 0 FAIL, 0 WARN. `perf.mjs` home at 1440 and 390: no long tasks, CLS 0, LCP ~0.17 s (CPU); WARN font bytes 179 KB (Newsreader with optical sizing, kept), footer logo now lazy. Its build rules were not adopted where they conflict with ours: rule 9 bans register numbers and real phone formats (the verification page needs both), and stand-in photographs would break "never fabricate photos". |
+| `pbakaus/impeccable` | Used | `impeccable detect` on 5 pages: only `cream-palette` (the warm #F8F6F1 ground, chosen with the owner; dismissed, not nudged under the threshold). |
+| `juliobsz/skills` (`/jury`, `/awwwards` scripts) | Used | Five blind rounds with `shoot.mjs` and `audit.mjs` (§12). |
+| `DavidHDev/react-bits` | Used | `SpotlightCard` vendored verbatim (`src/components/vendor/`, licence kept): a gold beam that follows the pointer or keyboard focus on the home flagship card. No dependencies, ~3 KB. |
+| `cth9191/site-clone` | Needs a reference URL from the owner | Its teardown would be used to study a reference page's structure, then adapted, never cloned. |
+| `oil-oil/oil-motion` | Feasible without its AI service | `compile_scroll_video.py` takes a local video (baked route) and calls nothing external; source frames would come from the Blender lighthouse below. Awaiting the owner's go-ahead for the home signature moment. |
+| `cth9191/animate` | Feasible (ffmpeg + headless Chromium are here) | Candidate: a short explainer of "the order we are following" from `org.ts` and the status row only. Its own gates (beat table, style frames, storyboard) need the owner's approval first. |
+| `cth9191/blender-to-web`, `apekshik/anymachine` | Feasible (`bpy` 5.3 renders and exports GLB headless on CPU) | Honest subject: the logo's lighthouse with a turning lantern. Awaiting the owner's go-ahead. |
+| `Nyxera0x/blueprint` | Not applicable now | It builds houses from a real plan or sketch; a house would imply shelter projects that do not exist. |
+
 
 ---
 

@@ -6,6 +6,7 @@ import { ORG } from '@/lib/org';
 import { BoardList, LegalTimeline, SectionTitle, StatusLedger } from '@/components/Blocks';
 import { Arrow, PillarIcon } from '@/components/Icons';
 import { Reveal } from '@/components/Reveal';
+import { SpotlightCard } from '@/components/vendor/spotlight';
 
 export default async function Home({ params }: LocaleParams) {
   const { locale, t } = await resolveLocale(params);
@@ -37,7 +38,9 @@ export default async function Home({ params }: LocaleParams) {
           <SectionTitle id="pillars-title">{h.pillarsTitle}</SectionTitle>
           <p className="muted">{h.pillarsIntro}</p>
           {flagship && (
-            <Reveal className="flagship">
+            <Reveal>
+              {/* react-bits SpotlightCard: a soft gold beam follows the pointer or keyboard focus (the lighthouse). */}
+              <SpotlightCard className="flagship" theme="light" shape="beam" spotlightColor="var(--dawn)" intensity={0.5} borderGlow={0.9} spotlightSize={320} softness={0.8} flare={false}>
               <PillarIcon name={flagship.icon} className="pillar-icon" />
               <div>
                 <span className="label">{h.flagship}</span>
@@ -49,6 +52,7 @@ export default async function Home({ params }: LocaleParams) {
                 <p>{pick(flagship, 'summary', locale)}</p>
                 <p className="muted">{pick(flagship, 'body', locale)}</p>
               </div>
+              </SpotlightCard>
             </Reveal>
           )}
           <ol className="pillar-index">
