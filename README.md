@@ -220,8 +220,8 @@ domain: gazalight.org**). Point the Stripe webhook at `/api/webhooks/stripe`.
   this deliberately, because waitlist unsubscribe links carry a token in the URL.
 - **Next 16 upgrade** (OpenNext supports `>=16.4.5`), as its own change with a full retest.
 - **Native-speaker review of all Arabic** (first pass and open board decisions: [docs/ARABIC_REVIEW.md](docs/ARABIC_REVIEW.md)). This covers the public copy, the admin portal, the donations-open
-  email, and the Arabic confirmation phrase («أؤكد استيفاء المتطلبات القانونية»). Also confirm the
-  rendering of the legal name («غزة لايت»).
+  email, and the Arabic confirmation phrase («أؤكد استيفاء المتطلبات القانونية»). The Arabic name «ضوء غزة» was
+  decided on 2026-12-03.
 - **Counsel review.** Covers the compliance copy, whether the waitlist counts as solicitation before the IRS
   letter, state charitable-solicitation registration (consider a sixth gate condition), and the wording
   of the donations-open email.

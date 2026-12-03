@@ -55,9 +55,11 @@ Kept in Latin script on purpose: emails, URL names (slugs), coin symbols (BTC, U
 
 ## Decisions for the board (not errors)
 
-1. **Arabic name.** The site transliterates the legal name as «غزة لايت». A translated name such as «نور غزة»
-   would read more naturally, but the legal name is "Gaza Light". If the board adopts an official Arabic name,
-   change it in `ar.ts` (it appears as «غزة لايت» throughout).
+1. **Arabic name: decided «ضوء غزة»** (owner, 2026-12-03). It replaced the transliteration «غزة لايت» across
+   the site, the portal, page titles and the donations-open email. The legal name stays "Gaza Light", and it is
+   shown beside the Arabic name where identity matters: the about text, the footer, the email footer, and the
+   verification search hint. «ضوء» is masculine, so where a sentence used a feminine verb or «ليست», the text now
+   reads «مؤسسة «ضوء غزة»» (for example «تأسست مؤسسة «ضوء غزة»»), which keeps the agreement correct.
 2. **Vision word "Restoration".** The current word is «تعافٍ» (recovery). Alternatives: «إعمار» (rebuilding)
    or «نهوض» (rising). It appears in the hero, page titles and `org.ts`.
 3. **Confirmation phrase for opening donations:** «أؤكد استيفاء المتطلبات القانونية». The server accepts it

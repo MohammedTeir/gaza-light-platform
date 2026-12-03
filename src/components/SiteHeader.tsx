@@ -44,7 +44,7 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
       <div className="wrap bar">
         <Link href={`/${locale}`} className="brand" aria-label={`Gaza Light — ${t.nav.home}`}>
           <BrandMark className="brand-mark" />
-          <span>{locale === 'ar' ? 'غزة لايت' : 'Gaza Light'}</span>
+          <span>{locale === 'ar' ? 'ضوء غزة' : 'Gaza Light'}</span>
         </Link>
         <button type="button" className="btn btn-secondary nav-toggle" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen((o) => !o)}>
           {open ? t.a11y.close : t.a11y.menu}

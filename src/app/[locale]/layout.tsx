@@ -28,13 +28,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if ((await headers()).get('x-gl-not-found') === '1') {
     return {
       metadataBase: new URL('https://gazalight.org'),
-      title: { absolute: `${t.notFound.title} · ${locale === 'ar' ? 'غزة لايت' : 'Gaza Light'}` },
+      title: { absolute: `${t.notFound.title} · ${locale === 'ar' ? 'ضوء غزة' : 'Gaza Light'}` },
       robots: { index: false, follow: false },
     };
   }
   return {
     metadataBase: new URL('https://gazalight.org'),
-    title: { default: t.meta.title, template: `%s · ${locale === 'ar' ? 'غزة لايت' : 'Gaza Light'}` },
+    title: { default: t.meta.title, template: `%s · ${locale === 'ar' ? 'ضوء غزة' : 'Gaza Light'}` },
     description: t.meta.description,
     alternates: { languages: Object.fromEntries(LOCALES.map((l) => [l, `/${l}`])) },
     openGraph: { title: t.meta.title, description: t.meta.description, locale: locale === 'ar' ? 'ar' : 'en_US', type: 'website' },

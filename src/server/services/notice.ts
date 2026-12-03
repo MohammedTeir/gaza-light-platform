@@ -51,15 +51,15 @@ function compose(locale: 'en' | 'ar', site: string, unsubscribeUrl: string, dete
   const donate = `${site}/${locale}/donate`;
   const verify = `${site}/${locale}/verification`;
   const footerEn = `You are receiving this single message because you asked to be notified when Gaza Light opens donations. This is the only email we will send you.\nUnsubscribe and delete your address: ${unsubscribeUrl}\nGaza Light · ${ORG.mailingAddress} · ${ORG.emails.general} · ${ORG.phone.display}`;
-  const footerAr = `تصلك هذه الرسالة الوحيدة لأنك طلبت إبلاغك عند فتح باب التبرعات لدى «غزة لايت». ولن نرسل إليك أي رسالة أخرى.\nلإلغاء الاشتراك وحذف عنوانك: ${unsubscribeUrl}\nغزة لايت · ${ORG.mailingAddress} · ${ORG.emails.general} · ${ORG.phone.display}`;
+  const footerAr = `تصلك هذه الرسالة الوحيدة لأنك طلبت إبلاغك عند فتح باب التبرعات لدى «ضوء غزة». ولن نرسل إليك أي رسالة أخرى.\nلإلغاء الاشتراك وحذف عنوانك: ${unsubscribeUrl}\nضوء غزة (Gaza Light) · ${ORG.mailingAddress} · ${ORG.emails.general} · ${ORG.phone.display}`;
   const dateLine = determinationDate ? (locale === 'ar' ? ` (تاريخ خطاب الاعتماد: ${determinationDate})` : ` (determination letter dated ${determinationDate})`) : '';
   const t =
     locale === 'ar'
       ? {
-          subject: 'باب التبرعات لدى «غزة لايت» مفتوح الآن',
+          subject: 'باب التبرعات لدى «ضوء غزة» مفتوح الآن',
           lines: [
             'السلام عليكم،',
-            `أصبحت «غزة لايت» الآن معترفًا بها من مصلحة الضرائب الأمريكية كمنظمة معفاة من الضرائب بموجب البند \u2066501(c)(3)\u2069${dateLine}، وأصبح بإمكاننا قبول التبرعات. التبرعات قابلة للخصم الضريبي في الحدود التي يسمح بها القانون.`,
+            `أصبحت مؤسسة «ضوء غزة» الآن معترفًا بها من مصلحة الضرائب الأمريكية كمنظمة معفاة من الضرائب بموجب البند \u2066501(c)(3)\u2069${dateLine}، وأصبح بإمكاننا قبول التبرعات. التبرعات قابلة للخصم الضريبي في الحدود التي يسمح بها القانون.`,
             `للتبرع: ${donate}`,
             `للتحقق من وضعنا القانوني: ${verify}`,
             'شكرًا لانتظارك معنا.',
