@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { NotFoundView } from '@/components/NotFoundView';
 import type { Metadata } from 'next';
 import { getDictionary, isLocale, pick } from '@/i18n/config';
-import { getPillars, getProjects } from '@/lib/data';
+import { getPillars, getProjects, getStatus } from '@/lib/data';
 import { formatDate } from '@/lib/format';
 import { FundingBar } from '@/components/ProjectEntry';
 import { MediaGallery, MediaImage } from '@/components/Media';
@@ -26,7 +26,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function ProjectPage({ params }: P) {
   const { locale, t, project: p } = await resolve(params);
   if (!p) return <NotFoundView locale={locale} />;
-  const pillar = (await getPillars()).find((x) => x.id === p.pillarId);
+  const [pillars, status] = await Promise.all([getPillars(), getStatus()]);
+  const pillar = pillars.find((x) => x.id === p.pillarId);
+  const canSupport = p.status === 'planned' || p.status === 'active';
   const objectives = locale === 'ar' ? p.objectivesAr : p.objectivesEn;
   const cover = p.media.find((m) => m.role === 'cover' && m.kind === 'image');
   const gallery = p.media.filter((m) => m !== cover);
@@ -42,6 +44,19 @@ export default async function ProjectPage({ params }: P) {
         <span className="heading-rule" aria-hidden />
         <p style={{ fontSize: 'var(--step-1)' }}>{pick(p, 'summary', locale)}</p>
         <FundingBar p={p} locale={locale} t={t} />
+        {canSupport &&
+          (status.donations.open ? (
+            <p style={{ marginBlockStart: 'var(--space-3)' }}>
+              <Link className="btn btn-primary" href={`/${locale}/donate?project=${encodeURIComponent(p.slug)}`}>{t.projects.support.cta}</Link>
+            </p>
+          ) : (
+            <div className="notice info small" style={{ marginBlockStart: 'var(--space-3)', maxInlineSize: '34rem' }}>
+              <p>{t.projects.support.closed}</p>
+              <p style={{ marginBlockEnd: 0 }}>
+                <Link href={`/${locale}/donate#waitlist`}>{t.projects.support.notify}</Link>
+              </p>
+            </div>
+          ))}
       </header>
       {cover && (
         <figure className="media-cover">

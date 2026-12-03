@@ -16,9 +16,9 @@ type Eip1193 = { request(args: { method: string; params?: unknown[] }): Promise<
 
 const PRESETS = [2500, 5000, 10000, 25000];
 
-export function DonationFlow({ locale, t, pillars, projects, networks }: { locale: Locale; t: T; pillars: Opt[]; projects: Opt[]; networks: Net[] }) {
+export function DonationFlow({ locale, t, pillars, projects, networks, initialDesignation = '' }: { locale: Locale; t: T; pillars: Opt[]; projects: Opt[]; networks: Net[]; initialDesignation?: string }) {
   const [tab, setTab] = useState<'card' | 'crypto'>('card');
-  const [designation, setDesignation] = useState('');
+  const [designation, setDesignation] = useState(initialDesignation);
   const target = useMemo(() => {
     const [kind, slug] = designation.split(':');
     return { pillarSlug: kind === 'pillar' && slug ? slug : null, projectSlug: kind === 'project' && slug ? slug : null };

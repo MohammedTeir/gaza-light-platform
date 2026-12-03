@@ -12,14 +12,21 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   return { title: (await resolveLocale(params)).t.donate.title };
 }
 
-export default async function DonatePage({ params }: LocaleParams) {
+export default async function DonatePage({ params, searchParams }: LocaleParams & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale, t } = await resolveLocale(params);
   const [status, pillars] = await Promise.all([getStatus(), getPillars()]);
   const d = t.donate;
   const pillarOptions = pillars.map((p) => ({ slug: p.slug, title: pick(p, 'title', locale) }));
 
   if (status.donations.open) {
-    const [networks, projects] = await Promise.all([getNetworks(true), getProjects()]);
+    const [networks, projects, sp] = await Promise.all([getNetworks(true), getProjects(), searchParams]);
+    // "Support this project" links preselect the designation (only if it names a real, published item).
+    const want = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string) : '');
+    const initialDesignation = projects.some((p) => p.slug === want('project'))
+      ? `project:${want('project')}`
+      : pillars.some((p) => p.slug === want('pillar'))
+        ? `pillar:${want('pillar')}`
+        : '';
     return (
       <>
         <PageHead title={d.open.heading} intro={d.open.taxNote} />
@@ -28,6 +35,7 @@ export default async function DonatePage({ params }: LocaleParams) {
             locale={locale}
             t={d.open}
             pillars={pillarOptions}
+            initialDesignation={initialDesignation}
             projects={projects.map((p) => ({ slug: p.slug, title: pick(p, 'title', locale) }))}
             networks={networks.map((n) => ({ id: n.id, name: n.name[locale], kind: n.kind, chainId: n.chainId, assets: n.assets, receivingAddress: n.receivingAddress, warning: n.warning[locale], walletConnect: n.walletConnect }))}
           />

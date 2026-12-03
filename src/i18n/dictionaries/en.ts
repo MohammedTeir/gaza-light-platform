@@ -162,6 +162,11 @@ const en = {
     milestones: 'Milestones',
     region: 'Region',
     msStatus: { pending: 'Pending', in_progress: 'In progress', done: 'Done' },
+    support: {
+      cta: 'Support this project',
+      closed: 'Donations are not open yet. Gaza Light accepts no donations until the IRS determination letter arrives.',
+      notify: 'Notify me when donations open',
+    },
   },
   media: {
     gallery: 'Photos and video',
