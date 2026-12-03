@@ -1538,6 +1538,10 @@ main :is(p, li, dd, td, figcaption) a:not(.btn):not(.link-draw):not(.card-link):
 .flagship .spotlight-card__border {
   display: none; /* the card already has its own 1px border */
 }
+.flagship .spotlight-card__grain {
+  display: none; /* grain is off (0); drop the unused noise layer and its inline SVG background */
+  background-image: none !important;
+}
 /* Inline, so the arrow follows the last word of a title that wraps (phones) instead of
    floating at the far edge. */
 .card-link {
