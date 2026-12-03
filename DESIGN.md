@@ -444,3 +444,22 @@ Scores across five rounds: 6.7, 7.0, 6.9, 7.0, 7.0. Ranked fixes the critic name
 - **Phones:** stacked columns sit closer, a column's last section adds no bottom padding, the empty card is
   shorter, and the flagship arrow follows the last word of its title.
 - **Verification:** the "how to verify" column stays pinned beside the timeline; sections sit closer.
+
+**Sixth score (fresh blind critic, 2026-12-03, after those seven fixes, the scroll lighthouse, the explainer
+video and the flagship spotlight):** critic **7.1** (Design 7, Usability 7, Creativity 7, Content 8; WPO 9,
+Accessibility 8, Semantics/SEO 8, Markup 8, Responsive 8, Animations 6). Audit: 15 pages, 0 FAIL, 0 WARN.
+Tool checks before it: hallmark 0 FAIL / 0 WARN (5 reflex notes at 320 px), impeccable cream only, copy-lint
+0/0, perf 0 FAIL, axe 0 serious. Scores across six rounds: 6.7, 7.0, 6.9, 7.0, 7.0, 7.1.
+Ranked fixes the critic named, not yet applied:
+- projects, updates and pillar share one empty layout (flower in a dashed box); show a dimmed timeline with
+  "Programs begin" highlighted instead;
+- colour-only hovers remain: donate "Notify me" lacks the home arrow/translate, and Back, inline primary links
+  on verification/projects/pillar only recolour; reuse the nav's gold wipe or an arrow nudge;
+- the h1 ("Hope / Relief / Restoration") does not state the idea; bring "every step in public view" into the
+  first screen;
+- compression blocks in the lighthouse band's dark gradient (draw it in CSS); a ~125 px dead band under the
+  header in the reduced-motion shot;
+- the page transition reads as a quick fade; give `<main>` a 12–16 px rise over ~300 ms;
+- phones: pillar "Back" sits above the status card; the home record card starts at the bottom of the first screen;
+- native video controls on /verification; style them in navy and gold;
+- `contrastNeedsReview` flags (amber "Flagship program" label, lighthouse caption).
