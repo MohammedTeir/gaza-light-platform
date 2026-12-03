@@ -270,3 +270,33 @@ which OpenNext honors, instead of fetching the 404 page with a sub-request (a de
 fetch its own hostname). With a 404 status Next skips the page's own metadata, so middleware sets an internal
 `x-gl-not-found` header (removed from client requests) and the locale layout supplies the localized 404 title and
 `noindex`.
+
+### Second review pass (2026-12-03): hallmark audit, impeccable, axe
+
+Tools: Hallmark `sloplint.mjs` (commit 04977e1), static on `src/` and rendered on 13 live pages
+(both languages) at 1280, 1440, 1920 and 375 px; `npx impeccable detect` on `src/` and 10 live pages;
+axe on 8 pages × 2 widths. Run on the local Worker build, including a placeholder demo project with media.
+
+| Finding | Tool / gate | Decision |
+|---|---|---|
+| `#fff` on buttons, print, QR backing | hallmark 7a/48 | Fixed: `--on-accent` token; print uses no background |
+| Raw spacing values where a token exists | hallmark 24a | Fixed: fluid tokens `--space-hero`, `--space-head`, `--space-panel`, `--space-half` |
+| Invalid input changed border width (layout shift) | hallmark 39a | Fixed: inset box-shadow, constant border |
+| No `:active` states | hallmark 26b | Fixed: pressed state on all buttons |
+| Inputs 57 px tall | hallmark 39b | Fixed: input line-height 1.4 (about 50 px) |
+| Em/en dashes in visible copy | hallmark 19 | Fixed in public and portal copy. The `—` empty-cell marker in tables stays |
+| Middle-dot meta strings (links, contacts, figures, roles) | hallmark 63 (judged) | Fixed: inline lists, commas, "and". Title template and a few portal table headers keep it |
+| Status/pillar line above page and entry titles | hallmark 54 (eyebrow) | Fixed: title first, then meta, on project, list and update entries |
+| "✓" and "—" as select group labels | judged | Fixed: real labels ("Pillars", "Verified projects") |
+| Entries as h3 directly under h1 | axe heading-order | Fixed: h2 on list pages |
+| No Hallmark stamp in CSS | hallmark 20 | **Not applicable**: the stamp marks sites built with Hallmark |
+| `.reveal` hidden at rest | hallmark 62 | **Dismissed**: the script adds the class, so content is visible with scripting off |
+| `<svg>` without aria-hidden | hallmark 33 | **Dismissed**: set by the shared icon helper (TypeScript rejects a second one) |
+| No `overflow-x: clip` on html/body | hallmark 34 | **Dismissed**: present in `globals.css`; the linter does not link the `[locale]` layout to it, and the rendered tier finds no overflow |
+| Same frame on all media images | hallmark F7 (finish) | **Answered**: one consistent frame for real photos is intentional |
+| Long link text wraps at 320 px | hallmark 49b (reflex) | **Waived**: nowrap would overflow at 320 px, which breaks our floor rule |
+| Cream background | impeccable | **Kept** (see above) |
+| Arial in email | impeccable | **Kept** (see above) |
+
+**Result:** hallmark rendered tier 0 FAIL on 13 pages; static tier 0 real FAIL (5 dismissed or not applicable,
+reasons above); axe 0 violations; no horizontal overflow; impeccable reports only the kept background.

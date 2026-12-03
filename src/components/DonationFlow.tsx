@@ -31,13 +31,13 @@ export function DonationFlow({ locale, t, pillars, projects, networks, initialDe
           <label htmlFor="designation">{t.designation}</label>
           <select id="designation" className="input" value={designation} onChange={(e) => setDesignation(e.target.value)}>
             <option value="">{t.general}</option>
-            <optgroup label="—">
+            <optgroup label={t.groupPillars}>
               {pillars.map((p) => (
                 <option key={p.slug} value={`pillar:${p.slug}`}>{p.title}</option>
               ))}
             </optgroup>
             {projects.length > 0 && (
-              <optgroup label="✓">
+              <optgroup label={t.groupProjects}>
                 {projects.map((p) => (
                   <option key={p.slug} value={`project:${p.slug}`}>{p.title}</option>
                 ))}
@@ -172,11 +172,11 @@ function CryptoForm({ t, networks, target }: { t: T; networks: Net[]; target: { 
       <div className="field">
         <label htmlFor="asset">{t.asset}</label>
         <select id="asset" className="input" value={asset.symbol} onChange={(e) => setAssetSym(e.target.value)}>
-          {net.assets.map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol} — {net.name}</option>)}
+          {net.assets.map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol} ({net.name})</option>)}
         </select>
       </div>
       <div className="field">
-        <span className="small" style={{ fontWeight: 600 }}>{t.address} · {net.name} · {asset.symbol}</span>
+        <span className="small" style={{ fontWeight: 600 }}>{t.address}: {net.name}, {asset.symbol}</span>
         <div className="address-box">
           <code>{net.receivingAddress}</code>
           <button className="btn btn-secondary" type="button" onClick={async () => { await navigator.clipboard.writeText(net.receivingAddress); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>

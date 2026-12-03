@@ -40,7 +40,7 @@ export default async function ReportsPage({ params }: LocaleParams) {
                     <th scope="row">
                       {pick(x, 'title', locale)}
                       <div className="muted small">
-                        {formatDate(x.periodStart, locale)} – {formatDate(x.periodEnd, locale)}
+                        {t.reports.range.replace('{start}', formatDate(x.periodStart, locale)).replace('{end}', formatDate(x.periodEnd, locale))}
                       </div>
                       {pick(x, 'summary', locale) && <div className="small">{pick(x, 'summary', locale)}</div>}
                     </th>

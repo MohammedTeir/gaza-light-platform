@@ -68,9 +68,10 @@ export default async function DonatePage({ params, searchParams }: LocaleParams 
             <section className="notice warn" aria-labelledby="scam">
               <h3 id="scam">{d.closed.scamTitle}</h3>
               <p>{d.closed.scamBody}</p>
-              <p>
-                <a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a> · <a href={`tel:${ORG.phone.tel}`}><bdi className="ltr">{ORG.phone.display}</bdi></a>
-              </p>
+              <ul className="inline-list">
+                <li><a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a></li>
+                <li><a href={`tel:${ORG.phone.tel}`}><bdi className="ltr">{ORG.phone.display}</bdi></a></li>
+              </ul>
             </section>
           </div>
         </div>

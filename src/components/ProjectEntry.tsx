@@ -13,10 +13,11 @@ export function FundingBar({ p, locale, t }: { p: PublicProject; locale: Locale;
       <div className="progress" role="img" aria-label={`${t.projects.allocated}: ${pct}%`}>
         <span style={{ inlineSize: `${pct}%` }} />
       </div>
-      <p className="small muted" style={{ marginBlockStart: '.35rem' }}>
-        {t.projects.allocated} {formatMoney(p.fundingAllocatedCents, locale)} · {t.projects.spent} {formatMoney(p.fundingSpentCents, locale)} · {t.projects.goal}{' '}
-        {formatMoney(p.fundingGoalCents, locale)}
-      </p>
+      <ul className="inline-list small muted" style={{ marginBlockStart: '.35rem' }}>
+        <li>{t.projects.allocated} {formatMoney(p.fundingAllocatedCents, locale)}</li>
+        <li>{t.projects.spent} {formatMoney(p.fundingSpentCents, locale)}</li>
+        <li>{t.projects.goal} {formatMoney(p.fundingGoalCents, locale)}</li>
+      </ul>
     </div>
   );
 }
@@ -32,14 +33,14 @@ export function ProjectEntry({ project: p, locale, t, level = 'h3' }: { project:
           <MediaImage m={cover} locale={locale} sizes="(min-width: 48rem) 16rem, 100vw" preferThumb />
         </div>
       )}
-      <div className="meta">
-        <span className="chip">{t.projects.status[p.status]}</span>
-        {p.verified && <span className="chip" style={{ color: 'var(--olive)' }}>✓ {t.projects.verified}</span>}
-        <span>{t.regions[p.region]}</span>
-      </div>
       <H className="entry-title">
         <Link href={`/${locale}/projects/${p.slug}`}>{pick(p, 'title', locale)}</Link>
       </H>
+      <div className="meta">
+        <span className="chip">{t.projects.status[p.status]}</span>
+        {p.verified && <span className="chip" style={{ color: 'var(--olive)' }}>{t.projects.verified}</span>}
+        <span>{t.regions[p.region]}</span>
+      </div>
       <p>{pick(p, 'summary', locale)}</p>
       <FundingBar p={p} locale={locale} t={t} />
     </article>

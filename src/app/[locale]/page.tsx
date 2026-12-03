@@ -35,7 +35,7 @@ export default async function Home({ params }: LocaleParams) {
               <div>
                 <dt>{h.factIncorporated}</dt>
                 <dd>
-                  {formatDate(ORG.filedAt, locale)} · <bdi className="ltr">WY {ORG.wyomingId}</bdi>
+                  {formatDate(ORG.filedAt, locale)}{locale === 'ar' ? '، ' : ', '}<bdi className="ltr">WY {ORG.wyomingId}</bdi>
                 </dd>
               </div>
               <div>
@@ -131,10 +131,11 @@ export default async function Home({ params }: LocaleParams) {
         <div className="wrap">
           <SectionTitle id="transparency-title">{h.transparencyTitle}</SectionTitle>
           <p>{h.transparencyBody}</p>
-          <p>
-            <Link href={`/${locale}/projects`}>{t.nav.projects}</Link> · <Link href={`/${locale}/updates`}>{t.nav.updates}</Link> ·{' '}
-            <Link href={`/${locale}/reports`}>{t.nav.reports}</Link>
-          </p>
+          <ul className="inline-list">
+            <li><Link href={`/${locale}/projects`}>{t.nav.projects}</Link></li>
+            <li><Link href={`/${locale}/updates`}>{t.nav.updates}</Link></li>
+            <li><Link href={`/${locale}/reports`}>{t.nav.reports}</Link></li>
+          </ul>
         </div>
       </section>
     </>

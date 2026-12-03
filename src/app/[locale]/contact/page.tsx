@@ -16,8 +16,8 @@ export default async function ContactPage({ params }: LocaleParams) {
       <div className="wrap section" style={{ paddingBlockStart: 0 }}>
         <dl className="deflist">
           <div><dt>{c.phone}</dt><dd><a href={`tel:${ORG.phone.tel}`}><bdi className="ltr">{ORG.phone.display}</bdi></a></dd></div>
-          <div><dt>{c.email} · {c.general}</dt><dd><a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a></dd></div>
-          <div><dt>{c.email} · {c.president}</dt><dd><a href={`mailto:${ORG.emails.president}`}>{ORG.emails.president}</a></dd></div>
+          <div><dt>{c.email} ({c.general})</dt><dd><a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a></dd></div>
+          <div><dt>{c.email} ({c.president})</dt><dd><a href={`mailto:${ORG.emails.president}`}>{ORG.emails.president}</a></dd></div>
           <div><dt>{c.mail}</dt><dd><bdi dir="ltr">{ORG.mailingAddress}</bdi></dd></div>
           <div><dt>{c.website}</dt><dd><bdi className="ltr">{ORG.website}</bdi></dd></div>
         </dl>

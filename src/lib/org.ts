@@ -49,7 +49,7 @@ export const BOARD: readonly BoardMember[] = [
   },
   {
     name: 'Khdair K. K. Abudaqqa',
-    role: { en: 'Vice President · Founder', ar: 'نائب الرئيس · المؤسس' },
+    role: { en: 'Vice President and Founder', ar: 'نائب الرئيس والمؤسس' },
     location: { en: 'Khan Younis, Gaza', ar: 'خان يونس، غزة' },
   },
   {
@@ -59,7 +59,7 @@ export const BOARD: readonly BoardMember[] = [
   },
   {
     name: 'Kenneth Baker',
-    role: { en: 'Treasurer · Second authorized signer', ar: 'أمين الصندوق · المفوَّض الثاني بالتوقيع' },
+    role: { en: 'Treasurer and second authorized signer', ar: 'أمين الصندوق والمفوَّض الثاني بالتوقيع' },
     note: { en: 'Agreed November 26, 2026', ar: 'قَبِل المهمة في 26 نوفمبر 2026' },
   },
 ] as const;

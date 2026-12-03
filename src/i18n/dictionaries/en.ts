@@ -1,6 +1,6 @@
 const en = {
   meta: {
-    title: 'Gaza Light — Hope • Relief • Restoration',
+    title: 'Gaza Light: Hope • Relief • Restoration',
     description:
       'Gaza Light is a newly formed Wyoming public benefit nonprofit corporation for humanitarian relief in Gaza. Donations are not open yet; this site states plainly where we stand.',
   },
@@ -87,7 +87,7 @@ const en = {
     recordsTitle: 'What we do not publish',
     recordsBody: 'These are board records and are not distributed:',
     recordsEin: 'The EIN letter itself will be shared when it is issued.',
-    sourceNote: 'Source: Gaza Light Organization Summary — For Verification, prepared by Orren P. Janis Sr., President, November 29, 2026, with the filed Articles and Certificate of Incorporation.',
+    sourceNote: 'Source: Gaza Light Organization Summary (For Verification), prepared by Orren P. Janis Sr., President, November 29, 2026, with the filed Articles and Certificate of Incorporation.',
   },
   donate: {
     title: 'Giving status',
@@ -119,6 +119,8 @@ const en = {
       heading: 'Support Gaza Light',
       taxNote: 'Gaza Light is recognized by the IRS as tax-exempt under section 501(c)(3). Gifts are tax-deductible to the extent allowed by law.',
       designation: 'Where should your gift go?',
+      groupPillars: 'Pillars',
+      groupProjects: 'Verified projects',
       general: 'Where most needed (general fund)',
       card: 'Card or bank',
       crypto: 'Cryptocurrency',
@@ -148,7 +150,7 @@ const en = {
     },
     thanks: { title: 'Thank you', body: 'Your gift is being confirmed by our payment processor. You will receive a receipt by email from Stripe.' },
   },
-  pillarsPage: { title: 'Six pillars', intro: 'Hope • Relief • Restoration — the work we are preparing to do, pillar by pillar.', projectsTitle: 'Projects in this pillar', none: 'No verified projects yet.' },
+  pillarsPage: { title: 'Six pillars', intro: 'Hope • Relief • Restoration: the work we are preparing to do, pillar by pillar.', projectsTitle: 'Projects in this pillar', none: 'No verified projects yet.' },
   projects: {
     title: 'Verified projects',
     intro: 'Each project lists its pillar, status, objectives, milestones and how funds are allocated and spent.',
@@ -191,6 +193,7 @@ const en = {
     privacy: 'We never publish names, faces, exact locations or other details that could identify beneficiaries or put field teams at risk.',
   },
   reports: {
+    range: '{start} to {end}',
     title: 'Financial reports',
     intro: 'Periodic reports of money received and spent, by category.',
     empty: 'No financial reports yet. Gaza Light has not received or spent any donated funds.',
@@ -231,6 +234,7 @@ const en = {
     privacy: 'Privacy',
   },
   common: { updated: 'Updated', learnMore: 'Read more', back: 'Back', none: '—', yes: 'Yes', no: 'No', pending: 'Pending', open: 'Open', notOpen: 'Not open' },
+  verifiedOn: 'Verified {date}',
   notFound: { title: 'Page not found', body: 'The page you are looking for does not exist.', home: 'Go to the home page' },
 };
 

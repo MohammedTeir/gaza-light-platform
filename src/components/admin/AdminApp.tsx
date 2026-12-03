@@ -213,7 +213,7 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
             <li>{t.auth.setupScan}</li>
             <li>{t.auth.setupEnter}</li>
           </ol>
-          <img src={qr} alt={t.auth.qrAlt} width={210} height={210} style={{ background: '#fff', padding: 8, borderRadius: 6 }} />
+          <img src={qr} alt={t.auth.qrAlt} width={210} height={210} style={{ background: 'var(--on-accent)', padding: 8, borderRadius: 6 }} />
           <p className="small muted" style={{ marginBlock: '1rem .4rem' }}>{t.auth.manualKey}</p>
           <CopyKey secret={data.secret} />
           <form onSubmit={submit}>
@@ -1357,7 +1357,7 @@ function DiffView({ raw }: { raw: string }) {
   } catch {
     d = null;
   }
-  if (!d || (typeof d === 'object' && Object.keys(d).length === 0)) return <span className="muted small">—</span>;
+  if (!d || (typeof d === 'object' && Object.keys(d).length === 0)) return <span className="muted small">{t.audit.noChange}</span>;
   const fields = t.fields as Record<string, string>;
   const label = (k: string) => {
     const base = k.replace(/(En|Ar)$/, '');

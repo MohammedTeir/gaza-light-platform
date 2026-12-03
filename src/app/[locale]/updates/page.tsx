@@ -21,12 +21,12 @@ export default async function UpdatesPage({ params }: LocaleParams) {
         {updates.length === 0 && <div className="empty" style={{ marginBlockStart: '2rem' }}><p>{t.updates.empty}</p></div>}
         {updates.map((u) => (
           <article key={u.id} className="entry" id={u.slug}>
+            <h2 className="entry-title">{pick(u, 'title', locale)}</h2>
             <div className="meta">
               <time dateTime={u.eventDate}>{formatDate(u.eventDate, locale)}</time>
               <span className="chip">{u.kind === 'distribution' ? t.updates.distribution : t.updates.dispatch}</span>
               <span>{t.regions[u.region]}</span>
             </div>
-            <h2 className="entry-title">{pick(u, 'title', locale)}</h2>
             {pick(u, 'body', locale)
               .split(/\n{2,}/)
               .map((para, i) => (

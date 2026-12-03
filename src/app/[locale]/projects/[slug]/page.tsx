@@ -35,13 +35,13 @@ export default async function ProjectPage({ params }: P) {
   return (
     <article className="wrap">
       <header className="page-head" style={{ paddingInline: 0 }}>
-        <div className="meta">
-          {pillar && <Link href={`/${locale}/pillars/${pillar.slug}`}>{pick(pillar, 'title', locale)}</Link>}
-          <span className="chip">{t.projects.status[p.status]}</span>
-          {p.verified && <span className="chip" style={{ color: 'var(--olive)' }}>✓ {t.projects.verified} · {formatDate(p.verifiedAt, locale)}</span>}
-        </div>
         <h1>{pick(p, 'title', locale)}</h1>
         <span className="heading-rule" aria-hidden />
+        <ul className="inline-list meta">
+          {pillar && <li><Link href={`/${locale}/pillars/${pillar.slug}`}>{pick(pillar, 'title', locale)}</Link></li>}
+          <li><span className="chip">{t.projects.status[p.status]}</span></li>
+          {p.verified && <li><span className="chip" style={{ color: 'var(--olive)' }}>{t.verifiedOn.replace('{date}', formatDate(p.verifiedAt, locale))}</span></li>}
+        </ul>
         <p style={{ fontSize: 'var(--step-1)' }}>{pick(p, 'summary', locale)}</p>
         <FundingBar p={p} locale={locale} t={t} />
         {canSupport &&

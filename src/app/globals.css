@@ -32,6 +32,13 @@
   --space-3: 1.5rem;
   --space-4: 2rem;
   --space-6: 3rem;
+  /* Fluid paddings (tokens, so every spacing value comes from this block). */
+  --space-hero: clamp(4rem, 12vw, 9rem);
+  --space-head: clamp(3rem, 8vw, 6rem);
+  --space-panel: clamp(1.5rem, 4vw, 3rem);
+  --space-half: 0.25rem;
+  /* Light text on olive/clay buttons; QR backing. Warm, not pure white. */
+  --on-accent: #fffdf8;
   --section: clamp(4rem, 10vw, 8rem);
   --radius: 6px;
   --measure: 36rem; /* ≈ 65–75 characters of body text */
@@ -51,6 +58,10 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+html,
+body {
+  overflow-x: clip;
 }
 html {
   -webkit-text-size-adjust: 100%;
@@ -205,7 +216,7 @@ bdi.ltr {
   }
 }
 .page-head {
-  padding-block: clamp(3rem, 8vw, 6rem) var(--space-4);
+  padding-block: var(--space-head) var(--space-4);
 }
 .page-head p {
   font-size: var(--step-1);
@@ -297,7 +308,7 @@ p.small,
   color: var(--ink);
   text-decoration: none;
   font-size: var(--step--1);
-  padding-block: 0.5rem;
+  padding-block: var(--space-1);
   border-block-end: 2px solid transparent;
 }
 .nav-list a[aria-current='page'] {
@@ -363,7 +374,7 @@ p.small,
 .status-strip .wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--space-half) var(--space-2);
   padding-block: 0.55rem;
   align-items: center;
 }
@@ -384,7 +395,7 @@ p.small,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-1);
   min-block-size: 2.75rem;
   padding: 0.6rem 1.25rem;
   border-radius: var(--radius);
@@ -398,10 +409,17 @@ p.small,
 }
 .btn-primary {
   background: var(--olive);
-  color: #fff;
+  color: var(--on-accent);
 }
-.btn-primary:hover {
+.btn-primary:hover,
+.btn-primary:active {
   background: var(--olive-deep);
+}
+.btn:active:not([disabled]) {
+  transform: translateY(1px);
+}
+.btn-secondary:active {
+  background: var(--sand);
 }
 .btn-secondary {
   background: transparent;
@@ -410,7 +428,7 @@ p.small,
 }
 .btn-danger {
   background: var(--clay);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn[disabled] {
   opacity: 0.6;
@@ -419,7 +437,7 @@ p.small,
 
 /* ---------- hero ---------- */
 .hero {
-  padding-block: clamp(4rem, 12vw, 9rem) clamp(3rem, 8vw, 6rem);
+  padding-block: var(--space-hero) var(--space-head);
 }
 .hero .vision {
   font-family: var(--font-display);
@@ -483,7 +501,7 @@ p.small,
 }
 .deflist > div {
   display: grid;
-  gap: 0.25rem var(--space-3);
+  gap: var(--space-half) var(--space-3);
   padding-block: var(--space-2);
   border-block-start: 1px solid var(--line);
 }
@@ -509,7 +527,7 @@ p.small,
   background: var(--paper-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: clamp(1.5rem, 4vw, 3rem);
+  padding: var(--space-panel);
   margin-block-end: var(--space-6);
 }
 @media (min-width: 52rem) {
@@ -714,6 +732,7 @@ textarea.input {
   border: 1px solid var(--ink-soft);
   border-radius: var(--radius);
   padding: 0.65rem 0.85rem;
+  line-height: 1.4;
   min-block-size: 2.75rem;
   inline-size: 100%;
 }
@@ -723,7 +742,7 @@ textarea.input {
 }
 .input[aria-invalid='true'] {
   border-color: var(--clay);
-  border-width: 2px;
+  box-shadow: inset 0 0 0 1px var(--clay); /* thicker look without changing the border width */
 }
 .check {
   display: grid;
@@ -741,7 +760,7 @@ textarea.input {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-1);
   border: 0;
   padding: 0;
   margin: 0;
@@ -822,7 +841,7 @@ table.data th.num {
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--space-half) var(--space-2);
   color: var(--ink-soft);
   font-size: var(--step--1);
   margin-block-end: var(--space-1);
@@ -975,7 +994,7 @@ table.data th.num {
   background: none;
   border: 0;
   border-block-end: 2px solid transparent;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem var(--space-2);
   cursor: pointer;
   color: var(--ink-soft);
 }
@@ -993,7 +1012,7 @@ table.data th.num {
     display: none !important;
   }
   body {
-    background: #fff;
+    background: none;
   }
 }
 
@@ -1113,4 +1132,14 @@ table.data th.num {
 }
 .media-card .chip[data-state='pending'] {
   color: var(--dawn-text);
+}
+
+/* Inline lists replace middle-dot strings (links, contacts, figures). */
+.inline-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-half) var(--space-3);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-2);
 }
