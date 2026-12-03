@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "opennextjs-cloudflare build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "typecheck": "tsc --noEmit",
@@ -22,7 +22,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply gaza-light-db --remote",
     "admin:create": "node scripts/create-admin.mjs",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv env.d.ts",
-    "admin:reset-mfa": "node scripts/reset-mfa.mjs"
+    "admin:reset-mfa": "node scripts/reset-mfa.mjs",
+    "build:next": "next build"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
