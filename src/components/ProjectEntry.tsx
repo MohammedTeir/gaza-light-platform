@@ -3,6 +3,7 @@ import type { Dictionary } from '@/i18n/dictionaries/en';
 import { pick, type Locale } from '@/i18n/config';
 import type { PublicProject } from '@/server/services/content';
 import { formatMoney } from '@/lib/format';
+import { MediaImage } from './Media';
 
 export function FundingBar({ p, locale, t }: { p: PublicProject; locale: Locale; t: Dictionary }) {
   if (!p.fundingGoalCents) return null;
@@ -21,8 +22,14 @@ export function FundingBar({ p, locale, t }: { p: PublicProject; locale: Locale;
 }
 
 export function ProjectEntry({ project: p, locale, t }: { project: PublicProject; locale: Locale; t: Dictionary }) {
+  const cover = p.media.find((m) => m.role === 'cover' && m.kind === 'image');
   return (
-    <article className="entry">
+    <article className={cover ? 'entry entry-with-cover' : 'entry'}>
+      {cover && (
+        <div className="entry-cover">
+          <MediaImage m={cover} locale={locale} sizes="(min-width: 48rem) 16rem, 100vw" preferThumb />
+        </div>
+      )}
       <div className="meta">
         <span className="chip">{t.projects.status[p.status]}</span>
         {p.verified && <span className="chip" style={{ color: 'var(--olive)' }}>✓ {t.projects.verified}</span>}

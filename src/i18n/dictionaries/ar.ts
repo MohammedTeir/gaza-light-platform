@@ -167,6 +167,11 @@ const ar: Dictionary = {
     region: 'المنطقة',
     msStatus: { pending: 'لم تبدأ', in_progress: 'قيد التنفيذ', done: 'مكتملة' },
   },
+  media: {
+    gallery: 'صور وفيديو',
+    videoFallback: 'لا يستطيع متصفحك تشغيل هذا الفيديو.',
+    openFull: 'افتح الصورة بالحجم الكامل',
+  },
   regions: {
     north_gaza: 'شمال غزة',
     gaza_city: 'مدينة غزة',

@@ -6,6 +6,7 @@ import { getDictionary, isLocale, pick } from '@/i18n/config';
 import { getPillars, getProjects } from '@/lib/data';
 import { formatDate } from '@/lib/format';
 import { FundingBar } from '@/components/ProjectEntry';
+import { MediaGallery, MediaImage } from '@/components/Media';
 
 type P = { params: Promise<{ locale: string; slug: string }> };
 
@@ -27,6 +28,8 @@ export default async function ProjectPage({ params }: P) {
   if (!p) return <NotFoundView locale={locale} />;
   const pillar = (await getPillars()).find((x) => x.id === p.pillarId);
   const objectives = locale === 'ar' ? p.objectivesAr : p.objectivesEn;
+  const cover = p.media.find((m) => m.role === 'cover' && m.kind === 'image');
+  const gallery = p.media.filter((m) => m !== cover);
   return (
     <article className="wrap">
       <header className="page-head" style={{ paddingInline: 0 }}>
@@ -40,6 +43,14 @@ export default async function ProjectPage({ params }: P) {
         <p style={{ fontSize: 'var(--step-1)' }}>{pick(p, 'summary', locale)}</p>
         <FundingBar p={p} locale={locale} t={t} />
       </header>
+      {cover && (
+        <figure className="media-cover">
+          <MediaImage m={cover} locale={locale} sizes="(min-width: 72rem) 72rem, 100vw" eager />
+          {(locale === 'ar' ? cover.captionAr || cover.captionEn : cover.captionEn || cover.captionAr) && (
+            <figcaption>{locale === 'ar' ? cover.captionAr || cover.captionEn : cover.captionEn || cover.captionAr}</figcaption>
+          )}
+        </figure>
+      )}
       <dl className="deflist">
         <div>
           <dt>{t.projects.region}</dt>
@@ -57,6 +68,11 @@ export default async function ProjectPage({ params }: P) {
           <h2>{t.projects.objectives}</h2>
           <ul>{objectives.map((o) => <li key={o}>{o}</li>)}</ul>
         </section>
+      )}
+      {gallery.length > 0 && (
+        <div style={{ paddingBlockStart: 'var(--space-6)' }}>
+          <MediaGallery items={gallery} locale={locale} t={t} />
+        </div>
       )}
       {p.milestones.length > 0 && (
         <section className="section">

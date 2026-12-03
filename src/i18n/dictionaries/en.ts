@@ -163,6 +163,11 @@ const en = {
     region: 'Region',
     msStatus: { pending: 'Pending', in_progress: 'In progress', done: 'Done' },
   },
+  media: {
+    gallery: 'Photos and video',
+    videoFallback: 'Your browser cannot play this video.',
+    openFull: 'Open the full-size photo',
+  },
   regions: {
     north_gaza: 'North Gaza',
     gaza_city: 'Gaza City',

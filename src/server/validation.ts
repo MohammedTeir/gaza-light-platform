@@ -1,7 +1,7 @@
 /** Zod schemas for every API input. Strict objects: unknown keys are rejected. */
 import { z } from 'zod';
 import { CONFIRM_PHRASES } from '../lib/confirm';
-import { ADMIN_ROLES, EIN_STATUSES, EXEMPT_STATUSES, MILESTONE_STATUSES, PROJECT_STATUSES, PUBLISH_STATUSES, REGIONS } from './db/schema';
+import { ADMIN_ROLES, EIN_STATUSES, EXEMPT_STATUSES, MEDIA_KINDS, MEDIA_ROLES, MILESTONE_STATUSES, PROJECT_STATUSES, PUBLISH_STATUSES, REGIONS } from './db/schema';
 
 const slug = z.string().trim().min(2).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'lowercase-kebab-case');
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
@@ -186,4 +186,29 @@ export const adminUserInput = z.strictObject({
 export const adminUserPatch = z.strictObject({
   role: z.enum(ADMIN_ROLES).optional(),
   active: z.boolean().optional(),
+});
+
+/* Media (photos / video). Files themselves are sent as raw bodies, not JSON. */
+export const mediaCreateInput = z.strictObject({
+  parentType: z.enum(['project', 'field_update']),
+  parentId: reqText(64),
+  kind: z.enum(MEDIA_KINDS),
+  sizeBytes: z.number().int().min(1).max(200 * 1024 * 1024),
+});
+
+export const mediaPatchInput = z.strictObject({
+  altEn: text(300).optional(),
+  altAr: text(300).optional(),
+  captionEn: text(500).nullable().optional(),
+  captionAr: text(500).nullable().optional(),
+  role: z.enum(MEDIA_ROLES).optional(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
+  privacyConfirmed: z.boolean().optional(),
+});
+
+export const mediaCompleteInput = z.strictObject({
+  parts: z
+    .array(z.strictObject({ partNumber: z.number().int().min(1).max(10_000), etag: z.string().min(1).max(200) }))
+    .min(1)
+    .max(100),
 });

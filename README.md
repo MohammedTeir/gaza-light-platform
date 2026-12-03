@@ -134,7 +134,7 @@ npm run dev                                    # next dev with D1/KV bindings vi
 # or, closest to production (the real Worker in workerd):
 npm run preview                                # opennextjs-cloudflare build + preview (:8787)
 
-npm test                                       # 69 tests: unit + API integration on Miniflare D1/KV
+npm test                                       # 86 tests: unit + API integration on Miniflare D1/KV
 npm run typecheck
 ```
 
@@ -146,6 +146,7 @@ Without Upstash credentials, local development uses an in-memory Redis stand-in.
 ```bash
 wrangler d1 create gaza-light-db               # copy database_id into wrangler.toml
 wrangler kv namespace create CACHE             # copy id into wrangler.toml
+wrangler r2 bucket create gaza-light-media     # photos and video (R2 must be enabled on the account)
 npm run db:migrate:remote                     # if a migration changes public content, bump CACHE_VERSION in src/server/cache/kv.ts
 wrangler secret put HASH_PEPPER          # openssl rand -hex 32
 wrangler secret put MFA_ENCRYPTION_KEY   # openssl rand -base64 32 (encrypts TOTP secrets)
@@ -173,7 +174,23 @@ domain: gazalight.org**). Point the Stripe webhook at `/api/webhooks/stripe`.
 
 ---
 
-## 5. Security & privacy checklist
+## 5. Photos and video
+
+Editors attach photos and video to **projects** and **field updates** in the portal (edit a saved item →
+"Photos and video").
+- **Photos:** resized in the browser to at most 2000 px and saved as JPEG (plus a 640 px thumbnail), then
+  sanitized again on the server. Up to 8 MB.
+- **Video:** MP4 or MOV, up to 200 MB, uploaded in 8 MB parts (R2 multipart), sanitized on the server
+  without re-encoding. A preview frame is captured in the browser after upload.
+- **Display:** a project can have one cover photo, shown on its page and in the project list. Other files
+  form a gallery. Video loads nothing until the visitor presses play.
+- **Storage:** Cloudflare R2. Stream was considered, but R2 is cheaper, needs no extra service and works in
+  local tests. Videos are served as uploaded, not transcoded, so ask field staff for 720p/1080p H.264 MP4.
+  iPhone HEVC video may not play in some browsers.
+- **Captions:** there are no caption tracks yet (axe lists `video-caption` for review). Describe each video
+  in its alt text and caption.
+
+## 6. Security & privacy checklist
 
 - [x] Strict Zod validation on every input (unknown keys rejected)
 - [x] CSRF: `SameSite=Strict` session cookie plus an Origin/Host check on all unsafe methods
@@ -205,10 +222,19 @@ domain: gazalight.org**). Point the Stripe webhook at `/api/webhooks/stripe`.
 - [x] Secrets guard: production refuses admin/waitlist with missing, weak or example secrets (names only reported)
 - [x] Unknown URLs: middleware serves a server-rendered localized 404 (HTTP 404) instead of Next's empty
       `notFound()` shell; unknown pillar/project slugs render the same page with `noindex`
+- [x] Media (photos/video): sanitized on the server, not only in the browser. JPEG uses an allowlist of
+      segments: EXIF/GPS/XMP, ICC, IPTC, comments and anything after the image end (motion photos) are dropped.
+      MP4/MOV metadata boxes (`udta`, `meta`, `uuid`) are blanked in place, so no sample offsets move. Files
+      with timed-metadata, GPS or subtitle tracks, fragmented files and unknown structures are refused. A
+      file is public only when an editor confirms the privacy checklist with alt text in both languages AND
+      its parent is public, including the field-update delay; this is re-checked against D1 on every
+      request. The bucket is private, and files are served with `sandbox` CSP, `nosniff` and byte ranges.
+      Uploads, edits, confirmations, rejections and deletions are audited; deleting a project or update
+      deletes its files.
 - [x] Confidential records: Form SS-4 is never handled; the incorporator's personal email and phone from
       the filing are deliberately excluded
 
-## 6. Next steps
+## 7. Next steps
 
 - **First deploy checks on the real Worker:** `/api/health` shows `secretsConfigured: true`, both locales
   render, an unknown URL returns 404, admin sign-in with 2FA works, and Turnstile works on the waitlist.

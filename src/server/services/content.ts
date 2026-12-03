@@ -3,13 +3,18 @@ import { and, asc, desc, eq, lte } from 'drizzle-orm';
 import { fieldUpdates, financialReports, pillars, projectMilestones, projects, type FieldUpdate, type FinancialReport, type Pillar, type Project, type ProjectMilestone } from '../db/schema';
 import { cached, CACHE_KEYS } from '../cache/kv';
 import type { AppContext } from '../context';
+import { publicMediaFor, type PublicMedia } from './media';
 
 export type PublicProject = Omit<Project, 'objectivesEn' | 'objectivesAr'> & {
   objectivesEn: string[];
   objectivesAr: string[];
   milestones: ProjectMilestone[];
   pillarSlug: string;
+  /** Ready, privacy-confirmed photos and video (the file route re-checks visibility). */
+  media: PublicMedia[];
 };
+
+export type PublicFieldUpdate = FieldUpdate & { media: PublicMedia[] };
 
 const parseList = (s: string): string[] => {
   try {
@@ -34,12 +39,14 @@ export function listProjects(ctx: AppContext): Promise<PublicProject[]> {
       ctx.db.select({ id: pillars.id, slug: pillars.slug }).from(pillars),
     ]);
     const pillarSlug = new Map(ps.map((p) => [p.id, p.slug]));
+    const media = await publicMediaFor(ctx, 'project', rows.map((p) => p.id));
     return rows.map((p) => ({
       ...p,
       objectivesEn: parseList(p.objectivesEn),
       objectivesAr: parseList(p.objectivesAr),
       milestones: ms.filter((m) => m.projectId === p.id),
       pillarSlug: pillarSlug.get(p.pillarId) ?? '',
+      media: media.get(p.id) ?? [],
     }));
   });
 }
@@ -49,16 +56,18 @@ export function listProjects(ctx: AppContext): Promise<PublicProject[]> {
  * The delay is re-applied at read time, so a cached list can never leak an
  * event that is still inside the operational-safety window.
  */
-export async function listFieldUpdates(ctx: AppContext): Promise<FieldUpdate[]> {
+export async function listFieldUpdates(ctx: AppContext): Promise<PublicFieldUpdate[]> {
   const delayH = Number(ctx.env.FIELD_PUBLISH_DELAY_HOURS ?? '72') || 72;
-  const rows = await cached(ctx.kv, CACHE_KEYS.updates, 600, () =>
-    ctx.db
+  const rows = await cached(ctx.kv, CACHE_KEYS.updates, 600, async () => {
+    const list = await ctx.db
       .select()
       .from(fieldUpdates)
       .where(and(eq(fieldUpdates.status, 'published'), lte(fieldUpdates.publishedAt, new Date().toISOString())))
       .orderBy(desc(fieldUpdates.eventDate))
-      .limit(100),
-  );
+      .limit(100);
+    const media = await publicMediaFor(ctx, 'field_update', list.map((u) => u.id));
+    return list.map((u) => ({ ...u, media: media.get(u.id) ?? [] }));
+  });
   const cutoff = Date.now() - delayH * 3600_000;
   return rows.filter((u) => Date.parse(`${u.eventDate}T00:00:00Z`) <= cutoff).map((u) => ({ ...u, piiFlags: '[]', createdBy: null }));
 }

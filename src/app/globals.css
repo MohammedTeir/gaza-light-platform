@@ -993,3 +993,121 @@ table.data th.num {
     background: #fff;
   }
 }
+
+/* ---------- Media: photos and video (public) ---------- */
+.media-cover {
+  margin: 0 0 var(--space-4);
+}
+.media-cover img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 34rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--sand);
+}
+.media-cover figcaption,
+.media-figure figcaption {
+  margin-block-start: 0.5rem;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  max-inline-size: var(--measure);
+}
+.media-gallery {
+  margin-block: var(--space-3);
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-3);
+}
+.media-figure {
+  margin: 0;
+}
+.media-figure img,
+.media-figure video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--sand);
+}
+.media-figure video {
+  object-fit: contain;
+  background: var(--ink);
+}
+.media-figure a {
+  display: block;
+  border-radius: var(--radius);
+}
+.entry-with-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+}
+.entry-cover img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--sand);
+}
+@media (min-width: 48rem) {
+  .entry-with-cover {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .entry-with-cover > :not(.entry-cover) {
+    grid-column: 2;
+  }
+  .entry-cover {
+    grid-row: 1 / span 4;
+  }
+}
+
+/* ---------- Media manager (admin) ---------- */
+.media-admin {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.media-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+}
+@media (min-width: 40rem) {
+  .media-card {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
+.media-preview img,
+.media-preview video {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--sand);
+}
+.media-preview video {
+  object-fit: contain;
+  background: var(--ink);
+}
+.media-card .chip[data-state='ok'] {
+  color: var(--olive);
+}
+.media-card .chip[data-state='pending'] {
+  color: var(--dawn-text);
+}

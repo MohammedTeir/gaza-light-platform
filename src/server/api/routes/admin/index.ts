@@ -7,7 +7,7 @@
  */
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { desc, eq, lt } from 'drizzle-orm';
+import { and, asc, count, desc, eq, lt, ne } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { AppEnv } from '../../types';
 import { json } from '../../validate';
@@ -19,6 +19,9 @@ import {
   fieldUpdateInput,
   financialReportInput,
   loginInput,
+  mediaCompleteInput,
+  mediaCreateInput,
+  mediaPatchInput,
   mfaCodeInput,
   networkConfigInput,
   pillarInput,
@@ -32,6 +35,7 @@ import {
   cryptoTransactions,
   fieldUpdates,
   financialReports,
+  mediaAssets,
   organizationStatus,
   pillars,
   projectMilestones,
@@ -66,6 +70,8 @@ import { verifyOnChain } from '../../../services/crypto/verify';
 import { toCsv } from '../../../services/waitlist';
 import { NoticeError, noticeProgress, sendNoticeBatch } from '../../../services/notice';
 import { isProduction } from '../../../context';
+import { sanitizeJpeg } from '../../../media/jpeg';
+import { bucket, deleteMediaOf, deleteObjects, finalizeVideo, keyFor, MEDIA_LIMITS, serveObject, VARIANTS, variantKey, variantMime, type Variant } from '../../../services/media';
 
 type C = Context<AppEnv>;
 
@@ -270,6 +276,7 @@ const projectRoutes = new Hono<AppEnv>()
     const before = (await c.var.ctx.db.select().from(projects).where(eq(projects.id, id)).limit(1))[0];
     if (!before) return c.json({ error: 'NOT_FOUND' }, 404);
     if (before.published) return c.json({ error: 'UNPUBLISH_FIRST' }, 409);
+    await removeMediaOf(c, 'project', id);
     await c.var.ctx.db.delete(projects).where(eq(projects.id, id));
     await audit(c, 'project.delete', 'projects', id, before, null);
     return c.json({ ok: true });
@@ -316,6 +323,7 @@ const updateRoutes = new Hono<AppEnv>()
     const id = c.req.param('id');
     const before = (await c.var.ctx.db.select().from(fieldUpdates).where(eq(fieldUpdates.id, id)).limit(1))[0];
     if (!before) return c.json({ error: 'NOT_FOUND' }, 404);
+    await removeMediaOf(c, 'field_update', id);
     await c.var.ctx.db.delete(fieldUpdates).where(eq(fieldUpdates.id, id));
     await audit(c, 'field_update.delete', 'field_updates', id, before, null);
     return c.json({ ok: true });
@@ -543,6 +551,230 @@ const userRoutes = new Hono<AppEnv>()
     return c.json({ ok: true });
   });
 
+
+/* ------------------------------------------------------------------ */
+/* Media: photos and video for projects / field updates                 */
+/* ------------------------------------------------------------------ */
+/** Admin view of an asset: never exposes storage keys or upload ids. */
+const adminMedia = (a: typeof mediaAssets.$inferSelect) => {
+  const { mainKey, thumbKey, posterKey, uploadId, uploadKey, ...rest } = a;
+  void uploadId;
+  void uploadKey;
+  return { ...rest, hasMain: !!mainKey, hasThumb: !!thumbKey, hasPoster: !!posterKey };
+};
+
+async function removeMediaOf(c: C, by: 'project' | 'field_update', parentId: string) {
+  for (const a of await deleteMediaOf(c.var.ctx, by, parentId)) await audit(c, 'media.delete', 'media_assets', a.id, adminMedia(a), null);
+}
+
+async function loadAsset(c: C) {
+  return (await c.var.ctx.db.select().from(mediaAssets).where(eq(mediaAssets.id, c.req.param('id')!)).limit(1))[0] ?? null;
+}
+
+/** Reads a raw request body, refusing anything larger than `max` (checked before and after reading). */
+async function rawBody(c: C, max: number): Promise<Uint8Array | null> {
+  const declared = Number(c.req.header('content-length') ?? 'NaN');
+  if (!Number.isFinite(declared) || declared <= 0 || declared > max) return null;
+  const buf = new Uint8Array(await c.req.arrayBuffer());
+  return buf.length > 0 && buf.length <= max ? buf : null;
+}
+
+async function rejectUpload(c: C, a: typeof mediaAssets.$inferSelect, error: string, detail?: string) {
+  await audit(c, 'media.rejected', 'media_assets', a.id, null, { kind: a.kind, error, detail: detail ?? null });
+  return c.json({ error, detail }, 422);
+}
+
+const mediaRoutes = new Hono<AppEnv>()
+  .get('/', requirePerm('content:read'), async (c) => {
+    const type = c.req.query('parentType');
+    const pid = c.req.query('parentId') ?? '';
+    const col = type === 'project' ? mediaAssets.projectId : type === 'field_update' ? mediaAssets.fieldUpdateId : null;
+    if (!col || !pid) return c.json({ error: 'BAD_REQUEST' }, 400);
+    const rows = await c.var.ctx.db.select().from(mediaAssets).where(eq(col, pid)).orderBy(asc(mediaAssets.sortOrder), asc(mediaAssets.createdAt));
+    return c.json({ items: rows.map(adminMedia), limits: MEDIA_LIMITS, available: !!bucket(c.var.ctx) });
+  })
+  .post('/', requirePerm('content:write'), json(mediaCreateInput), async (c) => {
+    const b = bucket(c.var.ctx);
+    if (!b) return c.json({ error: 'MEDIA_UNAVAILABLE' }, 503);
+    const v = c.req.valid('json');
+    const db = c.var.ctx.db;
+    const parent =
+      v.parentType === 'project'
+        ? (await db.select({ id: projects.id }).from(projects).where(eq(projects.id, v.parentId)).limit(1))[0]
+        : (await db.select({ id: fieldUpdates.id }).from(fieldUpdates).where(eq(fieldUpdates.id, v.parentId)).limit(1))[0];
+    if (!parent) return c.json({ error: 'NOT_FOUND' }, 404);
+    const col = v.parentType === 'project' ? mediaAssets.projectId : mediaAssets.fieldUpdateId;
+    const [{ n }] = (await db.select({ n: count() }).from(mediaAssets).where(eq(col, v.parentId))) as [{ n: number }];
+    if (n >= MEDIA_LIMITS.maxPerParent) return c.json({ error: 'MEDIA_LIMIT_REACHED', max: MEDIA_LIMITS.maxPerParent }, 409);
+    if (v.kind === 'image' && v.sizeBytes > MEDIA_LIMITS.imageBytes) return c.json({ error: 'FILE_TOO_LARGE', max: MEDIA_LIMITS.imageBytes }, 413);
+    if (v.kind === 'video' && v.sizeBytes > MEDIA_LIMITS.videoBytes) return c.json({ error: 'FILE_TOO_LARGE', max: MEDIA_LIMITS.videoBytes }, 413);
+
+    const id = newId('med');
+    let uploadId: string | null = null;
+    let uploadKey: string | null = null;
+    if (v.kind === 'video') {
+      uploadKey = keyFor(id, 'upload');
+      uploadId = (await b.createMultipartUpload(uploadKey)).uploadId;
+    }
+    const [row] = await db
+      .insert(mediaAssets)
+      .values({
+        id,
+        projectId: v.parentType === 'project' ? v.parentId : null,
+        fieldUpdateId: v.parentType === 'field_update' ? v.parentId : null,
+        kind: v.kind,
+        mime: v.kind === 'image' ? 'image/jpeg' : 'video/mp4',
+        sizeBytes: v.sizeBytes,
+        sortOrder: n,
+        uploadId,
+        uploadKey,
+        createdBy: c.var.session!.email,
+      })
+      .returning();
+    await audit(c, 'media.create', 'media_assets', id, null, adminMedia(row!));
+    return c.json({ item: adminMedia(row!), partBytes: MEDIA_LIMITS.partBytes }, 201);
+  })
+  .put('/:id/parts/:n', requirePerm('content:write'), async (c) => {
+    const a = await loadAsset(c);
+    const b = bucket(c.var.ctx);
+    if (!a) return c.json({ error: 'NOT_FOUND' }, 404);
+    if (!b) return c.json({ error: 'MEDIA_UNAVAILABLE' }, 503);
+    if (a.kind !== 'video' || a.status !== 'uploading' || !a.uploadId || !a.uploadKey) return c.json({ error: 'NOT_UPLOADING' }, 409);
+    const n = Number(c.req.param('n'));
+    const total = Math.ceil(a.sizeBytes / MEDIA_LIMITS.partBytes);
+    if (!Number.isInteger(n) || n < 1 || n > total) return c.json({ error: 'BAD_PART' }, 400);
+    const expected = n < total ? MEDIA_LIMITS.partBytes : a.sizeBytes - (total - 1) * MEDIA_LIMITS.partBytes;
+    const body = await rawBody(c, expected);
+    if (!body || body.length !== expected) return c.json({ error: 'BAD_PART_SIZE', expected }, 400);
+    const part = await b.resumeMultipartUpload(a.uploadKey, a.uploadId).uploadPart(n, body);
+    return c.json({ partNumber: part.partNumber, etag: part.etag });
+  })
+  .post('/:id/complete', requirePerm('content:write'), json(mediaCompleteInput), async (c) => {
+    const a = await loadAsset(c);
+    const b = bucket(c.var.ctx);
+    if (!a) return c.json({ error: 'NOT_FOUND' }, 404);
+    if (!b) return c.json({ error: 'MEDIA_UNAVAILABLE' }, 503);
+    if (a.kind !== 'video' || a.status !== 'uploading' || !a.uploadId || !a.uploadKey) return c.json({ error: 'NOT_UPLOADING' }, 409);
+    const { parts } = c.req.valid('json');
+    const total = Math.ceil(a.sizeBytes / MEDIA_LIMITS.partBytes);
+    const sorted = [...parts].sort((x, y) => x.partNumber - y.partNumber);
+    if (sorted.length !== total || sorted.some((p, i) => p.partNumber !== i + 1)) return c.json({ error: 'BAD_PART' }, 400);
+    let obj: R2Object;
+    try {
+      obj = await b.resumeMultipartUpload(a.uploadKey, a.uploadId).complete(sorted);
+    } catch {
+      return c.json({ error: 'UPLOAD_INCOMPLETE' }, 400);
+    }
+    if (obj.size !== a.sizeBytes || obj.size > MEDIA_LIMITS.videoBytes) {
+      await b.delete(a.uploadKey);
+      await c.var.ctx.db.delete(mediaAssets).where(eq(mediaAssets.id, a.id));
+      return rejectUpload(c, a, 'FILE_TOO_LARGE');
+    }
+    const r = await finalizeVideo(b, a.id, a.uploadKey, obj.size);
+    if (!r.ok) {
+      await c.var.ctx.db.delete(mediaAssets).where(eq(mediaAssets.id, a.id));
+      return rejectUpload(c, a, r.error, r.detail);
+    }
+    const [after] = await c.var.ctx.db
+      .update(mediaAssets)
+      .set({
+        status: 'ready',
+        mime: r.mime,
+        mainKey: r.key,
+        uploadId: null,
+        uploadKey: null,
+        sanitizeReport: JSON.stringify({ removed: r.removed, tracks: r.tracks }),
+        updatedAt: nowIso(),
+      })
+      .where(eq(mediaAssets.id, a.id))
+      .returning();
+    await audit(c, 'media.upload_complete', 'media_assets', a.id, adminMedia(a), adminMedia(after!));
+    return c.json({ item: adminMedia(after!) });
+  })
+  .put('/:id/file/:variant', requirePerm('content:write'), async (c) => {
+    const a = await loadAsset(c);
+    const b = bucket(c.var.ctx);
+    const variant = c.req.param('variant') as Variant;
+    if (!a) return c.json({ error: 'NOT_FOUND' }, 404);
+    if (!b) return c.json({ error: 'MEDIA_UNAVAILABLE' }, 503);
+    const allowed = a.kind === 'image' ? variant === 'main' || variant === 'thumb' : variant === 'poster';
+    if (!VARIANTS.includes(variant) || !allowed) return c.json({ error: 'BAD_VARIANT' }, 400);
+    if (variant === 'thumb' && !a.mainKey) return c.json({ error: 'MAIN_FIRST' }, 409);
+    if (a.kind === 'video' && a.status !== 'ready') return c.json({ error: 'NOT_READY' }, 409);
+    const max = variant === 'main' ? MEDIA_LIMITS.imageBytes : MEDIA_LIMITS.thumbBytes;
+    const body = await rawBody(c, max);
+    if (!body) return c.json({ error: 'FILE_TOO_LARGE', max }, 413);
+    const r = sanitizeJpeg(body);
+    if (!r.ok) {
+      if (variant === 'main') await c.var.ctx.db.delete(mediaAssets).where(eq(mediaAssets.id, a.id));
+      return rejectUpload(c, a, r.error);
+    }
+    const maxDim = variant === 'main' ? MEDIA_LIMITS.maxDimension : 1600;
+    if (r.width > maxDim || r.height > maxDim) {
+      if (variant === 'main') await c.var.ctx.db.delete(mediaAssets).where(eq(mediaAssets.id, a.id));
+      return rejectUpload(c, a, 'IMAGE_TOO_LARGE', `${r.width}x${r.height}`);
+    }
+    const key = keyFor(a.id, variant);
+    await b.put(key, r.bytes, { httpMetadata: { contentType: 'image/jpeg' } });
+    const report = { removed: r.removed, trailingBytes: r.trailingBytes };
+    const set =
+      variant === 'main'
+        ? { mainKey: key, status: 'ready' as const, width: r.width, height: r.height, sizeBytes: r.bytes.length, sanitizeReport: JSON.stringify(report) }
+        : variant === 'thumb'
+          ? { thumbKey: key }
+          : { posterKey: key, width: a.width ?? r.width, height: a.height ?? r.height };
+    const [after] = await c.var.ctx.db.update(mediaAssets).set({ ...set, updatedAt: nowIso() }).where(eq(mediaAssets.id, a.id)).returning();
+    await audit(c, variant === 'main' ? 'media.upload_complete' : 'media.upload_variant', 'media_assets', a.id, adminMedia(a), adminMedia(after!));
+    return c.json({ item: adminMedia(after!), removed: r.removed });
+  })
+  .patch('/:id', requirePerm('content:write'), json(mediaPatchInput), async (c) => {
+    const a = await loadAsset(c);
+    if (!a) return c.json({ error: 'NOT_FOUND' }, 404);
+    const v = c.req.valid('json');
+    const next = { ...a, ...v };
+    if (v.role === 'cover' && (!a.projectId || a.kind !== 'image')) return c.json({ error: 'COVER_PROJECT_IMAGE_ONLY' }, 400);
+    const confirming = v.privacyConfirmed === true && !a.privacyConfirmed;
+    if (next.privacyConfirmed) {
+      if (a.status !== 'ready') return c.json({ error: 'NOT_READY' }, 409);
+      if (!next.altEn.trim() || !next.altAr.trim()) return c.json({ error: 'ALT_TEXT_REQUIRED' }, 422);
+      const blockers = publicationBlockers(scanPii(next.altEn, next.altAr, next.captionEn, next.captionAr), false);
+      if (blockers.length) return c.json({ error: 'PII_REVIEW_REQUIRED', findings: blockers }, 422);
+    }
+    const db = c.var.ctx.db;
+    if (v.role === 'cover') {
+      await db.update(mediaAssets).set({ role: 'gallery', updatedAt: nowIso() }).where(and(eq(mediaAssets.projectId, a.projectId!), eq(mediaAssets.role, 'cover'), ne(mediaAssets.id, a.id)));
+    }
+    const privacy =
+      v.privacyConfirmed === undefined
+        ? {}
+        : v.privacyConfirmed
+          ? confirming
+            ? { privacyConfirmedBy: c.var.session!.email, privacyConfirmedAt: nowIso() }
+            : {}
+          : { privacyConfirmedBy: null, privacyConfirmedAt: null };
+    const [after] = await db.update(mediaAssets).set({ ...v, ...privacy, updatedAt: nowIso() }).where(eq(mediaAssets.id, a.id)).returning();
+    const action = confirming ? 'media.privacy_confirm' : v.privacyConfirmed === false && a.privacyConfirmed ? 'media.privacy_revoke' : 'media.update';
+    await audit(c, action, 'media_assets', a.id, adminMedia(a), adminMedia(after!));
+    return c.json({ item: adminMedia(after!) });
+  })
+  .delete('/:id', requirePerm('content:write'), async (c) => {
+    const a = await loadAsset(c);
+    if (!a) return c.json({ error: 'NOT_FOUND' }, 404);
+    await deleteObjects(bucket(c.var.ctx), a);
+    await c.var.ctx.db.delete(mediaAssets).where(eq(mediaAssets.id, a.id));
+    await audit(c, 'media.delete', 'media_assets', a.id, adminMedia(a), null);
+    return c.json({ ok: true });
+  })
+  .get('/:id/file/:variant', requirePerm('content:read'), async (c) => {
+    const a = await loadAsset(c);
+    const b = bucket(c.var.ctx);
+    const variant = c.req.param('variant') as Variant;
+    if (!a || !b || !VARIANTS.includes(variant)) return c.json({ error: 'NOT_FOUND' }, 404);
+    const key = variantKey(a, variant);
+    if (!key) return c.json({ error: 'NOT_FOUND' }, 404);
+    return serveObject(b, key, variantMime(a, variant), c.req.raw, 'private, no-store');
+  });
+
 export const adminRoutes = new Hono<AppEnv>()
   .route('/auth', auth)
   .use('*', async (c, next) => (c.req.path.startsWith('/api/admin/auth/') ? next() : requireAuth(c, next)))
@@ -550,6 +782,7 @@ export const adminRoutes = new Hono<AppEnv>()
   .route('/pillars', pillarRoutes)
   .route('/projects', projectRoutes)
   .route('/field-updates', updateRoutes)
+  .route('/media', mediaRoutes)
   .route('/reports', reportRoutes)
   .route('/crypto', cryptoRoutes)
   .route('/waitlist', waitlistRoutes)

@@ -4,6 +4,7 @@ import { pick } from '@/i18n/config';
 import { getUpdates } from '@/lib/data';
 import { formatDate, formatNumber } from '@/lib/format';
 import { PageHead } from '@/components/Blocks';
+import { MediaGallery } from '@/components/Media';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   return { title: (await resolveLocale(params)).t.updates.title };
@@ -31,6 +32,7 @@ export default async function UpdatesPage({ params }: LocaleParams) {
               .map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
+            <MediaGallery items={u.media} locale={locale} t={t} headingLevel="h4" />
             {(u.beneficiariesCount != null || pick(u, 'itemsSummary', locale)) && (
               <dl className="deflist">
                 {u.beneficiariesCount != null && (

@@ -9,9 +9,10 @@ import { timeStep, totpAt } from '@/server/security/totp';
 export const ORIGIN = 'http://localhost:3000';
 
 export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { noRedis?: boolean; fetch?: typeof fetch } = {}) {
-  const mf = new Miniflare({ modules: true, script: 'export default { fetch: () => new Response("") }', d1Databases: ['DB'], kvNamespaces: ['CACHE'] });
+  const mf = new Miniflare({ modules: true, script: 'export default { fetch: () => new Response("") }', d1Databases: ['DB'], kvNamespaces: ['CACHE'], r2Buckets: ['MEDIA'] });
   const DB = (await mf.getD1Database('DB')) as unknown as D1Database;
   const CACHE = (await mf.getKVNamespace('CACHE')) as unknown as KVNamespace;
+  const MEDIA = (await mf.getR2Bucket('MEDIA')) as unknown as R2Bucket;
   const dir = join(process.cwd(), 'migrations');
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.sql')).sort()) {
     for (const stmt of readFileSync(join(dir, f), 'utf8').split('--> statement-breakpoint')) {
@@ -22,6 +23,7 @@ export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { n
   const env = {
     DB,
     CACHE,
+    MEDIA,
     ENVIRONMENT: 'development',
     SITE_URL: ORIGIN,
     DONATIONS_ENABLED: 'false',
@@ -57,6 +59,22 @@ export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { n
     }
     return { status: res.status, json, headers: res.headers };
   };
+  /** Raw request (binary body / binary response), sharing the cookie jar. */
+  const raw = async (method: string, path: string, body?: Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}) =>
+    app.fetch(
+      new Request(`${ORIGIN}${path}`, {
+        method,
+        headers: {
+          origin: ORIGIN,
+          'cf-connecting-ip': '203.0.113.7',
+          ...(body ? { 'content-type': 'application/octet-stream', 'content-length': String(body.length) } : {}),
+          ...(jar.size ? { cookie: cookieHeader() } : {}),
+          ...headers,
+        },
+        body,
+      }),
+      env,
+    );
   const createUser = async (email: string, role: string, password = 'correct horse battery staple') => {
     await DB.prepare('INSERT INTO admin_users (id, email, name, role, password_hash) VALUES (?, ?, ?, ?, ?)')
       .bind(`usr_${role}_${Math.random().toString(36).slice(2)}`, email, role, role, await hashPassword(password))
@@ -79,7 +97,7 @@ export async function setup(envOverrides: Partial<CloudflareEnv> = {}, opts: { n
     const code = recovery.get(email)!.pop()!;
     return call('POST', '/api/admin/auth/mfa/verify', { code });
   };
-  return { mf, env, DB, CACHE, redis, app, call, createUser, loginAs, secrets, recovery, clearCookie: () => jar.clear(),
+  return { mf, env, DB, CACHE, MEDIA, redis, app, call, raw, createUser, loginAs, secrets, recovery, clearCookie: () => jar.clear(),
     snapshot: () => new Map(jar),
     restore: (m: Map<string, string>) => { jar.clear(); for (const [k, v] of m) jar.set(k, v); } };
 }

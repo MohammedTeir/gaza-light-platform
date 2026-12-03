@@ -12,9 +12,9 @@
  * Bump CACHE_VERSION in the same change as any D1 migration that alters public
  * content or the shape of cached rows. Migrations run outside the app and cannot
  * clear KV, so a new prefix is the only way to stop stale edge copies at deploy.
- * (v2: migrations 0002–0003; v3: 0004 Arabic copy review.)
+ * (v2: migrations 0002–0003; v3: 0004 Arabic copy review; v4: 0005 media on projects/updates.)
  */
-export const CACHE_VERSION = 'v3';
+export const CACHE_VERSION = 'v4';
 const k = (name: string) => `pub:${CACHE_VERSION}:${name}`;
 export const CACHE_KEYS = {
   status: k('status'),
@@ -34,6 +34,7 @@ export const INVALIDATES: Record<string, CacheKey[]> = {
   field_updates: [CACHE_KEYS.updates],
   financial_reports: [CACHE_KEYS.reports],
   crypto_networks: [CACHE_KEYS.networks],
+  media_assets: [CACHE_KEYS.projects, CACHE_KEYS.updates],
 };
 
 export async function cached<T>(kv: KVNamespace | undefined, key: CacheKey, ttlSeconds: number, load: () => Promise<T>): Promise<T> {

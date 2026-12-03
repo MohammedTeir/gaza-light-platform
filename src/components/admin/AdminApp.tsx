@@ -4,7 +4,7 @@
  * admin API, which enforces auth, 2FA, RBAC, validation and audit logging
  * server-side; the role checks here only hide controls a user cannot use.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { can, type Permission } from '@/server/security/rbac';
 import type { AdminRole } from '@/server/db/schema';
@@ -519,6 +519,8 @@ type ResourceDef = {
   canDelete: boolean;
   toForm?: (row: any) => any;
   scan?: boolean;
+  /** Photos and video can be attached to saved rows of this resource. */
+  media?: 'project' | 'field_update';
 };
 
 const REGIONS = ['undisclosed', 'north_gaza', 'gaza_city', 'deir_al_balah', 'khan_younis', 'rafah'] as const;
@@ -551,6 +553,7 @@ const PROJECTS: ResourceDef = {
   title: 'projects',
   writePerm: 'content:write',
   canDelete: true,
+  media: 'project',
   columns: [{ key: 'slug' }, { key: 'titleEn' }, { key: 'status', group: 'projectStatus' }, { key: 'verified' }, { key: 'published' }],
   toForm: (r) => ({ ...r, objectivesEn: safeList(r.objectivesEn), objectivesAr: safeList(r.objectivesAr) }),
   fields: [
@@ -580,6 +583,7 @@ const UPDATES: ResourceDef = {
   writePerm: 'content:write',
   canDelete: true,
   scan: true,
+  media: 'field_update',
   columns: [{ key: 'eventDate' }, { key: 'slug' }, { key: 'titleEn' }, { key: 'kind', group: 'kind' }, { key: 'status', group: 'publish' }],
   fields: [
     { name: 'slug', label: 'slug', type: 'text', ltr: true },
@@ -733,7 +737,11 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(null)}>{t.common.cancel}</button>
           </div>
         </form>
-      ) : (
+      ) : null}
+      {editing && def.media && (
+        editing.id ? <MediaManager parentType={def.media} parentId={editing.id} writable={writable} /> : <p className="muted">{t.media.saveFirst}</p>
+      )}
+      {editing ? null : (
         <>
           {writable && (
             <p>
@@ -817,6 +825,316 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
         />
       )}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Media manager (photos / video on projects and field updates)         */
+/* ------------------------------------------------------------------ */
+type MediaItem = {
+  id: string;
+  kind: 'image' | 'video';
+  status: 'uploading' | 'ready';
+  role: 'gallery' | 'cover';
+  sortOrder: number;
+  mime: string;
+  sizeBytes: number;
+  width: number | null;
+  height: number | null;
+  altEn: string;
+  altAr: string;
+  captionEn: string | null;
+  captionAr: string | null;
+  privacyConfirmed: boolean;
+  privacyConfirmedBy: string | null;
+  sanitizeReport: string;
+  hasMain: boolean;
+  hasThumb: boolean;
+  hasPoster: boolean;
+};
+
+const VIDEO_EXT = /\.(mp4|m4v|mov)$/i;
+const isVideoFile = (f: File) => f.type.startsWith('video/') || VIDEO_EXT.test(f.name);
+
+/** Raw upload (binary body). Same-origin cookies; the server checks Origin, auth, 2FA and RBAC. */
+async function putRaw(path: string, body: Blob): Promise<ApiResult> {
+  const res = await fetch(`/api/admin${path}`, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream' }, body });
+  const text = await res.text();
+  let data: any = text;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    /* ignore */
+  }
+  return { ok: res.ok, status: res.status, data };
+}
+
+/** Decodes a photo and re-encodes it as JPEG (drops all metadata; the server sanitizes again). */
+async function toJpeg(file: File, maxEdge: number, quality: number): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, w, h);
+  g.drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+  if (!blob || blob.type !== 'image/jpeg') throw new Error('UNSUPPORTED_IMAGE');
+  return blob;
+}
+
+/** Grabs a frame from an uploaded video (same-origin, so the canvas is not tainted). */
+async function grabPoster(src: string): Promise<Blob> {
+  const v = document.createElement('video');
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = 'auto';
+  v.src = src;
+  await new Promise<void>((ok, fail) => {
+    v.onloadedmetadata = () => ok();
+    v.onerror = () => fail(new Error('decode'));
+    setTimeout(() => fail(new Error('timeout')), 20000);
+  });
+  v.currentTime = Math.min(1, (v.duration || 2) / 2);
+  await new Promise<void>((ok, fail) => {
+    v.onseeked = () => ok();
+    setTimeout(() => fail(new Error('timeout')), 20000);
+  });
+  const scale = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(v.videoWidth * scale);
+  canvas.height = Math.round(v.videoHeight * scale);
+  canvas.getContext('2d')!.drawImage(v, 0, 0, canvas.width, canvas.height);
+  v.removeAttribute('src');
+  v.load();
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.82));
+  if (!blob) throw new Error('encode');
+  return blob;
+}
+
+function MediaManager({ parentType, parentId, writable }: { parentType: 'project' | 'field_update'; parentId: string; writable: boolean }) {
+  const { t } = useT();
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [available, setAvailable] = useState(true);
+  const [max, setMax] = useState(40);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const load = useCallback(async () => {
+    const r = await api('GET', `/media?parentType=${parentType}&parentId=${encodeURIComponent(parentId)}`);
+    if (r.ok) {
+      setItems(r.data.items);
+      setAvailable(r.data.available);
+      setMax(r.data.limits.maxPerParent);
+    }
+  }, [parentType, parentId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const fail = (r: ApiResult | string) => {
+    setMsg({ ok: false, text: typeof r === 'string' ? ((t.errors as Record<string, string>)[r] ?? r) : errText(t, r) });
+    setProgress(null);
+  };
+
+  async function uploadImage(file: File) {
+    setProgress(fmt(t.media.preparing, { name: file.name }));
+    let main: Blob;
+    let thumb: Blob;
+    try {
+      main = await toJpeg(file, 2000, 0.85);
+      thumb = await toJpeg(file, 640, 0.8);
+    } catch {
+      return fail('UNSUPPORTED_IMAGE');
+    }
+    const c = await api('POST', '/media', { parentType, parentId, kind: 'image', sizeBytes: main.size });
+    if (!c.ok) return fail(c);
+    setProgress(fmt(t.media.uploading, { name: file.name, pct: 50 }));
+    const m = await putRaw(`/media/${c.data.item.id}/file/main`, main);
+    if (!m.ok) return fail(m);
+    await putRaw(`/media/${c.data.item.id}/file/thumb`, thumb);
+    return true;
+  }
+
+  async function uploadVideo(file: File) {
+    const c = await api('POST', '/media', { parentType, parentId, kind: 'video', sizeBytes: file.size });
+    if (!c.ok) return fail(c);
+    const id = c.data.item.id as string;
+    const size = c.data.partBytes as number;
+    const total = Math.ceil(file.size / size);
+    const parts: { partNumber: number; etag: string }[] = [];
+    for (let n = 1; n <= total; n++) {
+      setProgress(fmt(t.media.uploading, { name: file.name, pct: Math.round(((n - 1) / total) * 100) }));
+      const p = await putRaw(`/media/${id}/parts/${n}`, file.slice((n - 1) * size, n * size));
+      if (!p.ok) {
+        await api('DELETE', `/media/${id}`);
+        return fail(p);
+      }
+      parts.push(p.data);
+    }
+    setProgress(t.media.processing);
+    const done = await api('POST', `/media/${id}/complete`, { parts });
+    if (!done.ok) return fail(done);
+    try {
+      const poster = await grabPoster(`/api/admin/media/${id}/file/main`);
+      await putRaw(`/media/${id}/file/poster`, poster);
+    } catch {
+      setMsg({ ok: true, text: t.media.posterFailed });
+    }
+    return true;
+  }
+
+  async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.currentTarget.files ?? [])];
+    e.currentTarget.value = '';
+    setMsg(null);
+    for (const f of files) {
+      const ok = isVideoFile(f) ? await uploadVideo(f) : await uploadImage(f);
+      if (ok !== true) break;
+      setMsg({ ok: true, text: fmt(t.media.uploaded, { name: f.name }) });
+      await load();
+    }
+    setProgress(null);
+    await load();
+  }
+
+  async function move(i: number, d: -1 | 1) {
+    const a = items[i];
+    const b = items[i + d];
+    if (!a || !b) return;
+    await Promise.all([api('PATCH', `/media/${a.id}`, { sortOrder: i + d }), api('PATCH', `/media/${b.id}`, { sortOrder: i })]);
+    await load();
+  }
+
+  return (
+    <section aria-labelledby="media-h" style={{ maxInlineSize: '48rem', marginBlockStart: 'var(--space-6)', paddingBlockStart: 'var(--space-4)', borderBlockStart: '1px solid var(--line)' }}>
+      <h2 id="media-h" style={{ fontSize: 'var(--step-2)' }}>{t.media.title}</h2>
+      <p>{t.media.intro}</p>
+      <div className="notice info">
+        <h3>{t.media.rulesTitle}</h3>
+        <ul>{t.media.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+      </div>
+      <Flash msg={msg} />
+      {!available ? (
+        <p className="muted">{t.media.unavailable}</p>
+      ) : (
+        writable && (
+          <div className="field">
+            <button type="button" className="btn btn-primary" disabled={!!progress || items.length >= max} onClick={() => fileRef.current?.click()}>{t.media.add}</button>
+            <input ref={fileRef} type="file" multiple hidden accept="image/*,.heic,.heif,video/mp4,video/quicktime,.mov,.m4v" onChange={onFiles} />
+            <p className="muted" style={{ marginBlockStart: '.5rem' }}>{t.media.formats}</p>
+            <p className="muted" aria-live="polite">{progress ?? fmt(t.media.count, { n: items.length, max })}</p>
+          </div>
+        )
+      )}
+      <ul className="media-admin">
+        {items.map((m, i) => (
+          <MediaCard key={m.id} m={m} parentType={parentType} writable={writable} first={i === 0} last={i === items.length - 1} onMove={(d) => move(i, d)} onChange={load} onMsg={setMsg} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function MediaCard({ m, parentType, writable, first, last, onMove, onChange, onMsg }: { m: MediaItem; parentType: 'project' | 'field_update'; writable: boolean; first: boolean; last: boolean; onMove: (d: -1 | 1) => void; onChange: () => void; onMsg: (m: Msg) => void }) {
+  const { t } = useT();
+  const base = `/api/admin/media/${m.id}/file`;
+  const report = useMemo(() => {
+    try {
+      return JSON.parse(m.sanitizeReport) as { removed?: string[] };
+    } catch {
+      return {};
+    }
+  }, [m.sanitizeReport]);
+  const removed = (report.removed ?? []).map((r) => t.media.metaNames[r] ?? (m.kind === 'video' ? t.media.metaNames.video : r));
+  const status = m.status !== 'ready' ? t.media.statusUploading : m.privacyConfirmed ? t.media.statusConfirmed : t.media.statusPending;
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const s = (k: string) => String(fd.get(k) ?? '').trim();
+    const body: Record<string, unknown> = {
+      altEn: s('altEn'),
+      altAr: s('altAr'),
+      captionEn: s('captionEn') || null,
+      captionAr: s('captionAr') || null,
+      privacyConfirmed: fd.get('privacyConfirmed') === 'on',
+    };
+    if (parentType === 'project' && m.kind === 'image') body.role = s('role') || 'gallery';
+    const r = await api('PATCH', `/media/${m.id}`, body);
+    onMsg(r.ok ? { ok: true, text: t.common.savedCache } : { ok: false, text: errText(t, r) });
+    onChange();
+  }
+  async function remove() {
+    if (!confirm(t.common.deleteConfirm)) return;
+    const r = await api('DELETE', `/media/${m.id}`);
+    onMsg(r.ok ? { ok: true, text: t.common.deleted } : { ok: false, text: errText(t, r) });
+    onChange();
+  }
+
+  return (
+    <li className="media-card">
+      <div className="media-preview">
+        {m.status === 'ready' && m.kind === 'image' && <img src={`${base}/${m.hasThumb ? 'thumb' : 'main'}`} alt="" width={m.width ?? undefined} height={m.height ?? undefined} />}
+        {m.status === 'ready' && m.kind === 'video' && <video src={`${base}/main`} poster={m.hasPoster ? `${base}/poster` : undefined} controls preload="metadata" playsInline aria-label={m.altAr || m.altEn || t.media.video} />}
+      </div>
+      <div>
+        <p style={{ margin: 0 }}>
+          <span className="chip">{m.kind === 'image' ? t.media.image : t.media.video}</span>{' '}
+          <span className="chip" data-state={m.privacyConfirmed ? 'ok' : 'pending'}>{status}</span>
+        </p>
+        {m.status === 'ready' && <p className="muted" style={{ fontSize: 'var(--step--1)' }}>{removed.length ? fmt(t.media.removed, { list: removed.join('، ') }) : t.media.removedNone}</p>}
+        {m.status === 'ready' && (
+          <form onSubmit={save}>
+            <fieldset disabled={!writable} style={{ border: 0, padding: 0, margin: 0 }}>
+              <div className="field">
+                <label htmlFor={`alt-ar-${m.id}`}>{t.media.altAr}</label>
+                <input id={`alt-ar-${m.id}`} name="altAr" className="input" dir="rtl" lang="ar" defaultValue={m.altAr} maxLength={300} />
+              </div>
+              <div className="field">
+                <label htmlFor={`alt-en-${m.id}`}>{t.media.altEn}</label>
+                <input id={`alt-en-${m.id}`} name="altEn" className="input" dir="ltr" lang="en" defaultValue={m.altEn} maxLength={300} />
+              </div>
+              <div className="field">
+                <label htmlFor={`cap-ar-${m.id}`}>{t.media.captionAr}</label>
+                <input id={`cap-ar-${m.id}`} name="captionAr" className="input" dir="rtl" lang="ar" defaultValue={m.captionAr ?? ''} maxLength={500} />
+              </div>
+              <div className="field">
+                <label htmlFor={`cap-en-${m.id}`}>{t.media.captionEn}</label>
+                <input id={`cap-en-${m.id}`} name="captionEn" className="input" dir="ltr" lang="en" defaultValue={m.captionEn ?? ''} maxLength={500} />
+              </div>
+              {parentType === 'project' && m.kind === 'image' && (
+                <div className="field">
+                  <label htmlFor={`role-${m.id}`}>{t.media.role}</label>
+                  <select id={`role-${m.id}`} name="role" className="input" defaultValue={m.role}>
+                    {['gallery', 'cover'].map((r) => <option key={r} value={r}>{t.media.roles[r]}</option>)}
+                  </select>
+                </div>
+              )}
+              <label className="check field">
+                <input type="checkbox" name="privacyConfirmed" defaultChecked={m.privacyConfirmed} /> <span>{t.media.confirm}</span>
+              </label>
+              {writable && (
+                <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
+                  <button className="btn btn-primary">{t.media.save}</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => onMove(-1)} disabled={first}>{t.media.moveUp}</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => onMove(1)} disabled={last}>{t.media.moveDown}</button>
+                  <button type="button" className="btn btn-secondary" onClick={remove}>{t.common.delete}</button>
+                </div>
+              )}
+            </fieldset>
+          </form>
+        )}
+        {m.status !== 'ready' && writable && (
+          <button type="button" className="btn btn-secondary" onClick={remove}>{t.common.delete}</button>
+        )}
+      </div>
+    </li>
   );
 }
 

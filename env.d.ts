@@ -4,6 +4,8 @@ interface CloudflareEnv {
   ASSETS: Fetcher;
   DB: D1Database;
   CACHE: KVNamespace;
+  /** Photos and video (R2). Optional so public pages keep working if it is missing. */
+  MEDIA?: R2Bucket;
   ENVIRONMENT: 'development' | 'preview' | 'production';
   SITE_URL: string;
   DONATIONS_ENABLED: string;

@@ -38,6 +38,12 @@ migrations_dir = "migrations"
 binding = "CACHE"
 id = "00000000000000000000000000000000" # replace with `wrangler kv namespace create CACHE` output
 
+# Photos and video for projects and field updates (private bucket; files are served only
+# through /api/media after visibility checks). Create with `wrangler r2 bucket create gaza-light-media`.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "gaza-light-media"
+
 # Secrets (never commit): set with `wrangler secret put <NAME>` or in .dev.vars locally.
 #   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, HASH_PEPPER, MFA_ENCRYPTION_KEY,
 #   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, TURNSTILE_SECRET_KEY, RESEND_API_KEY,

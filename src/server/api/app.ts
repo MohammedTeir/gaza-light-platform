@@ -12,6 +12,7 @@ import { isProduction } from '../context';
 import { DonationError } from '../services/donations';
 import type { AppEnv } from './types';
 import { publicRoutes } from './routes/public';
+import { mediaRoutes } from './routes/media';
 import { waitlistRoutes } from './routes/waitlist';
 import { donationRoutes } from './routes/donations';
 import { webhookRoutes } from './routes/webhooks';
@@ -78,6 +79,7 @@ export function createApp(overrides: ContextOverrides = {}) {
     return c.json({ ok: true, service: 'gaza-light-api', secretsConfigured: problems.length === 0 });
   });
   app.route('/public', publicRoutes);
+  app.route('/media', mediaRoutes);
   app.route('/waitlist', waitlistRoutes);
   app.route('/donations', donationRoutes);
   app.route('/webhooks', webhookRoutes);

@@ -343,6 +343,56 @@ export const auditLog = sqliteTable(
   (t) => [index('audit_entity_idx').on(t.entityType, t.entityId), uniqueIndex('audit_hash_uq').on(t.hash), uniqueIndex('audit_prev_hash_uq').on(t.prevHash)],
 );
 
+/* ------------------------------------------------------------------ */
+/* Media (photos and video for projects and field updates)             */
+/* ------------------------------------------------------------------ */
+export const MEDIA_KINDS = ['image', 'video'] as const;
+export const MEDIA_ROLES = ['gallery', 'cover'] as const;
+
+/**
+ * Files live in R2 (binding MEDIA); this row is the only way to reach them.
+ * A file is public only when it is `ready`, privacy-confirmed by an editor,
+ * and its parent project / field update is public (see services/media.ts).
+ * Uploads are sanitized server-side: JPEG metadata segments are dropped and
+ * MP4/MOV metadata boxes are neutralized; `sanitizeReport` records what went.
+ */
+export const mediaAssets = sqliteTable(
+  'media_assets',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id').references(() => projects.id),
+    fieldUpdateId: text('field_update_id').references(() => fieldUpdates.id),
+    kind: text('kind', { enum: MEDIA_KINDS }).notNull(),
+    status: text('status', { enum: ['uploading', 'ready'] }).notNull().default('uploading'),
+    role: text('role', { enum: MEDIA_ROLES }).notNull().default('gallery'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    mime: text('mime').notNull(),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    width: integer('width'),
+    height: integer('height'),
+    /** R2 object keys. `thumbKey` for images, `posterKey` for videos. */
+    mainKey: text('main_key'),
+    thumbKey: text('thumb_key'),
+    posterKey: text('poster_key'),
+    /** R2 multipart upload id while a video is uploading. */
+    uploadId: text('upload_id'),
+    uploadKey: text('upload_key'),
+    altEn: text('alt_en').notNull().default(''),
+    altAr: text('alt_ar').notNull().default(''),
+    captionEn: text('caption_en'),
+    captionAr: text('caption_ar'),
+    privacyConfirmed: bool('privacy_confirmed').notNull().default(false),
+    privacyConfirmedBy: text('privacy_confirmed_by'),
+    privacyConfirmedAt: text('privacy_confirmed_at'),
+    /** JSON: what the sanitizer removed (segments / boxes, trailing bytes). */
+    sanitizeReport: text('sanitize_report').notNull().default('{}'),
+    createdBy: text('created_by'),
+    createdAt: text('created_at').notNull().default(now),
+    updatedAt: text('updated_at').notNull().default(now),
+  },
+  (t) => [index('media_project_idx').on(t.projectId, t.sortOrder), index('media_update_idx').on(t.fieldUpdateId, t.sortOrder)],
+);
+
 /* Type exports (names follow the platform data model). */
 export type OrganizationStatus = typeof organizationStatus.$inferSelect;
 export type Pillar = typeof pillars.$inferSelect;
@@ -356,3 +406,4 @@ export type CryptoTransaction = typeof cryptoTransactions.$inferSelect;
 export type WaitlistSubscriber = typeof waitlistSubscribers.$inferSelect;
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type AuditLog = typeof auditLog.$inferSelect;
+export type MediaAsset = typeof mediaAssets.$inferSelect;
