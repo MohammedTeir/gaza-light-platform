@@ -11,6 +11,7 @@ import type { AdminRole } from '@/server/db/schema';
 import type { Locale } from '@/i18n/config';
 import adminEn, { type AdminDictionary } from '@/i18n/admin/en';
 import { CONFIRM_PHRASES } from '@/lib/confirm';
+import { SOCIAL_KEYS } from '@/lib/social';
 
 type User = { userId: string; email: string; name: string; role: AdminRole };
 type ApiResult<T = any> = { ok: boolean; status: number; data: T };
@@ -422,7 +423,41 @@ function StatusPanel({ user }: { user: User }) {
         <p className="small muted">{fmt(t.status.lastUpdated, { at: s.updatedAt.slice(0, 16).replace('T', ' '), by: s.updatedBy ?? t.status.seed })}</p>
         {open && can(user.role, 'waitlist:read') && <NoticePanel canSend={can(user.role, 'donations:toggle')} />}
       </div>
+      <SocialPanel raw={s.socialLinks} editable={editable} onSaved={load} />
     </div>
+  );
+}
+
+/** Footer social accounts (shown on the site only once a link is saved). */
+function SocialPanel({ raw, editable, onSaved }: { raw: string; editable: boolean; onSaved: () => void }) {
+  const { t } = useT();
+  const [msg, setMsg] = useState<Msg>(null);
+  let current: Record<string, string> = {};
+  try {
+    current = JSON.parse(raw || '{}');
+  } catch {
+    current = {};
+  }
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const body = Object.fromEntries(SOCIAL_KEYS.map((k) => [k, String(fd.get(k) ?? '').trim() || null]));
+    const r = await api('PUT', '/status/social', body);
+    setMsg(r.ok ? { ok: true, text: t.common.savedCache } : { ok: false, text: errText(t, r) });
+    if (r.ok) onSaved();
+  }
+  return (
+    <form onSubmit={save}>
+      <h2 style={{ fontSize: 'var(--step-2)' }}>{t.social.title}</h2>
+      <p className="small muted">{t.social.intro}</p>
+      <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0 }}>
+        {SOCIAL_KEYS.map((k) => (
+          <Input key={k} name={k} type="url" value={current[k] ?? ''} dir="ltr" />
+        ))}
+        <button className="btn btn-primary">{t.social.save}</button>
+      </fieldset>
+      <Flash msg={msg} />
+    </form>
   );
 }
 

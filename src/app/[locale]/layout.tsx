@@ -83,14 +83,14 @@ export default async function LocaleLayout({ children, params }: Props) {
           {children}
         </main>
         <SiteFooter t={t} locale={locale} status={status} />
-        <script type="application/ld+json" nonce={(await headers()).get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: orgJsonLd(locale) }} />
+        <script type="application/ld+json" nonce={(await headers()).get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: orgJsonLd(locale, status.social.map((s) => s.url)) }} />
       </body>
     </html>
   );
 }
 
 /** Organization facts as JSON-LD (schema.org NGO). States only verified facts; no tax-exempt claim. */
-function orgJsonLd(locale: string): string {
+function orgJsonLd(locale: string, sameAs: string[]): string {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'NGO',
@@ -102,6 +102,7 @@ function orgJsonLd(locale: string): string {
     identifier: { '@type': 'PropertyValue', propertyID: 'Wyoming Secretary of State ID', value: ORG.wyomingId },
     email: ORG.emails.general,
     telephone: ORG.phone.tel,
+    ...(sameAs.length ? { sameAs } : {}),
     address: { '@type': 'PostalAddress', postOfficeBoxNumber: '67', addressLocality: 'Kinnear', addressRegion: 'WY', postalCode: '82516', addressCountry: 'US' },
   };
   return JSON.stringify(data).replace(/</g, '\\u003c');

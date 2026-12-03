@@ -58,6 +58,8 @@ export const organizationStatus = sqliteTable('organization_status', {
   /** When the board started the one-time "donations are open" notice. */
   donationsNoticeStartedAt: text('donations_notice_started_at'),
   dualSignatureThresholdCents: integer('dual_signature_threshold_cents').notNull().default(100000),
+  /** Footer social accounts as JSON { network: https URL } (see src/lib/social.ts). Not part of the legal status. */
+  socialLinks: text('social_links').notNull().default('{}'),
   updatedAt: text('updated_at').notNull().default(now),
   updatedBy: text('updated_by'),
 });

@@ -5,7 +5,8 @@ import type { Locale } from '@/i18n/config';
 import type { PublicStatus } from '@/server/services/status';
 import { BOARD, ORG } from '@/lib/org';
 import { formatDate } from '@/lib/format';
-import { Arrow } from './Icons';
+import { SOCIAL_NETWORKS } from '@/lib/social';
+import { Arrow, SocialIcon } from './Icons';
 
 export function StatusStrip({ status, t, locale }: { status: PublicStatus; t: Dictionary; locale: Locale }) {
   return (
@@ -98,39 +99,97 @@ export function BoardList({ locale }: { locale: Locale }) {
 }
 
 export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Locale; status: PublicStatus }) {
+  const f = t.footer;
+  const open = status.donations.open;
+  const explore: [string, string][] = [
+    ['pillars', t.nav.pillars],
+    ['projects', t.nav.projects],
+    ['updates', t.nav.updates],
+    ['donate', t.nav.donate],
+    ['contact', t.nav.contact],
+  ];
   return (
     <footer className="site-footer on-ink">
       <div className="wrap cols">
-        <div>
+        <div className="footer-brand">
           <img className="footer-logo" src="/brand/logo-horizontal-reverse.svg" alt="Gaza Light" width={118} height={56} />
-          <p>{t.footer.legal}</p>
-          <p>{status.exemptStatus === 'approved' ? t.footer.exempt : t.footer.notExempt}</p>
-          <p className="muted">{t.footer.nonPartisan}</p>
+          <p>{f.legal}</p>
+          <p>{status.exemptStatus === 'approved' ? f.exempt : f.notExempt}</p>
+          <p className="muted">{f.nonPartisan}</p>
+          {/* Donate appears only while the legal gate is open; until then the slot explains why not. */}
+          {open ? (
+            <Link className="btn btn-gold" href={`/${locale}/donate`}>
+              {f.donate} <Arrow />
+            </Link>
+          ) : (
+            <Link className="link-draw link-arrow footer-closed" href={`/${locale}/donate`}>
+              {f.closedCta} <Arrow style={{ display: 'inline' }} />
+            </Link>
+          )}
         </div>
-        <ul>
-          <li>
-            <a href={`tel:${ORG.phone.tel}`}>
-              <bdi className="ltr">{ORG.phone.display}</bdi>
-            </a>
-          </li>
-          <li>
-            <a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a>
-          </li>
-        </ul>
-        <ul>
-          <li>
-            <Link href={`/${locale}/verification`}>{t.nav.verification}</Link>
-          </li>
-          <li>
-            <Link href={`/${locale}/reports`}>{t.nav.reports}</Link>
-          </li>
-          <li>
-            <Link href={`/${locale}/privacy`}>{t.footer.privacy}</Link>
-          </li>
-          <li className="muted">
-            {t.common.updated}: {formatDate(status.updatedAt, locale)}
-          </li>
-        </ul>
+        <div className="footer-contact">
+          <h2 className="footer-title">{f.contactTitle}</h2>
+          <ul>
+            <li>
+              <a href={`tel:${ORG.phone.tel}`}>
+                <bdi className="ltr">{ORG.phone.display}</bdi>
+              </a>
+              <span className="muted footer-note">{f.phoneNote}</span>
+            </li>
+            <li>
+              <a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a>
+            </li>
+            {!open && (
+              <li>
+                <Link href={`/${locale}/donate#waitlist`}>{f.notify}</Link>
+              </li>
+            )}
+          </ul>
+          {status.social.length > 0 && (
+            <>
+              <h2 className="footer-title">{f.followTitle}</h2>
+              <ul className="social-list">
+                {status.social.map((s) => (
+                  <li key={s.network}>
+                    <a href={s.url} target="_blank" rel="noopener noreferrer me" aria-label={f.social.replace('{network}', SOCIAL_NETWORKS[s.network].label)}>
+                      <SocialIcon network={s.network} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <nav aria-label={f.exploreTitle}>
+          <h2 className="footer-title">{f.exploreTitle}</h2>
+          <ul>
+            {explore.map(([slug, label]) => (
+              <li key={slug}>
+                <Link href={`/${locale}/${slug}`}>{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <nav aria-label={f.transparencyTitle}>
+          <h2 className="footer-title">{f.transparencyTitle}</h2>
+          <ul>
+            <li>
+              <Link href={`/${locale}/verification`}>{t.nav.verification}</Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/reports`}>{t.nav.reports}</Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/privacy`}>{f.privacy}</Link>
+            </li>
+            <li className="muted">
+              {t.common.updated}: {formatDate(status.updatedAt, locale)}
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div className="wrap footer-base">
+        <p className="muted">{f.rights.replace('{year}', String(new Date().getUTCFullYear()))}</p>
       </div>
     </footer>
   );

@@ -24,6 +24,7 @@ export const FALLBACK_STATUS: PublicStatus = {
   dualSignatureThresholdCents: ORG.dualSignatureThresholdUsd * 100,
   donations: { open: false, reasons: ['env_flag_off', 'admin_flag_off', 'ein_not_issued', 'irs_determination_pending', 'bank_account_not_open'] },
   updatedAt: ORG.packetDate,
+  social: [],
 };
 
 /** Public Turnstile site key, only when the server will also enforce it. */

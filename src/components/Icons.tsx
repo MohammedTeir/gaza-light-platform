@@ -105,3 +105,44 @@ export function Arrow(p: P) {
     </svg>
   );
 }
+
+/* Social network glyphs (simplified line drawings, 24 px grid). */
+const SOCIAL: Record<string, React.ReactNode> = {
+  facebook: <path d="M15.5 3.5H13a4 4 0 0 0-4 4V10H6.5v3.5H9V21h3.5v-7.5h3l.5-3.5h-3.5V8a1 1 0 0 1 1-1h2Z" />,
+  instagram: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.2" cy="6.8" r=".4" />
+    </>
+  ),
+  x: <path d="M4.5 4h4l11 16h-4ZM19.5 4l-6.2 7M4.5 20l6.3-7.2" />,
+  linkedin: (
+    <>
+      <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
+      <path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.4-2.6s2.1 1 2.1 2.6V16" />
+    </>
+  ),
+  youtube: (
+    <>
+      <rect x="2.5" y="5.5" width="19" height="13" rx="4" />
+      <path d="M10 9.3v5.4l4.6-2.7Z" />
+    </>
+  ),
+  tiktok: <path d="M13.5 4v10.5a3.5 3.5 0 1 1-3.5-3.5M13.5 4c.5 2.6 2.4 4.3 5 4.5" />,
+  whatsapp: (
+    <>
+      <path d="M4 20l1.3-4A8 8 0 1 1 8.4 18.8Z" />
+      <path d="M9.2 9.4c.3 2.6 2.3 4.6 4.9 4.9l1-1.2-1.7-1-.8.7c-1-.4-1.7-1.1-2.1-2.1l.7-.8-1-1.7Z" />
+    </>
+  ),
+  telegram: <path d="M20.5 4.5 3.5 11l5.5 2 2 6 3-4 4.5 3.5ZM9 13l11.5-8.5" />,
+};
+
+export function SocialIcon({ network, ...p }: P & { network: string }) {
+  return (
+    <svg {...base(p)} viewBox="0 0 24 24" width={20} height={20} strokeWidth={1.6}>
+      {SOCIAL[network]}
+    </svg>
+  );
+}

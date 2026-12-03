@@ -132,6 +132,12 @@ The site is English only (the Arabic edition was removed on 2026-12-03; old `/ar
   text is required. The privacy rules (no recognisable faces of the
   people we serve, never children, no names, documents or locating landmarks) match
   the public privacy promise on the updates page.
+- **Footer:** reversed logo with the legal status, then Contact (phone "answered around the
+  clock", email, waitlist link while closed), Follow (social icons, only for accounts the board
+  has saved in the admin Status tab; https links on the network's own host only), Explore and
+  Transparency link lists, and a copyright line. The donate slot shows a gold "Donate" button
+  only while the legal gate is open; until then it is a text link explaining why giving is
+  closed. On phones the two link lists sit side by side.
 - **"Support this project":** while donations are closed, the project page shows an
   info notice with a link to the waitlist, never a disabled button. When the gate
   opens, a primary button opens the donate page with that project preselected.

@@ -66,6 +66,11 @@ const adminEn = {
     yes: '✓',
     no: '—',
   },
+  social: {
+    title: 'Social accounts',
+    intro: 'Paste the full link to each official account. Only saved accounts appear in the site footer; leave a field empty to hide that network. Links must point to the network itself (for example https://www.instagram.com/…).',
+    save: 'Save social accounts',
+  },
   status: {
     milestones: 'Legal milestones',
     saveMilestones: 'Save milestones',
@@ -110,6 +115,7 @@ const adminEn = {
     savedFlagged: 'Saved. Privacy scan flagged for review: {list}',
   },
   fields: {
+    facebook: 'Facebook', instagram: 'Instagram', x: 'X', linkedin: 'LinkedIn', youtube: 'YouTube', tiktok: 'TikTok', whatsapp: 'WhatsApp', telegram: 'Telegram',
     slug: 'Slug (URL name)',
     sortOrder: 'Order',
     icon: 'Icon',
@@ -254,6 +260,7 @@ const adminEn = {
     invalid_value: 'not an allowed value',
     unrecognized_keys: 'unexpected field',
     custom: {
+      'not a link to this network': 'is not a link to this network (use the full https:// address of the official account)',
       'spent cannot exceed allocated': 'spent cannot exceed allocated',
       'verified projects need a verification note': 'verified projects need a verification note',
       'periodEnd before periodStart': 'the period ends before it starts',
@@ -341,6 +348,7 @@ const adminEn = {
     'auth.mfa_enabled': '2-step verification turned on',
     'auth.recovery_codes_regenerated': 'New recovery codes generated',
     'status.update': 'Legal milestones updated',
+    'status.social': 'Social accounts updated',
     'status.update+donations_auto_closed': 'Milestones updated, donations closed automatically',
     'donations.enable': 'Donations opened',
     'donations.disable': 'Donations closed',
@@ -391,7 +399,7 @@ const adminEn = {
     media_assets: 'Media',
   } as Record<string, string>,
   paymentEvent: 'Payment processor event',
-  auditKeys: { remainingRecovery: 'Recovery codes left', reason: 'Reason', email: 'Email', count: 'Count', sent: 'Sent', remaining: 'Remaining', error: 'Error', eventId: 'Event', milestones: 'Milestones', objectives: 'Objectives', active: 'Active', role: 'Role', altEn: 'Description', captionEn: 'Caption', privacyConfirmed: 'Privacy checked', kind: 'Type', detail: 'Detail' } as Record<string, string>,
+  auditKeys: { socialLinks: 'Social accounts', remainingRecovery: 'Recovery codes left', reason: 'Reason', email: 'Email', count: 'Count', sent: 'Sent', remaining: 'Remaining', error: 'Error', eventId: 'Event', milestones: 'Milestones', objectives: 'Objectives', active: 'Active', role: 'Role', altEn: 'Description', captionEn: 'Caption', privacyConfirmed: 'Privacy checked', kind: 'Type', detail: 'Detail' } as Record<string, string>,
   auditValues: { invalid: 'wrong password or code', locked: 'account locked', expired: 'step expired', too_many: 'too many attempts' } as Record<string, string>,
   errors: {
     MEDIA_UNAVAILABLE: 'Media storage (R2) is not connected.',

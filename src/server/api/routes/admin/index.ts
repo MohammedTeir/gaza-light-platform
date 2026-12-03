@@ -26,6 +26,7 @@ import {
   networkConfigInput,
   pillarInput,
   projectInput,
+  socialLinksInput,
   statusInput,
 } from '../../../validation';
 import {
@@ -217,6 +218,17 @@ const status = new Hono<AppEnv>()
     const values = { ...patch, ...(autoClose ? { donationsEnabled: false, donationsEnabledAt: null } : {}), updatedAt: nowIso(), updatedBy: c.var.session!.email };
     const [after] = await c.var.ctx.db.update(organizationStatus).set(values).where(eq(organizationStatus.id, 1)).returning();
     await audit(c, autoClose ? 'status.update+donations_auto_closed' : 'status.update', 'organization_status', '1', before, after);
+    return c.json({ status: after });
+  })
+  .put('/social', requirePerm('status:write'), json(socialLinksInput), async (c) => {
+    // Footer social accounts. Kept apart from the legal milestones: `updatedAt` (shown in the
+    // footer as the date of the legal status) is not touched.
+    const before = await loadStatus(c.var.ctx);
+    if (!before) return c.json({ error: 'STATUS_MISSING' }, 500);
+    const input = c.req.valid('json');
+    const links = Object.fromEntries(Object.entries(input).filter(([, v]) => typeof v === 'string' && v));
+    const [after] = await c.var.ctx.db.update(organizationStatus).set({ socialLinks: JSON.stringify(links) }).where(eq(organizationStatus.id, 1)).returning();
+    await audit(c, 'status.social', 'organization_status', '1', { socialLinks: before.socialLinks }, { socialLinks: after!.socialLinks });
     return c.json({ status: after });
   })
   .put('/donations', requirePerm('donations:toggle'), json(donationToggleInput), async (c) => {

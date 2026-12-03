@@ -1,0 +1,1 @@
+ALTER TABLE `organization_status` ADD `social_links` text DEFAULT '{}' NOT NULL;

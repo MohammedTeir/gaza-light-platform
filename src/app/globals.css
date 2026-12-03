@@ -14,6 +14,7 @@
   --teal-brand: #138677; /* logo teal: graphics only (4.2:1 on paper) */
   --teal-light: #4fc9a8; /* logo teal on navy */
   --dawn: #fbbd16; /* logo gold: graphics, and text on navy only */
+  --dawn-hover: #ffd257;
   --dawn-text: #8a5c00; /* gold as text on light backgrounds: 5.4:1 */
   --sea: #0f6e62; /* links: 5.7:1 on paper */
   --clay: #9a3a22;
@@ -890,12 +891,87 @@ table.data th.num {
 }
 .site-footer .cols {
   display: grid;
-  gap: var(--space-4);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4) var(--space-3);
 }
-@media (min-width: 52rem) {
-  .site-footer .cols {
-    grid-template-columns: 2fr 1fr 1fr;
+/* Phones: brand and contact span the width; the two link lists sit side by side. */
+.site-footer .footer-brand,
+.site-footer .footer-contact {
+  grid-column: 1 / -1;
+}
+@media (min-width: 40rem) {
+  .site-footer .footer-contact {
+    grid-column: auto;
   }
+}
+@media (min-width: 64rem) {
+  .site-footer .cols {
+    grid-template-columns: 2fr 1.2fr 1fr 1fr;
+  }
+  .site-footer .footer-brand {
+    grid-column: auto;
+  }
+}
+.footer-brand p {
+  max-inline-size: 30rem;
+}
+.footer-title {
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: 600;
+  color: var(--on-ink);
+  margin: 0 0 var(--space-2);
+  text-wrap: nowrap;
+}
+.footer-title:not(:first-child) {
+  margin-block-start: var(--space-4);
+}
+.footer-note {
+  display: block;
+  font-size: var(--step--1);
+}
+.footer-closed {
+  display: inline-block;
+  margin-block-start: var(--space-1);
+}
+.social-list {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: var(--space-1) !important;
+}
+.site-footer .social-list a {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--on-ink) 35%, transparent);
+  border-radius: 50%;
+  color: var(--on-ink);
+}
+.site-footer .social-list a:hover {
+  background: var(--dawn);
+  border-color: var(--dawn);
+  color: var(--ink);
+}
+.footer-base {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid color-mix(in srgb, var(--on-ink) 18%, transparent);
+}
+.footer-base p {
+  margin: 0;
+}
+/* Gold call to action on navy (ink on gold 10:1). Shown only while donations are open. */
+.site-footer .btn-gold {
+  background: var(--dawn);
+  border-color: var(--dawn);
+  color: var(--ink);
+  margin-block-start: var(--space-2);
+}
+.site-footer .btn-gold:hover {
+  background: var(--dawn-hover);
+  border-color: var(--dawn-hover);
 }
 .site-footer ul {
   list-style: none;

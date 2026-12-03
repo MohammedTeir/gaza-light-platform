@@ -10,6 +10,7 @@
  * This mirrors the vetting packet: "Gaza Light accepts no donations … until
  * the IRS determination letter arrives", bank account after EIN, in that order.
  */
+import { parseSocialLinks, type SocialLink } from '../../lib/social';
 import { eq } from 'drizzle-orm';
 import { organizationStatus, type OrganizationStatus } from '../db/schema';
 import { cached, CACHE_KEYS } from '../cache/kv';
@@ -56,6 +57,8 @@ export type PublicStatus = {
   dualSignatureThresholdCents: number;
   donations: DonationGate;
   updatedAt: string;
+  /** Footer social accounts; only networks with a saved, valid link. */
+  social: SocialLink[];
 };
 
 export function toPublicStatus(s: OrganizationStatus, envFlag: string | undefined): PublicStatus {
@@ -75,6 +78,7 @@ export function toPublicStatus(s: OrganizationStatus, envFlag: string | undefine
     dualSignatureThresholdCents: s.dualSignatureThresholdCents,
     donations: evaluateDonationGate(s, envFlag),
     updatedAt: s.updatedAt,
+    social: parseSocialLinks((s as { socialLinks?: unknown }).socialLinks),
   };
 }
 
