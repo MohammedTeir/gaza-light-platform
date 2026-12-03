@@ -23,10 +23,8 @@ export const ORG = {
     name: 'Orren P. Janis Sr.',
     address: '81 Gabes Rd #Kinnear 67 (#K67), Riverton, WY 82501, USA',
   },
-  mailingAddress: 'PO Box 67, Kinnear, WY 82516, USA',
   website: 'gazalight.org',
-  phone: { display: '+1 (307) 288-2389', tel: '+13072882389' },
-  emails: { general: 'contact@gazalight.org', president: 'orren@gazalight.org' },
+  // Public contact points now live in `organization_status` (admin Status tab); defaults in services/status.ts.
   dualSignatureThresholdUsd: 1000,
   treasurerAgreedAt: '2026-11-26',
   packetDate: '2026-11-29',
@@ -40,7 +38,11 @@ export type BoardMember = {
   note?: { en: string };
 };
 
-/** Directors hold equal standing: one director, one vote. Titles are administrative. */
+/**
+ * The board as listed in the vetting packet. The live list is the `board_members` table (edited in
+ * the admin Board tab, seeded by migration 0008); this copy is only the fallback when D1 is unreachable.
+ * Directors hold equal standing: one director, one vote. Titles are administrative.
+ */
 export const BOARD: readonly BoardMember[] = [
   {
     name: 'Orren P. Janis Sr.',

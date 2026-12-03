@@ -275,6 +275,7 @@ type TabDef = { id: TabId; perm: Permission; render: (u: User) => ReactNode };
 
 const TABS: TabDef[] = [
   { id: 'status', perm: 'content:read', render: (u) => <StatusPanel user={u} /> },
+  { id: 'board', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={BOARD} /> },
   { id: 'pillars', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={PILLARS} /> },
   { id: 'projects', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={PROJECTS} /> },
   { id: 'updates', perm: 'content:read', render: (u) => <ResourcePanel user={u} def={UPDATES} /> },
@@ -423,8 +424,36 @@ function StatusPanel({ user }: { user: User }) {
         <p className="small muted">{fmt(t.status.lastUpdated, { at: s.updatedAt.slice(0, 16).replace('T', ' '), by: s.updatedBy ?? t.status.seed })}</p>
         {open && can(user.role, 'waitlist:read') && <NoticePanel canSend={can(user.role, 'donations:toggle')} />}
       </div>
+      <ContactPanel s={s} editable={editable} onSaved={load} />
       <SocialPanel raw={s.socialLinks} editable={editable} onSaved={load} />
     </div>
+  );
+}
+
+/** Public contact points (footer, contact and giving pages, the notice email, JSON-LD). */
+function ContactPanel({ s, editable, onSaved }: { s: any; editable: boolean; onSaved: () => void }) {
+  const { t } = useT();
+  const [msg, setMsg] = useState<Msg>(null);
+  const keys = ['phoneDisplay', 'phoneTel', 'emailGeneral', 'emailPresident', 'mailingAddress'] as const;
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const r = await api('PUT', '/status/contact', Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? '').trim()])));
+    setMsg(r.ok ? { ok: true, text: t.common.savedCache } : { ok: false, text: errText(t, r) });
+    if (r.ok) onSaved();
+  }
+  return (
+    <form onSubmit={save}>
+      <h2 style={{ fontSize: 'var(--step-2)' }}>{t.contact.title}</h2>
+      <p className="small muted">{t.contact.intro}</p>
+      <fieldset disabled={!editable} style={{ border: 0, padding: 0, margin: 0 }}>
+        {keys.map((k) => (
+          <Input key={k} name={k} type={k.startsWith('email') ? 'email' : k === 'phoneTel' ? 'tel' : 'text'} value={s[k] ?? ''} dir={k === 'mailingAddress' ? undefined : 'ltr'} />
+        ))}
+        <button className="btn btn-primary">{t.contact.save}</button>
+      </fieldset>
+      <Flash msg={msg} />
+    </form>
   );
 }
 
@@ -558,6 +587,22 @@ const REGIONS = ['undisclosed', 'north_gaza', 'gaza_city', 'deir_al_balah', 'kha
 const PUBLISH = ['draft', 'published'] as const;
 /** A content column (stored as `*En`). */
 const bi = (name: string, label: FieldKey, type: 'text' | 'textarea' = 'text', nullable = false): Field[] => [{ name: `${name}En`, label, type, nullable }];
+
+const BOARD: ResourceDef = {
+  path: '/board',
+  title: 'board',
+  writePerm: 'status:write',
+  canDelete: true,
+  columns: [{ key: 'sortOrder' }, { key: 'name' }, { key: 'role' }, { key: 'published' }],
+  fields: [
+    { name: 'name', label: 'name', type: 'text', ltr: true },
+    { name: 'role', label: 'role', type: 'text' },
+    { name: 'location', label: 'location', type: 'text', nullable: true },
+    { name: 'note', label: 'boardNote', type: 'text', nullable: true },
+    { name: 'sortOrder', label: 'sortOrder', type: 'number' },
+    { name: 'published', label: 'published', type: 'checkbox' },
+  ],
+};
 
 const PILLARS: ResourceDef = {
   path: '/pillars',

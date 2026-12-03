@@ -3,7 +3,8 @@ import Link from 'next/link';
 import type { Dictionary } from '@/i18n/dictionaries/en';
 import type { Locale } from '@/i18n/config';
 import type { PublicStatus } from '@/server/services/status';
-import { BOARD, ORG } from '@/lib/org';
+import { ORG } from '@/lib/org';
+import { getBoard } from '@/lib/data';
 import { formatDate } from '@/lib/format';
 import { SOCIAL_NETWORKS } from '@/lib/social';
 import { Arrow, SocialIcon } from './Icons';
@@ -80,18 +81,18 @@ export function LegalTimeline({ status, t }: { status: PublicStatus; t: Dictiona
   );
 }
 
-export function BoardList({ locale }: { locale: Locale }) {
+/** The board, from D1 (admin Board tab). Server component. */
+export async function BoardList() {
+  const board = await getBoard();
   return (
     <ul className="board">
-      {BOARD.map((m) => (
-        <li key={m.name}>
+      {board.map((m) => (
+        <li key={m.id}>
           <span className="name" lang="en" dir="ltr">
             {m.name}
           </span>
-          <span>{m.role[locale]}</span>
-          {(m.location || m.note) && (
-            <span className="muted small">{[m.location?.[locale], m.note?.[locale]].filter(Boolean).join(', ')}</span>
-          )}
+          <span>{m.role}</span>
+          {(m.location || m.note) && <span className="muted small">{[m.location, m.note].filter(Boolean).join(', ')}</span>}
         </li>
       ))}
     </ul>
@@ -131,13 +132,13 @@ export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Local
           <h2 className="footer-title">{f.contactTitle}</h2>
           <ul>
             <li>
-              <a href={`tel:${ORG.phone.tel}`}>
-                <bdi className="ltr">{ORG.phone.display}</bdi>
+              <a href={`tel:${status.contact.phoneTel}`}>
+                <bdi className="ltr">{status.contact.phoneDisplay}</bdi>
               </a>
               <span className="muted footer-note">{f.phoneNote}</span>
             </li>
             <li>
-              <a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a>
+              <a href={`mailto:${status.contact.emailGeneral}`}>{status.contact.emailGeneral}</a>
             </li>
             {!open && (
               <li>

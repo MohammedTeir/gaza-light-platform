@@ -11,9 +11,8 @@
 import { and, count, eq, inArray, isNull, isNotNull } from 'drizzle-orm';
 import { organizationStatus, waitlistSubscribers } from '../db/schema';
 import { pepperedHash, randomToken, sha256Hex } from '../security/hash';
-import { getLiveDonationGate, loadStatus } from './status';
+import { contactOf, getLiveDonationGate, loadStatus, type PublicContact } from './status';
 import { emailConfigured, escapeHtml, resendProvider, type EmailMessage, type EmailProvider } from './email';
-import { ORG } from '../../lib/org';
 import type { AppContext } from '../context';
 
 export const NOTICE_BATCH_SIZE = 50;
@@ -47,10 +46,10 @@ export async function noticeProgress(ctx: AppContext) {
   };
 }
 
-function compose(site: string, unsubscribeUrl: string, determinationDate: string | null): Omit<EmailMessage, 'to' | 'headers'> {
+function compose(site: string, unsubscribeUrl: string, determinationDate: string | null, contact: PublicContact): Omit<EmailMessage, 'to' | 'headers'> {
   const donate = `${site}/en/donate`;
   const verify = `${site}/en/verification`;
-  const footer = `You are receiving this single message because you asked to be notified when Gaza Light opens donations. This is the only email we will send you.\nUnsubscribe and delete your address: ${unsubscribeUrl}\nGaza Light · ${ORG.mailingAddress} · ${ORG.emails.general} · ${ORG.phone.display}`;
+  const footer = `You are receiving this single message because you asked to be notified when Gaza Light opens donations. This is the only email we will send you.\nUnsubscribe and delete your address: ${unsubscribeUrl}\nGaza Light · ${contact.mailingAddress} · ${contact.emailGeneral} · ${contact.phoneDisplay}`;
   const dateLine = determinationDate ? ` (determination letter dated ${determinationDate})` : '';
   const subject = 'Gaza Light is now accepting donations';
   const lines = [
@@ -100,6 +99,7 @@ export async function sendNoticeBatch(ctx: AppContext, provider?: EmailProvider)
     .returning({ id: waitlistSubscribers.id, email: waitlistSubscribers.email });
 
   const site = ctx.env.SITE_URL.replace(/\/$/, '');
+  const contact = contactOf(status);
   const messages: EmailMessage[] = [];
   const tokenUpdates = [];
   for (const sub of claimed) {
@@ -114,9 +114,9 @@ export async function sendNoticeBatch(ctx: AppContext, provider?: EmailProvider)
     const oneClick = `${site}/api/waitlist/unsubscribe?token=${token}`;
     messages.push({
       to: sub.email,
-      ...compose(site, pageUrl, status?.irsDeterminationAt ?? null),
+      ...compose(site, pageUrl, status?.irsDeterminationAt ?? null, contact),
       headers: {
-        'List-Unsubscribe': `<${oneClick}>, <mailto:${ORG.emails.general}?subject=unsubscribe>`,
+        'List-Unsubscribe': `<${oneClick}>, <mailto:${contact.emailGeneral}?subject=unsubscribe>`,
         'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
       },
     });

@@ -9,6 +9,7 @@ import { SiteFooter, StatusStrip } from '@/components/Blocks';
 import { getStatus } from '@/lib/data';
 import { ORG } from '@/lib/org';
 import { SITE } from '@/lib/meta';
+import type { PublicStatus } from '@/server/services/status';
 
 // Every page reads live D1 data and a per-request CSP nonce, so never prerender.
 export const dynamic = 'force-dynamic';
@@ -83,14 +84,15 @@ export default async function LocaleLayout({ children, params }: Props) {
           {children}
         </main>
         <SiteFooter t={t} locale={locale} status={status} />
-        <script type="application/ld+json" nonce={(await headers()).get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: orgJsonLd(locale, status.social.map((s) => s.url)) }} />
+        <script type="application/ld+json" nonce={(await headers()).get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: orgJsonLd(locale, status) }} />
       </body>
     </html>
   );
 }
 
 /** Organization facts as JSON-LD (schema.org NGO). States only verified facts; no tax-exempt claim. */
-function orgJsonLd(locale: string, sameAs: string[]): string {
+function orgJsonLd(locale: string, status: PublicStatus): string {
+  const sameAs = status.social.map((s) => s.url);
   const data = {
     '@context': 'https://schema.org',
     '@type': 'NGO',
@@ -100,10 +102,10 @@ function orgJsonLd(locale: string, sameAs: string[]): string {
     logo: `${SITE}/brand/logo-horizontal-1600.png`,
     foundingDate: ORG.filedAt,
     identifier: { '@type': 'PropertyValue', propertyID: 'Wyoming Secretary of State ID', value: ORG.wyomingId },
-    email: ORG.emails.general,
-    telephone: ORG.phone.tel,
+    email: status.contact.emailGeneral,
+    telephone: status.contact.phoneTel,
     ...(sameAs.length ? { sameAs } : {}),
-    address: { '@type': 'PostalAddress', postOfficeBoxNumber: '67', addressLocality: 'Kinnear', addressRegion: 'WY', postalCode: '82516', addressCountry: 'US' },
+    address: status.contact.mailingAddress,
   };
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }

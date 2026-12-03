@@ -404,3 +404,9 @@ scanner still recognises Arabic-script names and Arabic-Indic digits, because it
 **Brand identity applied (owner's assets, 2026-12-03):** the logo set was traced to SVG, the palette moved from
 green-black and ochre to the logo's navy, teal and gold, and the icons were redrawn from the brand set. The
 admin page now reserves the viewport while the client portal loads (measured CLS 0.29 → 0).
+
+**What is fixed and what the board edits (2026-12-03):** fixed in code on purpose: the legal facts (legal name,
+Wyoming ID, filing date, registered agent), the compliance and page copy, and the crypto network rules. Edited
+in the admin by super admins, each change audited: the legal milestones and donation gate, the board list
+(`board_members`), the public contact details, and the social accounts. The vetting packet's board and contact
+details remain in code only as the fallback when the database cannot be read.

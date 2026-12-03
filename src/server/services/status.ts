@@ -59,7 +59,29 @@ export type PublicStatus = {
   updatedAt: string;
   /** Footer social accounts; only networks with a saved, valid link. */
   social: SocialLink[];
+  contact: PublicContact;
 };
+
+export type PublicContact = { phoneDisplay: string; phoneTel: string; emailGeneral: string; emailPresident: string; mailingAddress: string };
+
+/** Vetting-packet contact points; used when the row predates migration 0008 or the database is unreachable. */
+export const DEFAULT_CONTACT: PublicContact = {
+  phoneDisplay: '+1 (307) 288-2389',
+  phoneTel: '+13072882389',
+  emailGeneral: 'contact@gazalight.org',
+  emailPresident: 'orren@gazalight.org',
+  mailingAddress: 'PO Box 67, Kinnear, WY 82516, USA',
+};
+
+export function contactOf(s: Partial<OrganizationStatus> | null | undefined): PublicContact {
+  return {
+    phoneDisplay: s?.phoneDisplay || DEFAULT_CONTACT.phoneDisplay,
+    phoneTel: s?.phoneTel || DEFAULT_CONTACT.phoneTel,
+    emailGeneral: s?.emailGeneral || DEFAULT_CONTACT.emailGeneral,
+    emailPresident: s?.emailPresident || DEFAULT_CONTACT.emailPresident,
+    mailingAddress: s?.mailingAddress || DEFAULT_CONTACT.mailingAddress,
+  };
+}
 
 export function toPublicStatus(s: OrganizationStatus, envFlag: string | undefined): PublicStatus {
   return {
@@ -79,6 +101,7 @@ export function toPublicStatus(s: OrganizationStatus, envFlag: string | undefine
     donations: evaluateDonationGate(s, envFlag),
     updatedAt: s.updatedAt,
     social: parseSocialLinks((s as { socialLinks?: unknown }).socialLinks),
+    contact: contactOf(s),
   };
 }
 

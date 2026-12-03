@@ -70,8 +70,8 @@ export default async function DonatePage({ params, searchParams }: LocaleParams 
               <h3 id="scam">{d.closed.scamTitle}</h3>
               <p>{d.closed.scamBody}</p>
               <ul className="inline-list">
-                <li><a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a></li>
-                <li><a href={`tel:${ORG.phone.tel}`}><bdi className="ltr">{ORG.phone.display}</bdi></a></li>
+                <li><a href={`mailto:${status.contact.emailGeneral}`}>{status.contact.emailGeneral}</a></li>
+                <li><a href={`tel:${status.contact.phoneTel}`}><bdi className="ltr">{status.contact.phoneDisplay}</bdi></a></li>
               </ul>
             </section>
           </div>

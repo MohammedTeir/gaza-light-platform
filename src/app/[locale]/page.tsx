@@ -89,7 +89,7 @@ export default async function Home({ params }: LocaleParams) {
             <SectionTitle id="gov-title">{h.governanceTitle}</SectionTitle>
             <p>{h.governanceBody}</p>
           </div>
-          <BoardList locale={locale} />
+          <BoardList />
         </div>
       </section>
 

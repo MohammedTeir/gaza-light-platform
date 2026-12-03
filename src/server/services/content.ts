@@ -1,6 +1,6 @@
 /** Public, cached reads for pillars / projects / field updates / reports. */
 import { and, asc, desc, eq, lte } from 'drizzle-orm';
-import { fieldUpdates, financialReports, pillars, projectMilestones, projects, type FieldUpdate, type FinancialReport, type Pillar, type Project, type ProjectMilestone } from '../db/schema';
+import { boardMembers, fieldUpdates, financialReports, pillars, projectMilestones, projects, type BoardMember, type FieldUpdate, type FinancialReport, type Pillar, type Project, type ProjectMilestone } from '../db/schema';
 import { cached, CACHE_KEYS } from '../cache/kv';
 import type { AppContext } from '../context';
 import { publicMediaFor, type PublicMedia } from './media';
@@ -23,6 +23,13 @@ const parseList = (s: string): string[] => {
     return [];
   }
 };
+
+/** Published directors, in board order (KV, 1 h). */
+export function listBoard(ctx: AppContext): Promise<BoardMember[]> {
+  return cached(ctx.kv, CACHE_KEYS.board, 3600, () =>
+    ctx.db.select().from(boardMembers).where(eq(boardMembers.published, true)).orderBy(asc(boardMembers.sortOrder), asc(boardMembers.name)),
+  );
+}
 
 export function listPillars(ctx: AppContext): Promise<Pillar[]> {
   return cached(ctx.kv, CACHE_KEYS.pillars, 3600, () =>

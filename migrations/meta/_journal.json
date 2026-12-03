@@ -57,6 +57,13 @@
       "when": 1796321817729,
       "tag": "0007_social_links",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796322794812,
+      "tag": "0008_board_and_contact",
+      "breakpoints": true
     }
   ]
 }

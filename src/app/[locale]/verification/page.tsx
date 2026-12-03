@@ -45,7 +45,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
             <div><dt>{v.filed}</dt><dd>{formatDate(ORG.filedAt, locale)}{', '}<bdi className="ltr">{ORG.filedTime}</bdi></dd></div>
             <div><dt>{v.wyomingId}</dt><dd><bdi className="ltr">{ORG.wyomingId}</bdi></dd></div>
             <div><dt>{v.agent}</dt><dd><bdi dir="ltr">{ORG.registeredAgent.name}, {ORG.registeredAgent.address}</bdi></dd></div>
-            <div><dt>{v.mailing}</dt><dd><bdi dir="ltr">{ORG.mailingAddress}</bdi></dd></div>
+            <div><dt>{v.mailing}</dt><dd><bdi dir="ltr">{s.contact.mailingAddress}</bdi></dd></div>
             <div><dt>{v.ein}</dt><dd>{s.einStatus === 'issued' && s.einPublic ? <bdi className="ltr">{s.einPublic}</bdi> : v.einPending}</dd></div>
             <div><dt>{v.exempt}</dt><dd>{exemptText}</dd></div>
           </dl>
@@ -67,7 +67,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
         <section className="section" aria-labelledby="board">
           <SectionTitle id="board">{v.boardTitle}</SectionTitle>
           <p className="muted">{v.boardNote}</p>
-          <BoardList locale={locale} />
+          <BoardList />
         </section>
 
         <section className="section grid-2" aria-labelledby="controls">

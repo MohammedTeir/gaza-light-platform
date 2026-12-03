@@ -1,10 +1,10 @@
 /** Server-side data access for pages, with safe fallbacks (donations always closed on failure). */
 import 'server-only';
 import { load } from '@/server/rsc';
-import { getPublicStatus, type PublicStatus } from '@/server/services/status';
-import { listFieldUpdates, listPillars, listProjects, listReports } from '@/server/services/content';
+import { DEFAULT_CONTACT, getPublicStatus, type PublicStatus } from '@/server/services/status';
+import { listBoard, listFieldUpdates, listPillars, listProjects, listReports } from '@/server/services/content';
 import { listPublicNetworks } from '@/server/services/donations';
-import { ORG } from './org';
+import { BOARD, ORG } from './org';
 import { getAppContext } from '@/server/rsc';
 import { turnstileEnabled } from '@/server/security/turnstile';
 
@@ -25,6 +25,7 @@ export const FALLBACK_STATUS: PublicStatus = {
   donations: { open: false, reasons: ['env_flag_off', 'admin_flag_off', 'ein_not_issued', 'irs_determination_pending', 'bank_account_not_open'] },
   updatedAt: ORG.packetDate,
   social: [],
+  contact: DEFAULT_CONTACT,
 };
 
 /** Public Turnstile site key, only when the server will also enforce it. */
@@ -35,6 +36,10 @@ export function getTurnstileSiteKey(): string | null {
 
 export const getStatus = () => load(async (ctx) => (await getPublicStatus(ctx)) ?? FALLBACK_STATUS, FALLBACK_STATUS);
 export const getPillars = () => load(listPillars, []);
+
+/** The vetting packet's board, shown only if the database cannot be read (governance is never blank). */
+const FALLBACK_BOARD = BOARD.map((m, i) => ({ id: `fallback_${i}`, name: m.name, role: m.role.en, location: m.location?.en ?? null, note: m.note?.en ?? null, sortOrder: i + 1, published: true, createdAt: ORG.packetDate, updatedAt: ORG.packetDate }));
+export const getBoard = () => load(listBoard, FALLBACK_BOARD);
 export const getProjects = () => load(listProjects, []);
 export const getUpdates = () => load(listFieldUpdates, []);
 export const getReports = () => load(listReports, []);

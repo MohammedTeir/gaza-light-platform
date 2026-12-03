@@ -67,7 +67,7 @@ src/
                          crypto/{registry,validate,verify}
     validation.ts        Zod schemas for every input
 public/brand/            logo files (SVG + PNG); see DESIGN.md §2 "Logo"
-migrations/              0000_init (generated), 0001 audit triggers + verified seed, … 0006 drops the Arabic columns
+migrations/              0000_init (generated), 0001 audit triggers + verified seed, … 0006 drops the Arabic columns, 0007 social links, 0008 board and contact details
 scripts/create-admin.mjs bootstrap the first admin (no default credentials)
 tests/                   Vitest + Miniflare (real local D1/KV)
 ```
@@ -76,7 +76,8 @@ tests/                   Vitest + Miniflare (real local D1/KV)
 
 | Table | Purpose |
 |---|---|
-| `organization_status` | Singleton holding the legal milestones (EIN, 501(c)(3), bank) and the board's donation toggle |
+| `organization_status` | Singleton holding the legal milestones (EIN, 501(c)(3), bank), the board's donation toggle, and the public contact details and social accounts (edited in the admin Status tab; changing these does not change the legal-status date) |
+| `board_members` | The public board list (admin Board tab, super admins only; seeded from the vetting packet) |
 | `pillars` | The six pillars; `is_flagship` marks Orphan Sponsorship |
 | `projects`, `project_milestones` | Verified projects with funding goal/allocated/spent (cents), objectives, milestones |
 | `field_updates` | Dispatches and distribution reports: aggregate counts, governorate-level region only, PII flags |

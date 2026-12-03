@@ -26,12 +26,15 @@ import {
   networkConfigInput,
   pillarInput,
   projectInput,
+  boardMemberInput,
+  contactInput,
   socialLinksInput,
   statusInput,
 } from '../../../validation';
 import {
   adminUsers,
   auditLog,
+  boardMembers,
   cryptoNetworks,
   cryptoTransactions,
   fieldUpdates,
@@ -231,6 +234,16 @@ const status = new Hono<AppEnv>()
     await audit(c, 'status.social', 'organization_status', '1', { socialLinks: before.socialLinks }, { socialLinks: after!.socialLinks });
     return c.json({ status: after });
   })
+  .put('/contact', requirePerm('status:write'), json(contactInput), async (c) => {
+    // Public contact points (site, email footer, JSON-LD). Not a legal milestone: `updatedAt` is left alone.
+    const before = await loadStatus(c.var.ctx);
+    if (!before) return c.json({ error: 'STATUS_MISSING' }, 500);
+    const v = c.req.valid('json');
+    const [after] = await c.var.ctx.db.update(organizationStatus).set(v).where(eq(organizationStatus.id, 1)).returning();
+    const pickC = (s: typeof before) => ({ phoneDisplay: s.phoneDisplay, phoneTel: s.phoneTel, emailGeneral: s.emailGeneral, emailPresident: s.emailPresident, mailingAddress: s.mailingAddress });
+    await audit(c, 'status.contact', 'organization_status', '1', pickC(before), pickC(after!));
+    return c.json({ status: after });
+  })
   .put('/donations', requirePerm('donations:toggle'), json(donationToggleInput), async (c) => {
     const { enabled, confirm } = c.req.valid('json');
     const before = await loadStatus(c.var.ctx);
@@ -268,6 +281,33 @@ const pillarRoutes = new Hono<AppEnv>()
     const [after] = await c.var.ctx.db.update(pillars).set({ ...c.req.valid('json'), updatedAt: nowIso() }).where(eq(pillars.id, id)).returning();
     await audit(c, 'pillar.update', 'pillars', id, before, after);
     return c.json(after);
+  });
+
+/* ------------------------------------------------------------------ */
+/* Board of directors (governance list: super admins only)              */
+/* ------------------------------------------------------------------ */
+const boardRoutes = new Hono<AppEnv>()
+  .get('/', requirePerm('content:read'), async (c) => c.json(await c.var.ctx.db.select().from(boardMembers).orderBy(boardMembers.sortOrder, boardMembers.name)))
+  .post('/', requirePerm('status:write'), json(boardMemberInput), async (c) => {
+    const [row] = await c.var.ctx.db.insert(boardMembers).values({ id: newId('brd'), ...c.req.valid('json') }).returning();
+    await audit(c, 'board.create', 'board_members', row!.id, null, row);
+    return c.json(row, 201);
+  })
+  .put('/:id', requirePerm('status:write'), json(boardMemberInput), async (c) => {
+    const id = c.req.param('id');
+    const before = (await c.var.ctx.db.select().from(boardMembers).where(eq(boardMembers.id, id)).limit(1))[0];
+    if (!before) return c.json({ error: 'NOT_FOUND' }, 404);
+    const [after] = await c.var.ctx.db.update(boardMembers).set({ ...c.req.valid('json'), updatedAt: nowIso() }).where(eq(boardMembers.id, id)).returning();
+    await audit(c, 'board.update', 'board_members', id, before, after);
+    return c.json(after);
+  })
+  .delete('/:id', requirePerm('status:write'), async (c) => {
+    const id = c.req.param('id');
+    const before = (await c.var.ctx.db.select().from(boardMembers).where(eq(boardMembers.id, id)).limit(1))[0];
+    if (!before) return c.json({ error: 'NOT_FOUND' }, 404);
+    await c.var.ctx.db.delete(boardMembers).where(eq(boardMembers.id, id));
+    await audit(c, 'board.delete', 'board_members', id, before, null);
+    return c.json({ ok: true });
   });
 
 /* ------------------------------------------------------------------ */
@@ -794,6 +834,7 @@ export const adminRoutes = new Hono<AppEnv>()
   .route('/auth', auth)
   .use('*', async (c, next) => (c.req.path.startsWith('/api/admin/auth/') ? next() : requireAuth(c, next)))
   .route('/status', status)
+  .route('/board', boardRoutes)
   .route('/pillars', pillarRoutes)
   .route('/projects', projectRoutes)
   .route('/field-updates', updateRoutes)

@@ -60,8 +60,30 @@ export const organizationStatus = sqliteTable('organization_status', {
   dualSignatureThresholdCents: integer('dual_signature_threshold_cents').notNull().default(100000),
   /** Footer social accounts as JSON { network: https URL } (see src/lib/social.ts). Not part of the legal status. */
   socialLinks: text('social_links').notNull().default('{}'),
+  /** Public contact points (edited in the admin Status tab; defaults are the vetting packet's). */
+  phoneDisplay: text('phone_display').notNull().default('+1 (307) 288-2389'),
+  phoneTel: text('phone_tel').notNull().default('+13072882389'),
+  emailGeneral: text('email_general').notNull().default('contact@gazalight.org'),
+  emailPresident: text('email_president').notNull().default('orren@gazalight.org'),
+  mailingAddress: text('mailing_address').notNull().default('PO Box 67, Kinnear, WY 82516, USA'),
   updatedAt: text('updated_at').notNull().default(now),
   updatedBy: text('updated_by'),
+});
+
+/* ------------------------------------------------------------------ */
+/* Board of directors (public governance list, edited by super admins)  */
+/* ------------------------------------------------------------------ */
+export const boardMembers = sqliteTable('board_members', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  role: text('role').notNull(),
+  /** Only where the director has agreed to show one. */
+  location: text('location'),
+  note: text('note'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  published: bool('published').notNull().default(true),
+  createdAt: text('created_at').notNull().default(now),
+  updatedAt: text('updated_at').notNull().default(now),
 });
 
 /* ------------------------------------------------------------------ */
@@ -383,6 +405,7 @@ export const mediaAssets = sqliteTable(
 /* Type exports (names follow the platform data model). */
 export type OrganizationStatus = typeof organizationStatus.$inferSelect;
 export type Pillar = typeof pillars.$inferSelect;
+export type BoardMember = typeof boardMembers.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type ProjectMilestone = typeof projectMilestones.$inferSelect;
 export type FieldUpdate = typeof fieldUpdates.$inferSelect;

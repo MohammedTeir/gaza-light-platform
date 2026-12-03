@@ -39,6 +39,7 @@ const adminEn = {
   },
   tabs: {
     status: 'Legal status & giving',
+    board: 'Board',
     pillars: 'Pillars',
     projects: 'Projects',
     updates: 'Field updates',
@@ -65,6 +66,11 @@ const adminEn = {
     recorded: 'Recorded.',
     yes: '✓',
     no: '—',
+  },
+  contact: {
+    title: 'Public contact details',
+    intro: 'Shown on every page footer, the contact and giving pages, the donations-open email and search results. Use organization addresses only, never a personal phone or email.',
+    save: 'Save contact details',
   },
   social: {
     title: 'Social accounts',
@@ -104,6 +110,7 @@ const adminEn = {
     partial: '{error}. {n} sent so far. You can retry; nobody will receive it twice.',
   },
   resources: {
+    board: 'Board of directors',
     pillars: 'Pillars',
     projects: 'Verified projects',
     updates: 'Field updates',
@@ -115,6 +122,13 @@ const adminEn = {
     savedFlagged: 'Saved. Privacy scan flagged for review: {list}',
   },
   fields: {
+    location: 'Location (optional, only if the director agrees)',
+    boardNote: 'Note (optional)',
+    phoneDisplay: 'Phone, as shown (e.g. +1 (307) 288-2389)',
+    phoneTel: 'Phone for dialing (international, e.g. +13072882389)',
+    emailGeneral: 'General email',
+    emailPresident: 'President\'s email',
+    mailingAddress: 'Mailing address (keep it matching the state filing)',
     facebook: 'Facebook', instagram: 'Instagram', x: 'X', linkedin: 'LinkedIn', youtube: 'YouTube', tiktok: 'TikTok', whatsapp: 'WhatsApp', telegram: 'Telegram',
     slug: 'Slug (URL name)',
     sortOrder: 'Order',
@@ -164,6 +178,8 @@ const adminEn = {
     email: 'Email',
   },
   columns: {
+    name: 'Name',
+    role: 'Role',
     sortOrder: 'Order',
     slug: 'Slug',
     titleEn: 'Title',
@@ -260,6 +276,8 @@ const adminEn = {
     invalid_value: 'not an allowed value',
     unrecognized_keys: 'unexpected field',
     custom: {
+      'phone as people should read it': 'use digits, spaces, brackets, dots or dashes (e.g. +1 (307) 288-2389)',
+      'international format, e.g. +13072882389': 'use the international format with no spaces, e.g. +13072882389',
       'not a link to this network': 'is not a link to this network (use the full https:// address of the official account)',
       'spent cannot exceed allocated': 'spent cannot exceed allocated',
       'verified projects need a verification note': 'verified projects need a verification note',
@@ -349,6 +367,10 @@ const adminEn = {
     'auth.recovery_codes_regenerated': 'New recovery codes generated',
     'status.update': 'Legal milestones updated',
     'status.social': 'Social accounts updated',
+    'status.contact': 'Contact details updated',
+    'board.create': 'Director added',
+    'board.update': 'Director updated',
+    'board.delete': 'Director removed',
     'status.update+donations_auto_closed': 'Milestones updated, donations closed automatically',
     'donations.enable': 'Donations opened',
     'donations.disable': 'Donations closed',

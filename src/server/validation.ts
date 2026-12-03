@@ -139,6 +139,25 @@ export const socialLinksInput = z
     }
   });
 
+/** Public contact points shown across the site, in the email footer and in JSON-LD. */
+export const contactInput = z.strictObject({
+  phoneDisplay: reqText(40).regex(/^[+\d][\d ()\-.]{6,38}$/, 'phone as people should read it'),
+  phoneTel: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, 'international format, e.g. +13072882389'),
+  emailGeneral: z.string().trim().toLowerCase().email().max(254),
+  emailPresident: z.string().trim().toLowerCase().email().max(254),
+  mailingAddress: reqText(200),
+});
+
+/** A director on the public governance list. Never a personal phone, email or street address. */
+export const boardMemberInput = z.strictObject({
+  name: reqText(120),
+  role: reqText(160),
+  location: text(120).nullable().optional(),
+  note: text(200).nullable().optional(),
+  sortOrder: z.number().int().min(0).max(100).default(0),
+  published: z.boolean().default(true),
+});
+
 export const donationToggleInput = z.strictObject({
   enabled: z.boolean(),
   /** Typed confirmation guards against accidental clicks. */
