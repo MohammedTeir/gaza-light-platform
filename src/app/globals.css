@@ -462,7 +462,8 @@ p.small,
   line-height: 1.35;
 }
 .facts {
-  border: 1px solid color-mix(in srgb, var(--on-ink) 25%, transparent);
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
   border-radius: var(--radius);
   padding: var(--space-3);
 }
@@ -482,15 +483,29 @@ p.small,
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: var(--space-2);
   padding-block: 0.7rem;
-  border-block-start: 1px solid color-mix(in srgb, var(--on-ink) 18%, transparent);
+  border-block-start: 1px solid var(--line);
 }
 .facts dt {
-  color: var(--on-ink-soft);
+  color: var(--ink-soft);
   font-size: var(--step--1);
 }
 .facts dd {
   margin: 0;
   font-size: var(--step--1);
+}
+
+.on-ink .facts {
+  border-color: color-mix(in srgb, var(--on-ink) 25%, transparent);
+  background: transparent;
+}
+.on-ink .facts dl > div {
+  border-block-start-color: color-mix(in srgb, var(--on-ink) 18%, transparent);
+}
+.on-ink .facts dt {
+  color: var(--on-ink-soft);
+}
+.grid-2 > .facts {
+  align-self: start;
 }
 
 /* ---------- definition lists ---------- */
@@ -894,6 +909,7 @@ table.data th.num {
   padding: 0;
   margin: 0;
   display: grid;
+  align-content: start;
   gap: 0.4rem;
 }
 
@@ -1213,11 +1229,6 @@ table.data th.num {
   scale: 1.03;
 }
 
-/* Status-strip link: thicker ochre underline on hover. */
-.status-strip a:hover {
-  text-decoration-color: var(--dawn);
-  text-decoration-thickness: 2px;
-}
 
 /* Tap targets of at least 24 px for small inline links. */
 .site-footer ul a,
@@ -1248,13 +1259,13 @@ table.data th.num {
   }
   /* Page change: the content rises in while header and status strip stay put. */
   .page-enter {
-    animation: page-enter 0.28s ease both;
+    animation: page-enter 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 }
 @keyframes page-enter {
   from {
-    opacity: 0.35;
-    translate: 0 6px;
+    opacity: 0;
+    translate: 0 14px;
   }
 }
 
@@ -1270,4 +1281,127 @@ table.data th.num {
 /* Latin names keep LTR order but follow the page's alignment in Arabic. */
 [dir='rtl'] .board .name {
   text-align: right;
+}
+
+/* ---------- Interaction pass 2 (jury re-score 2026-12-03) ---------- */
+/* Text links that draw an ochre underline over their resting one; at least 24 px tall. */
+.link-draw {
+  display: inline-block;
+  padding-block: 0.3rem;
+  text-decoration: none;
+  color: inherit;
+  background-image: linear-gradient(var(--dawn), var(--dawn)), linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: 0% 2px, 100% 1px;
+  background-position: left calc(100% - 0.2rem), left calc(100% - 0.2rem);
+}
+[dir='rtl'] .link-draw {
+  background-position: right calc(100% - 0.2rem), right calc(100% - 0.2rem);
+}
+.link-draw:hover,
+.link-draw:focus-visible {
+  background-size: 100% 2px, 100% 1px;
+}
+
+/* Flagship: the whole card is the link (stretched link); title underline draws, arrow travels. */
+.flagship {
+  position: relative;
+}
+.card-link {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.card-link .draw {
+  background-image: linear-gradient(var(--dawn), var(--dawn));
+  background-repeat: no-repeat;
+  background-size: 0% 2px;
+  background-position: left 100%;
+}
+[dir='rtl'] .card-link .draw {
+  background-position: right 100%;
+}
+.card-link .icon-dir {
+  color: var(--dawn-text);
+  vertical-align: middle;
+}
+.flagship:hover,
+.flagship:focus-within {
+  border-color: var(--dawn);
+  box-shadow: var(--shadow-lift);
+}
+.flagship:hover .draw,
+.flagship:focus-within .draw {
+  background-size: 100% 2px;
+}
+.flagship:hover .icon-dir {
+  translate: 4px 0;
+}
+[dir='rtl'] .flagship:hover .icon-dir {
+  translate: -4px 0;
+}
+
+/* Logo: the sun's rays lift as it turns ochre. */
+.brand .brand-rays {
+  transform-box: fill-box;
+}
+.brand:hover .brand-rays {
+  translate: 0 -2px;
+}
+
+/* Skip link: ochre focus ring, readable on the dark bar. */
+.skip-link:focus-visible {
+  outline: 3px solid var(--dawn);
+  outline-offset: 2px;
+}
+
+/* Phones: pillar rows put number, title and icon on one line; the summary runs full width. */
+@media (max-width: 51.99rem) {
+  .pillar-index li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    padding-block: var(--space-2);
+  }
+  .pillar-index li::before {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .pillar-index li > h3 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .pillar-index li > .pillar-icon {
+    grid-column: 3;
+    grid-row: 1;
+    inline-size: 1.75rem !important;
+    block-size: 1.75rem !important;
+  }
+  .pillar-index li > p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .link-draw,
+  .card-link .draw {
+    transition: background-size 0.25s ease;
+  }
+  .card-link .icon-dir,
+  .brand .brand-rays {
+    transition: translate 0.2s ease;
+  }
+  /* Full-page navigations (e.g. the language switch) cross-fade where supported. */
+  @view-transition {
+    navigation: auto;
+  }
 }

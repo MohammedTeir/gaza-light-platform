@@ -21,7 +21,7 @@ export function BrandMark(p: P) {
       {p.title && <title>{p.title}</title>}
       <path d="M4 32h40" />
       <path d="M13 32a11 11 0 0 1 22 0" />
-      <path d="M24 9v5M10.6 14.6l3.5 3.5M37.4 14.6l-3.5 3.5" />
+      <path className="brand-rays" d="M24 9v5M10.6 14.6l3.5 3.5M37.4 14.6l-3.5 3.5" />
       <path d="M10 39h28" opacity=".55" />
     </svg>
   );

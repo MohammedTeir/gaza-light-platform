@@ -3,8 +3,7 @@ import { resolveLocale, type LocaleParams } from '@/i18n/page';
 import { pick } from '@/i18n/config';
 import { getPillars, getStatus } from '@/lib/data';
 import { ORG } from '@/lib/org';
-import { formatDate } from '@/lib/format';
-import { BoardList, LegalTimeline, SectionTitle } from '@/components/Blocks';
+import { BoardList, LegalTimeline, SectionTitle, StatusLedger } from '@/components/Blocks';
 import { Arrow, PillarIcon } from '@/components/Icons';
 import { Reveal } from '@/components/Reveal';
 
@@ -29,40 +28,7 @@ export default async function Home({ params }: LocaleParams) {
             <p className="lead">{h.heroLead}</p>
             <p>{h.heroBody}</p>
           </div>
-          <aside className="facts" aria-labelledby="facts-title">
-            <h2 id="facts-title">{h.factsTitle}</h2>
-            <dl>
-              <div>
-                <dt>{h.factIncorporated}</dt>
-                <dd>
-                  {formatDate(ORG.filedAt, locale)}{locale === 'ar' ? '، ' : ', '}<bdi className="ltr">WY {ORG.wyomingId}</bdi>
-                </dd>
-              </div>
-              <div>
-                <dt>{h.factEin}</dt>
-                <dd>{status.einStatus === 'issued' && status.einPublic ? <bdi className="ltr">{status.einPublic}</bdi> : t.timeline.ein.detail}</dd>
-              </div>
-              <div>
-                <dt>{h.factExempt}</dt>
-                <dd>{status.exemptStatus === 'approved' ? t.timeline.exempt.detailDone : status.exemptStatus === 'submitted' ? t.timeline.exempt.detailSubmitted : t.timeline.exempt.detail}</dd>
-              </div>
-              <div>
-                <dt>{h.factBank}</dt>
-                <dd>{status.bankAccountOpen ? t.timeline.bank.detailDone : t.timeline.bank.detail}</dd>
-              </div>
-              <div>
-                <dt>{h.factDonations}</dt>
-                <dd>
-                  <strong>{status.donations.open ? t.common.open : t.common.notOpen}</strong>
-                </dd>
-              </div>
-            </dl>
-            <p style={{ marginBlock: '1.25rem 0' }}>
-              <Link className="btn btn-secondary" href={`/${locale}/verification`}>
-                {h.verifyCta} <Arrow />
-              </Link>
-            </p>
-          </aside>
+          <StatusLedger status={status} t={t} locale={locale} id="facts-title" cta />
         </div>
       </section>
 
@@ -76,8 +42,8 @@ export default async function Home({ params }: LocaleParams) {
               <div>
                 <span className="label">{h.flagship}</span>
                 <h3>
-                  <Link href={`/${locale}/pillars/${flagship.slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>
-                    {pick(flagship, 'title', locale)}
+                  <Link className="card-link" href={`/${locale}/pillars/${flagship.slug}`}>
+                    <span className="draw">{pick(flagship, 'title', locale)}</span> <Arrow />
                   </Link>
                 </h3>
                 <p>{pick(flagship, 'summary', locale)}</p>
@@ -132,9 +98,9 @@ export default async function Home({ params }: LocaleParams) {
           <SectionTitle id="transparency-title">{h.transparencyTitle}</SectionTitle>
           <p>{h.transparencyBody}</p>
           <ul className="inline-list">
-            <li><Link href={`/${locale}/projects`}>{t.nav.projects}</Link></li>
-            <li><Link href={`/${locale}/updates`}>{t.nav.updates}</Link></li>
-            <li><Link href={`/${locale}/reports`}>{t.nav.reports}</Link></li>
+            <li><Link className="link-draw" href={`/${locale}/projects`}>{t.nav.projects}</Link></li>
+            <li><Link className="link-draw" href={`/${locale}/updates`}>{t.nav.updates}</Link></li>
+            <li><Link className="link-draw" href={`/${locale}/reports`}>{t.nav.reports}</Link></li>
           </ul>
         </div>
       </section>

@@ -25,6 +25,8 @@ const en = {
     heroBody:
       'Gaza Light was incorporated in Wyoming on November 19, 2026. We are completing our legal and banking foundation before any program begins or any donation is accepted, in that order and on purpose.',
     factsTitle: 'Where we stand today',
+    pillarStands: 'Where this pillar stands',
+    exemptRow: 'In preparation. Not yet approved by the IRS as tax-exempt.',
     factIncorporated: 'Incorporated',
     factEin: 'Federal tax ID (EIN)',
     factExempt: '501(c)(3) status',
@@ -72,8 +74,8 @@ const en = {
     ein: 'EIN',
     einPending: 'Applied for November 19, 2026. The IRS letter is pending; the EIN will be shared here when it arrives.',
     exempt: 'Tax-exempt status',
-    exemptPending: '501(c)(3) application (full Form 1023) is in preparation. Gaza Light is not yet an IRS-approved tax-exempt organization.',
-    exemptSubmitted: '501(c)(3) application submitted to the IRS; determination pending. Gaza Light is not yet an IRS-approved tax-exempt organization.',
+    exemptPending: '501(c)(3) application (full Form 1023) is in preparation. It is not yet approved by the IRS as tax-exempt.',
+    exemptSubmitted: '501(c)(3) application submitted to the IRS; determination pending. It is not yet approved by the IRS as tax-exempt.',
     exemptApproved: 'Recognized by the IRS as tax-exempt under section 501(c)(3). Determination letter dated',
     howTitle: 'How to verify independently',
     howBody:

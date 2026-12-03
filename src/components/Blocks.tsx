@@ -5,6 +5,7 @@ import type { Locale } from '@/i18n/config';
 import type { PublicStatus } from '@/server/services/status';
 import { BOARD, ORG } from '@/lib/org';
 import { formatDate } from '@/lib/format';
+import { Arrow } from './Icons';
 
 export function StatusStrip({ status, t, locale }: { status: PublicStatus; t: Dictionary; locale: Locale }) {
   return (
@@ -14,7 +15,7 @@ export function StatusStrip({ status, t, locale }: { status: PublicStatus; t: Di
           <span className="dot" aria-hidden />
           {status.donations.open ? t.status.openShort : t.status.closedShort}
         </span>
-        {!status.donations.open && <Link href={`/${locale}/donate`}>{t.status.closedWhy}</Link>}
+        {!status.donations.open && <Link className="link-draw" href={`/${locale}/donate`}>{t.status.closedWhy}</Link>}
       </div>
     </div>
   );
@@ -114,9 +115,6 @@ export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Local
           <li>
             <a href={`mailto:${ORG.emails.general}`}>{ORG.emails.general}</a>
           </li>
-          <li>
-            <bdi dir="ltr">{ORG.mailingAddress}</bdi>
-          </li>
         </ul>
         <ul>
           <li>
@@ -134,5 +132,53 @@ export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Local
         </ul>
       </div>
     </footer>
+  );
+}
+
+/**
+ * "Where we stand today": the organization's legal status as a small ledger. The site's
+ * central device; reused wherever a page would otherwise be empty.
+ */
+export function StatusLedger({ status, t, locale, id, title, cta = false }: { status: PublicStatus; t: Dictionary; locale: Locale; id: string; title?: string; cta?: boolean }) {
+  const h = t.home;
+  return (
+    <aside className="facts" aria-labelledby={id}>
+      <h2 id={id}>{title ?? h.factsTitle}</h2>
+      <dl>
+        <div>
+          <dt>{h.factIncorporated}</dt>
+          <dd>
+            {formatDate(ORG.filedAt, locale)}
+            {locale === 'ar' ? '، ' : ', '}
+            <bdi className="ltr">WY {ORG.wyomingId}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{h.factEin}</dt>
+          <dd>{status.einStatus === 'issued' && status.einPublic ? <bdi className="ltr">{status.einPublic}</bdi> : t.timeline.ein.detail}</dd>
+        </div>
+        <div>
+          <dt>{h.factExempt}</dt>
+          <dd>{status.exemptStatus === 'approved' ? t.timeline.exempt.detailDone : status.exemptStatus === 'submitted' ? t.timeline.exempt.detailSubmitted : h.exemptRow}</dd>
+        </div>
+        <div>
+          <dt>{h.factBank}</dt>
+          <dd>{status.bankAccountOpen ? t.timeline.bank.detailDone : t.timeline.bank.detail}</dd>
+        </div>
+        <div>
+          <dt>{h.factDonations}</dt>
+          <dd>
+            <strong>{status.donations.open ? t.common.open : t.common.notOpen}</strong>
+          </dd>
+        </div>
+      </dl>
+      {cta && (
+        <p style={{ marginBlock: '1.25rem 0' }}>
+          <Link className="btn btn-secondary" href={`/${locale}/verification`}>
+            {h.verifyCta} <Arrow />
+          </Link>
+        </p>
+      )}
+    </aside>
   );
 }

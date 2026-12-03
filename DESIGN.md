@@ -336,3 +336,14 @@ Animations 5). The audit went from 76 warnings to 5. Open items from this pass:
 - using the empty right column on pillar and empty-state pages;
 - the repeated IRS sentence;
 - an amber focus ring on the skip link.
+
+**Fixes after the re-score (2026-12-03):**
+- **Flagship card:** the whole card is now the link. On hover the title underline draws in, the arrow moves and the border turns ochre.
+- **Links:** "See why", "Back", the registry link and the transparency links draw an ochre underline over the resting one.
+- **Logo:** the sun's rays lift.
+- **Page entrance:** it ran but was too faint (opacity from 0.35). It now runs from opacity 0 and 14 px below, over 320 ms, and only on in-app navigation, so the first load is never delayed. Full-page navigations, such as the language switch, use a cross-document view transition.
+- **Tap targets:** every listed link is now at least 24 px tall (33 px measured on phones).
+- **Pillar rows on phones:** number, title and icon share one line, and the summary runs full width.
+- **Empty right column:** the status ledger is now a shared component. It shows "Where this pillar stands" beside the pillar header and sits next to the empty states on projects and field updates.
+- **IRS sentence:** the status row and the 501(c)(3) facts are worded differently from the timeline, so no page repeats a sentence. The mailing address moved out of the footer; it stays on contact and verification.
+- **Skip link:** ochre focus ring.

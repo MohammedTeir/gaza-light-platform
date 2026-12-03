@@ -40,7 +40,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
             <SectionTitle id="how">{v.howTitle}</SectionTitle>
             <p>{v.howBody}</p>
             <p>
-              <a href={ORG.verifyUrl} target="_blank" rel="noopener noreferrer">
+              <a className="link-draw" href={ORG.verifyUrl} target="_blank" rel="noopener noreferrer">
                 {v.howLink} <span className="visually-hidden">{t.a11y.external}</span>
               </a>
             </p>
