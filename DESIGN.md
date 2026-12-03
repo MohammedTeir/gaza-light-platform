@@ -371,3 +371,15 @@ The score is flat across three critics (6.7, 7.0, 6.9), which is within the vari
 - **Verification contents:** a pinned "On this page" list on wide screens (sized to its longest entry, one line per item). It becomes an inline list under the page heading on smaller screens. Section headings leave room for the sticky header when you jump to them.
 - **Phone hero:** the headline is sized from the content width (about 5.3 em of "Restoration"), so it fills the column (66 px at 390 px) and never spills. A glyph-level check from 320 to 1440 px, in both languages, finds no text outside the viewport. This check matters because `overflow-x: clip` hides spills instead of scrolling.
 - **Contrast check:** muted text on the dark hero is 8.7:1, body text there 13.4:1, muted text on cream 8.3:1, and ochre text 5.6:1. All pass WCAG AA (4.5:1).
+
+**Fourth score (fresh blind critic, 2026-12-03):** critic 7.0 (Design 7, Usability 7, Creativity 7, Content 7;
+WPO 9, Accessibility 8, Semantics/SEO 8, Markup 8, Responsive 7, Animations 5). Audit: 0 FAIL, 0 WARN.
+Scores across the four rounds: 6.7, 7.0, 6.9, 7.0. The scorecard's misses were real ones; all fixed after this round:
+- **"See why…" at 23 px with no hover:** this was a second link, in the home page's "Donations are not open yet" card, not the status-bar link fixed earlier. It now has the underline draw and an arrow that moves with the reading direction, and measures 46 px.
+- **Email and phone links on donate and contact (22–23 px):** now at least 24 px. The jury's own small-target probe now finds none on 15 pages at either width.
+- **Animated underline:** the ochre line is now a pseudo-element that scales in from the reading-direction start, and the resting text underline fades out. This clears impeccable's false "1.0:1 contrast" reading of the old gradient background.
+- **Still judged a hard cut:** page transitions, for the capture-timing reason noted above.
+- **Open suggestions:**
+  - replace empty boxes with the last two timeline steps;
+  - Arabic spellings of the directors' names (needs the board: names are the legal record);
+  - a shared-element transition for the ledger.

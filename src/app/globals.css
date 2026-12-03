@@ -1284,23 +1284,38 @@ table.data th.num {
 }
 
 /* ---------- Interaction pass 2 (jury re-score 2026-12-03) ---------- */
-/* Text links that draw an ochre underline over their resting one; at least 24 px tall. */
+/* Text links that draw an ochre underline over their resting one; at least 24 px tall.
+   The resting line is a real text-decoration and the ochre line a pseudo-element, so no
+   background sits behind the text (contrast checkers read gradients as backgrounds). */
 .link-draw {
+  position: relative;
   display: inline-block;
   padding-block: 0.3rem;
-  text-decoration: none;
   color: inherit;
-  background-image: linear-gradient(var(--dawn), var(--dawn)), linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-size: 0% 2px, 100% 1px;
-  background-position: left calc(100% - 0.2rem), left calc(100% - 0.2rem);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
 }
-[dir='rtl'] .link-draw {
-  background-position: right calc(100% - 0.2rem), right calc(100% - 0.2rem);
+.link-draw::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0.2rem;
+  block-size: 2px;
+  background: var(--dawn);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+[dir='rtl'] .link-draw::after {
+  transform-origin: right;
+}
+.link-draw:hover::after,
+.link-draw:focus-visible::after {
+  transform: scaleX(1);
 }
 .link-draw:hover,
 .link-draw:focus-visible {
-  background-size: 100% 2px, 100% 1px;
+  text-decoration-color: transparent;
 }
 
 /* Flagship: the whole card is the link (stretched link); title underline draws, arrow travels. */
@@ -1392,7 +1407,12 @@ table.data th.num {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .link-draw,
+  .link-draw::after {
+    transition: transform 0.25s ease;
+  }
+  .link-draw {
+    transition: text-decoration-color 0.25s ease;
+  }
   .card-link .draw {
     transition: background-size 0.25s ease;
   }
@@ -1594,4 +1614,25 @@ h2[id] {
     position: sticky;
     inset-block-start: calc(4.5rem + var(--space-3));
   }
+}
+
+/* Links with a trailing arrow: the arrow travels with the reading direction on hover. */
+.link-arrow:hover .icon-dir,
+.link-arrow:focus-visible .icon-dir {
+  translate: 4px 0;
+}
+[dir='rtl'] .link-arrow:hover .icon-dir,
+[dir='rtl'] .link-arrow:focus-visible .icon-dir {
+  translate: -4px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .link-arrow .icon-dir {
+    transition: translate 0.2s ease;
+  }
+}
+/* Contact links in lists and definition lists: at least 24 px tall. */
+.inline-list a,
+.deflist dd a {
+  display: inline-block;
+  padding-block: 0.25rem;
 }

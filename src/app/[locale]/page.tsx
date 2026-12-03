@@ -76,7 +76,7 @@ export default async function Home({ params }: LocaleParams) {
           <div className="notice">
             <h3>{t.donate.closed.heading}</h3>
             <p>{t.donate.closed.body2}</p>
-            <Link href={`/${locale}/donate`}>
+            <Link className="link-draw link-arrow" href={`/${locale}/donate`}>
               {t.status.closedWhy} <Arrow style={{ display: 'inline' }} />
             </Link>
           </div>
