@@ -1,4 +1,4 @@
-/** Custom line icons (1.5px stroke, round joins). Decorative: aria-hidden by default. */
+/** Line icons (round joins). Decorative: aria-hidden by default. */
 import type { SVGProps } from 'react';
 
 type P = SVGProps<SVGSVGElement> & { title?: string };
@@ -14,64 +14,88 @@ const base = (p: P) => ({
   ...p,
 });
 
-export function BrandMark(p: P) {
-  // A horizon line with the first arc of the sun breaking it.
-  return (
-    <svg {...base(p)} strokeWidth={2.25}>
-      {p.title && <title>{p.title}</title>}
-      <path d="M4 32h40" />
-      <path d="M13 32a11 11 0 0 1 22 0" />
-      <path className="brand-rays" d="M24 9v5M10.6 14.6l3.5 3.5M37.4 14.6l-3.5 3.5" />
-      <path d="M10 39h28" opacity=".55" />
-    </svg>
-  );
-}
-
+/*
+ * Pillar icons, redrawn as strokes from the Gaza Light brand set (2026-12-03).
+ * Lines use --icon-ink (navy), accents --icon-accent (teal) and --icon-gold;
+ * .on-ink sections switch these to light tones, so every icon reads on both grounds.
+ * Keys match the pillar `icon` values stored in D1.
+ */
+const A = { stroke: 'var(--icon-accent)' };
+const G = { stroke: 'var(--icon-gold)' };
+const INK = { stroke: 'var(--icon-ink)' };
+const mirror = 'matrix(-1 0 0 1 48 0)';
+const hand = (
+  <>
+    <path d="M17.5 40.5c-.8-2.4-3.2-4-6.2-5.6-3-1.6-4.6-3.6-6-7L3.8 24a1.8 1.8 0 0 1 3.2-1.6l3.4 5.6" />
+    <path d="M10.2 27.6a1.8 1.8 0 0 1 2.7-2.2c2 1.6 3.5 2.8 5.3 3.5 1.7.7 2.8 2.4 2.8 4.4v6.6" />
+    <path d="M15.2 31.6c-1.6-.9-3-1.9-4.3-3" />
+  </>
+);
 const PATHS: Record<string, React.ReactNode> = {
-  // Orphan sponsorship: a larger hand sheltering a small figure.
+  // Orphan sponsorship & child well-being: open hands holding a heart (brand "relief").
   child: (
     <>
-      <circle cx="27" cy="15" r="4" />
-      <path d="M21 34v-6a6 6 0 0 1 12 0v6" />
-      <path d="M8 30c4 0 6 2 8 5l3 5h18a4 4 0 0 0 4-4" />
-      <path d="M8 26v16" />
+      <path {...A} d="M24 22.5 18.6 17.4a3.6 3.6 0 0 1 5.4-4.7 3.6 3.6 0 0 1 5.4 4.7Z" />
+      <g {...INK}>{hand}</g>
+      <g {...INK} transform={mirror}>{hand}</g>
     </>
   ),
   water: (
     <>
-      <path d="M24 6c6 9 11 15 11 22a11 11 0 0 1-22 0c0-7 5-13 11-22Z" />
-      <path d="M18 30a6 6 0 0 0 6 6" />
+      <path {...A} d="M24 5c6.4 8.8 12.6 16 12.6 24.4a12.6 12.6 0 0 1-25.2 0C11.4 21 17.6 13.8 24 5Z" />
+      <path {...INK} d="M24 5c-6.4 8.8-12.6 16-12.6 24.4" />
+      <path {...A} d="M31 29.6a7 7 0 0 1-6.6 6.8" />
     </>
   ),
   food: (
     <>
-      <path d="M8 24h32a16 16 0 0 1-32 0Z" />
-      <path d="M17 17c0-3 3-3 3-6M24 17c0-3 3-3 3-6M31 17c0-3 3-3 3-6" />
+      <path {...INK} d="M8.5 24h31a15.5 15.5 0 0 1-10 13.5V40H18.5v-2.5A15.5 15.5 0 0 1 8.5 24Z" />
+      <path {...A} d="M18 19c-1.7-2-1.7-3.6 0-5.6s1.7-3.6 0-5.6M24 19c-2-2.4-2-4.4 0-6.8s2-4.4 0-6.8M30 19c-1.7-2-1.7-3.6 0-5.6s1.7-3.6 0-5.6" />
     </>
   ),
+  // Medical relief: a heart with a cross (brand "health").
   medical: (
     <>
-      <rect x="8" y="14" width="32" height="24" rx="3" />
-      <path d="M18 14v-4h12v4M24 20v12M18 26h12" />
+      <path {...INK} d="M24 41.5 9.3 28C4.2 23.2 4.4 14.6 10.4 11c4.8-2.8 10.3-1.3 13.6 3 3.3-4.3 8.8-5.8 13.6-3 6 3.6 6.2 12.2 1.1 17Z" />
+      <path {...A} d="M21 17h6v6h6v6h-6v6h-6v-6h-6v-6h6Z" />
+      <path {...G} d="M34.5 13a7 7 0 0 1 4.8 6.4" />
     </>
   ),
   shelter: (
     <>
-      <path d="M6 40 24 10l18 30Z" />
-      <path d="M24 10v30M19 40l5-9 5 9" />
-      <path d="M38 8v4M40 10h-4" opacity=".7" />
+      <path {...A} d="M6 23.5 24 8.5M10.5 20v20H18V30.5h6" />
+      <path {...INK} d="M24 8.5l18 15M24 30.5h6V40h7.5V20" />
     </>
   ),
   education: (
     <>
-      <path d="M24 14c-5-3-11-3-16-1v24c5-2 11-2 16 1 5-3 11-3 16-1V13c-5-2-11-2-16 1Z" />
-      <path d="M24 14v24" />
+      <path {...INK} d="M24 13.5c-4.2-3-10.6-3.6-15.5-2.2V35c4.9-1.4 11.3-.8 15.5 2.2 4.2-3 10.6-3.6 15.5-2.2V11.3c-4.9-1.4-11.3-.8-15.5 2.2ZM24 13.5v23.7" />
+      <path {...INK} d="M8.5 14.5H6.2v24.3H20l4 2 4-2h13.8V14.5h-2.3" />
+      <path {...A} d="M12 19.5c2.5-1 5-1 7.5.4M12 24.5c2.5-1 5-1 7.5.4M12 29.5c2.5-1 5-1 7.5.4M28.5 19.9c2.5-1.4 5-1.4 7.5-.4M28.5 24.9c2.5-1.4 5-1.4 7.5-.4M28.5 29.9c2.5-1.4 5-1.4 7.5-.4" />
+    </>
+  ),
+  // Not a pillar: the brand "hope" sprout, used where a page is still waiting for content.
+  hope: (
+    <>
+      <circle {...G} cx="24" cy="15.5" r="5.5" />
+      <path {...INK} d="M24 3.5V6.5M15.6 7.2l2.1 2.1M32.4 7.2l-2.1 2.1M11.6 15.5h3M33.4 15.5h3" />
+      <path {...A} d="M24 24v15M23.4 35.6C22 30.4 17 28 10.8 28.4c.5 4.9 4.5 7.8 12.6 7.2ZM24.6 35.6C26 30.4 31 28 37.2 28.4c-.5 4.9-4.5 7.8-12.6 7.2ZM14.6 30.6c3.4 1.4 6.2 3.2 8.6 5M33.4 30.6c-3.4 1.4-6.2 3.2-8.6 5" />
+      <path {...INK} d="M13 42.5c7.3-2.8 14.7-2.8 22 0" />
     </>
   ),
 };
 
 export function PillarIcon({ name, ...p }: P & { name: string }) {
-  return <svg {...base(p)}>{PATHS[name] ?? PATHS.child}</svg>;
+  return (
+    <svg {...base(p)} strokeWidth={2.25} stroke="var(--icon-ink)">
+      {PATHS[name] ?? PATHS.child}
+    </svg>
+  );
+}
+
+/** The brand "hope" sprout, for pages that are still waiting for content. */
+export function HopeIcon(p: P) {
+  return <PillarIcon name="hope" {...p} />;
 }
 
 export function Arrow(p: P) {

@@ -5,7 +5,7 @@ import { NotFoundView } from '@/components/NotFoundView';
 import type { Metadata } from 'next';
 import { getDictionary, isLocale, pick } from '@/i18n/config';
 import { getPillars, getProjects, getStatus } from '@/lib/data';
-import { PillarIcon } from '@/components/Icons';
+import { HopeIcon, PillarIcon } from '@/components/Icons';
 import { StatusLedger } from '@/components/Blocks';
 import { ProjectEntry } from '@/components/ProjectEntry';
 
@@ -43,7 +43,7 @@ export default async function PillarPage({ params }: P) {
           </header>
           <section className="section" style={{ paddingBlockStart: 0 }}>
             <h2>{t.pillarsPage.projectsTitle}</h2>
-            {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} />) : <div className="empty"><p>{t.projects.empty}</p></div>}
+            {projects.length ? projects.map((p) => <ProjectEntry key={p.id} project={p} locale={locale} t={t} />) : <div className="empty"><HopeIcon className="empty-icon" /><p>{t.projects.empty}</p></div>}
             <p style={{ marginBlockStart: '2rem' }}>
               <Link className="link-draw" href={`/${locale}/pillars`}>{t.common.back}</Link>
             </p>

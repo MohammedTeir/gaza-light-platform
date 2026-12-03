@@ -4,7 +4,6 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import type { Dictionary } from '@/i18n/dictionaries/en';
 import type { Locale } from '@/i18n/config';
-import { BrandMark } from './Icons';
 
 export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   const pathname = usePathname() ?? `/${locale}`;
@@ -41,8 +40,8 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
     <header className="site-header">
       <div className="wrap bar">
         <Link href={`/${locale}`} className="brand" aria-label={`Gaza Light — ${t.nav.home}`}>
-          <BrandMark className="brand-mark" />
-          <span>Gaza Light</span>
+          {/* Fixed size (1077:512) so the header never shifts while the logo loads. */}
+          <img className="brand-logo" src="/brand/logo-horizontal.svg" alt="" width={101} height={48} />
         </Link>
         <button type="button" className="btn btn-secondary nav-toggle" aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen((o) => !o)}>
           {open ? t.a11y.close : t.a11y.menu}

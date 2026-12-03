@@ -102,6 +102,7 @@ export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Local
     <footer className="site-footer on-ink">
       <div className="wrap cols">
         <div>
+          <img className="footer-logo" src="/brand/logo-horizontal-reverse.svg" alt="Gaza Light" width={118} height={56} />
           <p>{t.footer.legal}</p>
           <p>{status.exemptStatus === 'approved' ? t.footer.exempt : t.footer.notExempt}</p>
           <p className="muted">{t.footer.nonPartisan}</p>

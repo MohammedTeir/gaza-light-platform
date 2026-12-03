@@ -9,5 +9,10 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 
 export default async function AdminPage({ params }: LocaleParams) {
   const { locale } = await resolveLocale(params);
-  return <AdminApp locale={locale} />;
+  // Reserve the viewport so the footer does not jump when the client-side portal renders.
+  return (
+    <div className="admin-root">
+      <AdminApp locale={locale} />
+    </div>
+  );
 }

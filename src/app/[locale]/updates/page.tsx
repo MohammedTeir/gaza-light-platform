@@ -5,6 +5,7 @@ import { getStatus, getUpdates } from '@/lib/data';
 import { formatDate, formatNumber } from '@/lib/format';
 import { PageHead, StatusLedger } from '@/components/Blocks';
 import { MediaGallery } from '@/components/Media';
+import { HopeIcon } from '@/components/Icons';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const { t } = await resolveLocale(params);
@@ -21,7 +22,7 @@ export default async function UpdatesPage({ params }: LocaleParams) {
         <p className="notice info small">{t.updates.privacy}</p>
         {updates.length === 0 && (
           <div className="grid-2" style={{ marginBlockStart: '2rem' }}>
-            <div className="empty"><p>{t.updates.empty}</p></div>
+            <div className="empty"><HopeIcon className="empty-icon" /><p>{t.updates.empty}</p></div>
             <StatusLedger status={status} t={t} locale={locale} id="updates-stand" compactOnPhone />
           </div>
         )}

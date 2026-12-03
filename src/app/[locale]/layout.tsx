@@ -41,7 +41,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: { default: t.meta.title, template: `%s · ${name}` },
     description: t.meta.description,
     alternates: { canonical: `/${locale}${path}` },
-    icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }] },
+    icons: {
+      icon: [
+        { url: '/favicon.svg', type: 'image/svg+xml' },
+        { url: '/favicon.ico', sizes: '32x32' },
+      ],
+      apple: '/apple-touch-icon.png',
+    },
+    manifest: '/manifest.webmanifest',
     openGraph: {
       title: t.meta.title,
       description: t.meta.description,
@@ -56,7 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#1c2620', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0b1c2d', width: 'device-width', initialScale: 1 };
 
 export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
@@ -90,7 +97,7 @@ function orgJsonLd(locale: string): string {
     name: ORG.legalName,
     legalName: ORG.legalName,
     url: `${SITE}/${locale}`,
-    logo: `${SITE}/favicon.svg`,
+    logo: `${SITE}/brand/logo-horizontal-1600.png`,
     foundingDate: ORG.filedAt,
     identifier: { '@type': 'PropertyValue', propertyID: 'Wyoming Secretary of State ID', value: ORG.wyomingId },
     email: ORG.emails.general,

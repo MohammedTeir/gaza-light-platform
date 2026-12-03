@@ -60,7 +60,7 @@ export default async function Home({ params }: LocaleParams) {
                   </Link>
                 </h3>
                 <p>{pick(p, 'summary', locale)}</p>
-                <PillarIcon name={p.icon} className="pillar-icon" style={{ inlineSize: '2rem', blockSize: '2rem' }} />
+                <PillarIcon name={p.icon} className="pillar-icon" style={{ inlineSize: '2.5rem', blockSize: '2.5rem' }} />
               </li>
             ))}
           </ol>

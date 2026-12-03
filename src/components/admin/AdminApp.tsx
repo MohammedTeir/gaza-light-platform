@@ -113,6 +113,7 @@ function AdminRoot() {
 function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="wrap section" style={{ maxInlineSize: '30rem' }}>
+      <img className="auth-logo" src="/brand/logo-stacked.svg" alt="Gaza Light" width={112} height={185} />
       <h1 style={{ fontSize: 'var(--step-3)' }}>{title}</h1>
       {children}
     </div>

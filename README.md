@@ -66,6 +66,7 @@ src/
     services/            status (gate), content, waitlist, donations, auth, audit, stripe,
                          crypto/{registry,validate,verify}
     validation.ts        Zod schemas for every input
+public/brand/            logo files (SVG + PNG); see DESIGN.md §2 "Logo"
 migrations/              0000_init (generated), 0001 audit triggers + verified seed, … 0006 drops the Arabic columns
 scripts/create-admin.mjs bootstrap the first admin (no default credentials)
 tests/                   Vitest + Miniflare (real local D1/KV)

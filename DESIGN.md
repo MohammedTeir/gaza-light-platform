@@ -34,26 +34,55 @@ page.
 
 ## 2. Color Palette & Roles
 
+Taken from the Gaza Light logo (2026-12-03): navy lighthouse, teal sea and leaves, gold light.
+The logo's own teal and gold are too light for text on a light page, so text uses darker
+variants of the same hues. Contrast measured against `--paper`.
+
 | Token | Hex | Role | Contrast notes |
 |---|---|---|---|
-| `--ink` | `#1C2620` | Primary text, dark bands | 13.8:1 on `--paper` |
-| `--ink-soft` | `#3D4A42` | Secondary text | 8.3:1 on `--paper` |
-| `--paper` | `#F6F1E7` | Page background (limestone) | — |
-| `--paper-raised` | `#FBF8F2` | Raised surfaces, inputs | — |
-| `--sand` | `#E9DFCB` | Quiet panels, table stripes | — |
-| `--line` | `#D6CAB2` | Hairlines, borders | Decorative only |
-| `--olive` | `#3F5B2E` | Primary actions, focus ring base | 6.8:1 on `--paper`; white text 7.6:1 |
-| `--olive-deep` | `#2C4220` | Primary hover | — |
-| `--dawn` | `#D08A2E` | Horizon line, large display accents | **Decorative only on paper** (2.5:1); 5.5:1 on `--ink` |
-| `--dawn-text` | `#8A5410` | Amber text accents | 5.6:1 on `--paper` |
-| `--sea` | `#225A63` | Links, informational notices | 6.9:1 on `--paper` |
-| `--clay` | `#9A3A22` | Warnings, irreversible actions | 6.2:1 on `--paper` |
-| `--on-ink` | `#F3EDE1` | Text on `--ink` | 13.4:1 |
-| `--on-ink-soft` | `#C9C1AF` | Secondary text on `--ink` | 8.7:1 |
+| `--ink` | `#0B1C2D` | Logo navy: primary text, dark bands | 16.1:1 on `--paper` |
+| `--ink-soft` | `#3A4B5C` | Secondary text | 8.4:1 |
+| `--paper` | `#F5F7F9` | Page background | — |
+| `--paper-raised` | `#FBFCFD` | Raised surfaces, inputs | — |
+| `--sand` | `#E5EBF0` | Quiet panels, table stripes | — |
+| `--line` | `#CDD6DF` | Hairlines, borders | Decorative only |
+| `--teal` | `#0E6B5F` | Primary actions, focus ring | 6.0:1 on `--paper`; white text 6.4:1 |
+| `--teal-deep` | `#0A5249` | Primary hover | — |
+| `--teal-brand` | `#138677` | Logo teal: icons and graphics | 4.2:1, **graphics only** on paper |
+| `--teal-light` | `#4FC9A8` | Logo teal on navy (reversed logo, icons) | 9.4:1 on `--ink` |
+| `--dawn` | `#FBBD16` | Logo gold: horizon line, accents | **Decorative only on paper** (1.6:1); 10.2:1 on `--ink` |
+| `--dawn-text` | `#8A5C00` | Gold as text on light grounds | 5.4:1 |
+| `--sea` | `#0F6E62` | Links | 5.7:1 |
+| `--clay` | `#9A3A22` | Warnings, irreversible actions | 6.5:1 |
+| `--on-ink` | `#EEF2F6` | Text on `--ink` | 15.3:1 |
+| `--on-ink-soft` | `#B4C2CF` | Secondary text on `--ink` | 9.5:1 |
 
-Rules: one accent (dawn) per viewport. Status chips use text + shape, not
+Icons use `--icon-ink`, `--icon-accent` and `--icon-gold`; `.on-ink` switches them to
+`--on-ink`, `--teal-light` and `--dawn`.
+
+Rules: one gold accent per viewport. Status chips use text + shape, not
 color alone. No national-flag palettes: the organization is humanitarian and
 non-partisan (Articles of Incorporation, Art. VII).
+
+### Logo
+
+Source: the owner's brand PNG set (lighthouse emblem, wordmark, seven icons), traced to SVG
+on 2026-12-03 (98.9% shape overlap with the source) and snapped to the three brand colours.
+Files live in `public/brand/`:
+
+| File | Use |
+|---|---|
+| `logo-horizontal.svg` / `-reverse.svg` | Site header (light) / footer and dark grounds |
+| `logo-stacked.svg` / `-reverse.svg` | Narrow or centred placements (admin sign-in) |
+| `emblem.svg` / `-reverse.svg` | The lighthouse alone (share image) |
+| `avatar.svg`, `avatar-1024.png` | Social profile picture (navy circle) |
+| `*-1600.png`, `emblem-1024.png` | Transparent PNGs for documents and partners |
+| `/favicon.svg`, `/favicon.ico`, `/apple-touch-icon.png`, `/icon-192.png`, `/icon-512.png` | Browser and phone icons |
+
+The full emblem does not read below about 40 px, so the browser-tab icon is a simplified
+drawing of it (lighthouse, gold arc, one wave) that stays legible at 16 px. On dark grounds
+always use a `-reverse` file: the navy lighthouse disappears on navy. Keep clear space of at
+least the lantern's height around the logo, and never recolour, stretch or add effects.
 
 ## 3. Typography Rules
 
@@ -74,7 +103,7 @@ The site is English only (the Arabic edition was removed on 2026-12-03; old `/ar
 
 ## 4. Component Stylings
 
-- **Buttons:** solid olive (primary), ink outline (secondary), text link
+- **Buttons:** solid teal (primary), ink outline (secondary), text link
   (tertiary). 44px minimum hit area, 6px radius. No gradients, no glow.
 - **Status notice ("Donations are not open yet"):** a full-width paper panel
   with a hairline border and a short 2px horizontal dawn rule above the
@@ -84,6 +113,10 @@ The site is English only (the Arabic edition was removed on 2026-12-03; old `/ar
   and hollow (not started) markers. Each state has a text label as well.
 - **Pillar index:** a numbered editorial list (01–06), not a card grid.
   The flagship gets its own wide feature block above the list.
+- **Icons:** the brand set redrawn as two-tone strokes (`src/components/Icons.tsx`):
+  hands holding a heart (orphan sponsorship), water drop, bowl, heart with a cross
+  (medical), house, open book. The "hope" sprout marks pages still waiting for content
+  (empty lists, the 404 page). On hover a pillar row's teal accents warm to gold.
 - **Data tables (reports, transactions):** hairline rules, right-aligned
   figures, sticky header on scroll.
 - **Forms:** labels above inputs, helper text below, errors in clay with an
@@ -96,7 +129,7 @@ The site is English only (the Arabic edition was removed on 2026-12-03; old `/ar
   entry in lists. Other files sit in a gallery: an auto-fill grid of 17rem 4:3 tiles,
   with captions in ink-soft below. Video is letterboxed on ink with a poster frame and
   loads nothing until played. Width and height are always set (no layout shift). Alt
-  text is required in both languages. The privacy rules (no recognisable faces of the
+  text is required. The privacy rules (no recognisable faces of the
   people we serve, never children, no names, documents or locating landmarks) match
   the public privacy promise on the updates page.
 - **"Support this project":** while donations are closed, the project page shows an
@@ -361,3 +394,7 @@ Scores across the four rounds: 6.7, 7.0, 6.9, 7.0. The scorecard's misses were r
 (301) to the same `/en/…` page; the language switch, Arabic fonts, RTL rules, Arabic dictionaries and the
 Arabic content columns (migration 0006) are gone. Media alt text is required in English only. The privacy
 scanner still recognises Arabic-script names and Arabic-Indic digits, because it protects people, not the UI.
+
+**Brand identity applied (owner's assets, 2026-12-03):** the logo set was traced to SVG, the palette moved from
+green-black and ochre to the logo's navy, teal and gold, and the icons were redrawn from the brand set. The
+admin page now reserves the viewport while the client portal loads (measured CLS 0.29 → 0).

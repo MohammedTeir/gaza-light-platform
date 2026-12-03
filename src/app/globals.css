@@ -1,19 +1,27 @@
 /* Gaza Light design tokens & base styles — see DESIGN.md. Logical properties only. */
 :root {
-  --ink: #1c2620;
-  --ink-soft: #3d4a42;
-  --paper: #f6f1e7;
-  --paper-raised: #fbf8f2;
-  --sand: #e9dfcb;
-  --line: #d6cab2;
-  --olive: #3f5b2e;
-  --olive-deep: #2c4220;
-  --dawn: #d08a2e;
-  --dawn-text: #8a5410;
-  --sea: #225a63;
+  /* Brand palette from the Gaza Light logo (navy lighthouse, teal sea and leaves, gold light).
+     Text colours are darker variants measured to WCAG AA on --paper and --sand. */
+  --ink: #0b1c2d; /* logo navy */
+  --ink-soft: #3a4b5c;
+  --paper: #f5f7f9;
+  --paper-raised: #fbfcfd;
+  --sand: #e5ebf0;
+  --line: #cdd6df;
+  --teal: #0e6b5f; /* buttons and focus: white text 6.4:1 */
+  --teal-deep: #0a5249;
+  --teal-brand: #138677; /* logo teal: graphics only (4.2:1 on paper) */
+  --teal-light: #4fc9a8; /* logo teal on navy */
+  --dawn: #fbbd16; /* logo gold: graphics, and text on navy only */
+  --dawn-text: #8a5c00; /* gold as text on light backgrounds: 5.4:1 */
+  --sea: #0f6e62; /* links: 5.7:1 on paper */
   --clay: #9a3a22;
-  --on-ink: #f3ede1;
-  --on-ink-soft: #c9c1af;
+  --on-ink: #eef2f6;
+  --on-ink-soft: #b4c2cf;
+  /* Two-tone line icons: navy lines, teal accents, a touch of gold. */
+  --icon-ink: var(--ink);
+  --icon-accent: var(--teal-brand);
+  --icon-gold: #d9a20f;
 
   --font-display: var(--font-newsreader), 'Iowan Old Style', Georgia, serif;
   --font-body: var(--font-plex), system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -37,15 +45,15 @@
   --space-head: clamp(3rem, 8vw, 6rem);
   --space-panel: clamp(1.5rem, 4vw, 3rem);
   --space-half: 0.25rem;
-  /* Light text on olive/clay buttons; QR backing. Warm, not pure white. */
-  --on-accent: #fffdf8;
+  /* Light text on teal/clay buttons; QR backing. */
+  --on-accent: #ffffff;
   --section: clamp(4rem, 10vw, 8rem);
   --radius: 6px;
   --measure: 36rem; /* ≈ 65–75 characters of body text */
   --max: 72rem;
   --leading: 1.65;
-  --shadow: 0 1px 2px rgb(28 38 32 / 0.08);
-  --shadow-lift: 0 6px 18px rgb(28 38 32 / 0.08);
+  --shadow: 0 1px 2px rgb(11 28 45 / 0.08);
+  --shadow-lift: 0 6px 18px rgb(11 28 45 / 0.08);
 }
 
 *,
@@ -114,7 +122,7 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 :focus-visible {
-  outline: 3px solid var(--olive);
+  outline: 3px solid var(--teal);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -172,6 +180,9 @@ bdi.ltr {
 .on-ink {
   background: var(--ink);
   color: var(--on-ink);
+  --icon-ink: var(--on-ink);
+  --icon-accent: var(--teal-light);
+  --icon-gold: var(--dawn);
 }
 .on-ink a {
   color: var(--on-ink);
@@ -266,16 +277,13 @@ p.small,
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  color: var(--ink);
+  padding-block: 0.25rem;
   text-decoration: none;
-  font-family: var(--font-display);
-  font-size: var(--step-1);
-  font-weight: 600;
 }
-.brand-mark {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
+.brand-logo {
+  display: block;
+  inline-size: auto;
+  block-size: 3rem;
 }
 .nav-list {
   display: flex;
@@ -374,12 +382,12 @@ p.small,
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .btn-primary {
-  background: var(--olive);
+  background: var(--teal);
   color: var(--on-accent);
 }
 .btn-primary:hover,
 .btn-primary:active {
-  background: var(--olive-deep);
+  background: var(--teal-deep);
 }
 .btn:active:not([disabled]) {
   transform: translateY(1px);
@@ -522,7 +530,6 @@ p.small,
 .pillar-icon {
   inline-size: 3.5rem;
   block-size: 3.5rem;
-  color: var(--olive);
 }
 .flagship .pillar-icon {
   inline-size: 5rem;
@@ -601,11 +608,11 @@ p.small,
   inline-size: 1.05rem;
   block-size: 1.05rem;
   border-radius: 50%;
-  border: 2px solid var(--olive);
+  border: 2px solid var(--teal);
   background: var(--paper);
 }
 .timeline [data-state='done'] .marker {
-  background: var(--olive);
+  background: var(--teal);
 }
 .timeline [data-state='current'] .marker {
   border-color: var(--dawn);
@@ -732,7 +739,7 @@ textarea.input {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin-block-start: 0.2rem;
-  accent-color: var(--olive);
+  accent-color: var(--teal);
 }
 .chips {
   display: flex;
@@ -753,7 +760,7 @@ textarea.input {
   cursor: pointer;
 }
 .chips input {
-  accent-color: var(--olive);
+  accent-color: var(--teal);
 }
 .error {
   color: var(--clay);
@@ -761,7 +768,7 @@ textarea.input {
   margin: 0;
 }
 .success {
-  color: var(--olive-deep);
+  color: var(--teal-deep);
 }
 .honeypot {
   position: absolute;
@@ -841,7 +848,7 @@ table.data th.num {
 .progress > span {
   display: block;
   block-size: 100%;
-  background: var(--olive);
+  background: var(--teal);
 }
 .empty {
   padding: var(--space-6) var(--space-3);
@@ -852,6 +859,27 @@ table.data th.num {
 }
 .empty p {
   margin-inline: auto;
+}
+.empty-icon {
+  display: block;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  margin: 0 auto var(--space-2);
+}
+.page-head .empty-icon {
+  margin-inline: 0;
+}
+.footer-logo {
+  display: block;
+  inline-size: auto;
+  block-size: 3.5rem;
+  margin-block-end: var(--space-3);
+}
+.auth-logo {
+  display: block;
+  inline-size: auto;
+  block-size: 7rem;
+  margin-block-end: var(--space-3);
 }
 
 /* ---------- footer ---------- */
@@ -920,7 +948,7 @@ table.data th.num {
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 .key-box:hover {
-  border-color: var(--olive);
+  border-color: var(--teal);
 }
 .key-box code {
   font-family: var(--font-mono);
@@ -932,13 +960,13 @@ table.data th.num {
 .key-box-hint {
   font-size: var(--step--1);
   font-weight: 600;
-  color: var(--olive);
+  color: var(--teal);
   white-space: nowrap;
 }
 .key-box[data-copied='true'] {
   border-style: solid;
-  border-color: var(--olive);
-  background: color-mix(in srgb, var(--olive) 8%, var(--paper-raised));
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 8%, var(--paper-raised));
 }
 
 /* ---------- crypto ---------- */
@@ -1106,7 +1134,7 @@ table.data th.num {
   background: var(--ink);
 }
 .media-card .chip[data-state='ok'] {
-  color: var(--olive);
+  color: var(--teal);
 }
 .media-card .chip[data-state='pending'] {
   color: var(--dawn-text);
@@ -1157,10 +1185,6 @@ table.data th.num {
   translate: 4px 0;
 }
 
-/* Logo: the sun rises in ochre. */
-.brand:hover .brand-mark {
-  color: var(--dawn-text);
-}
 
 /* Flagship pillar: the card answers when its link is pointed at or focused. */
 .flagship:has(a:hover, a:focus-visible) {
@@ -1195,7 +1219,6 @@ table.data th.num {
   .btn .icon-dir {
     transition: translate 0.2s ease;
   }
-  .brand-mark,
   .flagship {
     transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   }
@@ -1296,13 +1319,6 @@ table.data th.num {
   translate: 4px 0;
 }
 
-/* Logo: the sun's rays lift as it turns ochre. */
-.brand .brand-rays {
-  transform-box: fill-box;
-}
-.brand:hover .brand-rays {
-  translate: 0 -2px;
-}
 
 /* Skip link: ochre focus ring, readable on the dark bar. */
 .skip-link:focus-visible {
@@ -1348,8 +1364,7 @@ table.data th.num {
   .card-link .draw {
     transition: background-size 0.25s ease;
   }
-  .card-link .icon-dir,
-  .brand .brand-rays {
+  .card-link .icon-dir {
     transition: translate 0.2s ease;
   }
   /* Full-page navigations cross-fade where supported. */
@@ -1388,10 +1403,13 @@ table.data th.num {
   background: var(--paper-raised);
 }
 .pillar-index li:hover::before,
-.pillar-index li:focus-within::before,
+.pillar-index li:focus-within::before {
+  color: var(--dawn-text);
+}
+/* The icon's teal accents warm to gold. */
 .pillar-index li:hover .pillar-icon,
 .pillar-index li:focus-within .pillar-icon {
-  color: var(--dawn-text);
+  --icon-accent: var(--icon-gold);
 }
 .pillar-index li:hover .pillar-icon {
   translate: -4px 0;
@@ -1438,11 +1456,11 @@ table.data th.num {
     inline-size: 0.8rem;
     block-size: 0.8rem;
     border-radius: 50%;
-    border: 2px solid var(--olive);
+    border: 2px solid var(--teal);
     flex: none;
   }
   .steps-compact [data-state='done'] .marker {
-    background: var(--olive);
+    background: var(--teal);
   }
   .steps-compact [data-state='current'] .marker {
     border-color: var(--dawn);
@@ -1560,4 +1578,9 @@ h2[id] {
 .deflist dd a {
   display: inline-block;
   padding-block: 0.25rem;
+}
+
+/* Admin portal renders on the client; keep the footer below the fold meanwhile (no layout shift). */
+.admin-root {
+  min-block-size: 100vh;
 }

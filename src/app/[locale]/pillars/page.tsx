@@ -28,7 +28,7 @@ export default async function PillarsPage({ params }: LocaleParams) {
                 {p.isFlagship && <span className="chip" style={{ marginInlineStart: '.5rem', color: 'var(--dawn-text)' }}>{t.home.flagship}</span>}
               </h2>
               <p>{pick(p, 'summary', locale)}</p>
-              <PillarIcon name={p.icon} className="pillar-icon" style={{ inlineSize: '2rem', blockSize: '2rem' }} />
+              <PillarIcon name={p.icon} className="pillar-icon" style={{ inlineSize: '2.5rem', blockSize: '2.5rem' }} />
             </li>
           ))}
         </ol>
