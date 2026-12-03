@@ -504,6 +504,10 @@ p.small,
   color: var(--ink);
   font-size: var(--step--1);
 }
+/* The pillar names need more room than the counts ("No projects yet"). */
+.side-card dl > div {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
 /* Small phones: label above value, so long pillar names keep to one or two lines. */
 @media (max-width: 26.5rem) {
   .side-card dl > div {

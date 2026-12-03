@@ -99,7 +99,7 @@ const en = {
     videoLines: [
       'The order we are following (December 2026).',
       '1 of 6. Incorporated in Wyoming: November 19, 2026, Wyoming ID 2026-002138182. Done.',
-      '2 of 6. A second authorized signer: November 26, 2026. Spending over $1,000 needs two signatures. Done.',
+      '2 of 6. A second authorized signer: November 26, 2026. Any spending above $1,000 takes two signatures. Done.',
       '3 of 6. Federal tax ID (EIN): applied for November 19, 2026. The IRS letter is pending. In progress.',
       '4 of 6. Bank account: opens as soon as the EIN is issued. Not started.',
       '5 of 6. 501(c)(3) application: full Form 1023, in preparation. Not yet IRS-approved as tax-exempt. In progress.',
