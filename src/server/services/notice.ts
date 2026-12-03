@@ -62,11 +62,11 @@ function compose(site: string, unsubscribeUrl: string, determinationDate: string
   ];
   const text = `${lines.join('\n\n')}\n\n—\n${footer}\n`;
   const linkify = (s: string) => escapeHtml(s).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0f6e62">$1</a>');
-  const html = `<!doctype html><html lang="en" dir="ltr"><body style="margin:0;background:#f5f7f9;font-family:Arial,Helvetica,sans-serif;color:#0b1c2d">
+  const html = `<!doctype html><html lang="en" dir="ltr"><body style="margin:0;background:#f8f6f1;font-family:Arial,Helvetica,sans-serif;color:#0b1c2d">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px;text-align:left">
 <div style="height:2px;background:#fbbd16;margin-bottom:24px"></div>
 ${lines.map((l) => `<p style="font-size:16px;line-height:1.7;margin:0 0 16px">${linkify(l)}</p>`).join('\n')}
-<hr style="border:0;border-top:1px solid #cdd6df;margin:24px 0">
+<hr style="border:0;border-top:1px solid #d8d1c3;margin:24px 0">
 ${footer
   .split('\n')
   .map((l) => `<p style="font-size:13px;line-height:1.6;color:#3a4b5c;margin:0 0 8px">${linkify(l)}</p>`)

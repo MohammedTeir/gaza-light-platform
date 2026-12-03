@@ -40,19 +40,19 @@ variants of the same hues. Contrast measured against `--paper`.
 
 | Token | Hex | Role | Contrast notes |
 |---|---|---|---|
-| `--ink` | `#0B1C2D` | Logo navy: primary text, dark bands | 16.1:1 on `--paper` |
-| `--ink-soft` | `#3A4B5C` | Secondary text | 8.4:1 |
-| `--paper` | `#F5F7F9` | Page background | — |
-| `--paper-raised` | `#FBFCFD` | Raised surfaces, inputs | — |
-| `--sand` | `#E5EBF0` | Quiet panels, table stripes | — |
-| `--line` | `#CDD6DF` | Hairlines, borders | Decorative only |
-| `--teal` | `#0E6B5F` | Primary actions, focus ring | 6.0:1 on `--paper`; white text 6.4:1 |
+| `--ink` | `#0B1C2D` | Logo navy: primary text, dark bands | 16.0:1 on `--paper` |
+| `--ink-soft` | `#3A4B5C` | Secondary text | 8.3:1 |
+| `--paper` | `#F8F6F1` | Page background (warm off-white, softens the cool navy and teal) | — |
+| `--paper-raised` | `#FDFCF9` | Raised surfaces, inputs | — |
+| `--sand` | `#ECE7DC` | Quiet panels, table stripes | — |
+| `--line` | `#D8D1C3` | Hairlines, borders | Decorative only |
+| `--teal` | `#0E6B5F` | Primary actions, focus ring | 5.9:1 on `--paper`; white text 6.4:1 |
 | `--teal-deep` | `#0A5249` | Primary hover | — |
-| `--teal-brand` | `#138677` | Logo teal: icons and graphics | 4.2:1, **graphics only** on paper |
+| `--teal-brand` | `#138677` | Logo teal: icons and graphics | 4.1:1, **graphics only** on paper |
 | `--teal-light` | `#4FC9A8` | Logo teal on navy (reversed logo, icons) | 9.4:1 on `--ink` |
 | `--dawn` | `#FBBD16` | Logo gold: horizon line, accents | **Decorative only on paper** (1.6:1); 10.2:1 on `--ink` |
-| `--dawn-text` | `#8A5C00` | Gold as text on light grounds | 5.4:1 |
-| `--sea` | `#0F6E62` | Links | 5.7:1 |
+| `--dawn-text` | `#8A5C00` | Gold as text on light grounds | 5.4:1 (4.7:1 on `--sand`) |
+| `--sea` | `#0F6E62` | Links | 5.7:1 (5.0:1 on `--sand`) |
 | `--clay` | `#9A3A22` | Warnings, irreversible actions | 6.5:1 |
 | `--on-ink` | `#EEF2F6` | Text on `--ink` | 15.3:1 |
 | `--on-ink-soft` | `#B4C2CF` | Secondary text on `--ink` | 9.5:1 |

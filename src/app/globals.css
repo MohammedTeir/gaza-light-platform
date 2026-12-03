@@ -4,10 +4,11 @@
      Text colours are darker variants measured to WCAG AA on --paper and --sand. */
   --ink: #0b1c2d; /* logo navy */
   --ink-soft: #3a4b5c;
-  --paper: #f5f7f9;
-  --paper-raised: #fbfcfd;
-  --sand: #e5ebf0;
-  --line: #cdd6df;
+  /* Warm off-white grounds soften the cool navy and teal and keep the gold warm. */
+  --paper: #f8f6f1;
+  --paper-raised: #fdfcf9;
+  --sand: #ece7dc;
+  --line: #d8d1c3;
   --teal: #0e6b5f; /* buttons and focus: white text 6.4:1 */
   --teal-deep: #0a5249;
   --teal-brand: #138677; /* logo teal: graphics only (4.2:1 on paper) */
