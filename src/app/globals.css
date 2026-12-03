@@ -265,8 +265,9 @@ p.small,
   position: sticky;
   inset-block-start: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  backdrop-filter: saturate(1.2) blur(6px);
+  /* Near-opaque, so headlines never show through it while scrolling. */
+  background: color-mix(in srgb, var(--paper) 98%, transparent);
+  backdrop-filter: saturate(1.2) blur(12px);
   border-block-end: 1px solid var(--line);
 }
 .site-header .bar {
@@ -277,6 +278,7 @@ p.small,
   min-block-size: 4rem;
 }
 .brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
   padding-block: 0.25rem;
@@ -286,6 +288,33 @@ p.small,
   display: block;
   inline-size: auto;
   block-size: 3rem;
+}
+/* Logo hover: the mark lifts and a gold line (the horizon) draws in beneath it. */
+.brand::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -0.15rem;
+  block-size: 2px;
+  background: var(--dawn);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.brand:hover::after,
+.brand:focus-visible::after {
+  transform: scaleX(1);
+}
+.brand:hover .brand-logo,
+.brand:focus-visible .brand-logo {
+  translate: 0 -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand::after {
+    transition: transform 0.3s ease;
+  }
+  .brand-logo {
+    transition: translate 0.25s ease;
+  }
 }
 .nav-list {
   display: flex;
@@ -387,9 +416,11 @@ p.small,
   background: var(--teal);
   color: var(--on-accent);
 }
+/* Primary buttons flood from teal to navy under the pointer (a change of fill, not a tint). */
 .btn-primary:hover,
 .btn-primary:active {
-  background: var(--teal-deep);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 .btn:active:not([disabled]) {
   transform: translateY(1px);
@@ -467,6 +498,41 @@ p.small,
   margin: 0;
   font-size: var(--step--1);
 }
+/* Page-specific side cards (projects, updates, pillar pages). */
+.side-card dt .link-draw {
+  padding-block: 0.15rem;
+  color: var(--ink);
+  font-size: var(--step--1);
+}
+.side-card-foot {
+  margin-block: var(--space-2) var(--space-1);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--line);
+}
+.side-card-link {
+  margin-block-start: var(--space-2);
+}
+.rule-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+  display: grid;
+}
+.rule-list li {
+  counter-increment: rule;
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: var(--space-1);
+  padding-block: 0.7rem;
+  border-block-start: 1px solid var(--line);
+  font-size: var(--step--1);
+}
+.rule-list li::before {
+  content: counter(rule, decimal-leading-zero);
+  font-family: var(--font-mono);
+  color: var(--dawn-text);
+}
 
 .on-ink .facts {
   border-color: color-mix(in srgb, var(--on-ink) 25%, transparent);
@@ -480,6 +546,16 @@ p.small,
 }
 .grid-2 > .facts {
   align-self: start;
+}
+/* Phones: stacked columns sit closer together, and a column's last section does not add a
+   full section's padding before the card that follows it. */
+@media (max-width: 63.99rem) {
+  .grid-2 {
+    gap: var(--space-4);
+  }
+  .grid-2 > div > .section:last-child {
+    padding-block-end: 0;
+  }
 }
 
 /* ---------- definition lists ---------- */
@@ -870,6 +946,11 @@ table.data th.num {
 }
 .page-head .empty-icon {
   margin-inline: 0;
+}
+@media (max-width: 63.99rem) {
+  .empty {
+    padding: var(--space-4) var(--space-2);
+  }
 }
 .footer-logo {
   display: block;
@@ -1314,6 +1395,46 @@ table.data th.num {
   }
 }
 
+/* View Transitions (NavTransitions.tsx): the old page fades down and out, the new one rises in;
+   the status strip and header keep their own names, so they hold still. Where the API runs,
+   it replaces the CSS entrance above. */
+html.vt .page-enter {
+  animation: none;
+}
+.status-strip {
+  view-transition-name: status-strip;
+}
+.site-header {
+  view-transition-name: site-header;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 0.2s ease-in both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) 0.08s both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
 /* Narrow screens: the status-strip link always takes its own line, so the strip's height
    does not change when the web font replaces the fallback (was the main source of CLS). */
 @media (max-width: 40rem) {
@@ -1354,18 +1475,56 @@ table.data th.num {
 .link-draw:hover,
 .link-draw:focus-visible {
   text-decoration-color: transparent;
+  color: var(--ink);
+}
+.on-ink .link-draw:hover,
+.on-ink .link-draw:focus-visible {
+  color: var(--dawn);
+}
+
+/* Inline links in running text (they can wrap, so no pseudo-element): under the pointer the
+   underline turns gold, thickens and tucks closer to the text, and the text darkens to navy
+   (gold on dark grounds). Real text-decoration only, nothing behind the text. */
+main :is(p, li, dd, td, figcaption) a:not(.btn):not(.link-draw):not(.card-link):not(.row-link),
+.site-footer ul a {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+}
+main :is(p, li, dd, td, figcaption) a:not(.btn):not(.link-draw):not(.card-link):not(.row-link):is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration-color: var(--dawn);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.16em;
+}
+.on-ink :is(p, li, dd) a:not(.btn):not(.link-draw):is(:hover, :focus-visible),
+.site-footer ul a:is(:hover, :focus-visible) {
+  color: var(--dawn);
+  text-decoration-color: var(--dawn);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.16em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main :is(p, li, dd, td, figcaption) a,
+  .site-footer ul a {
+    transition: color 0.2s ease, text-decoration-color 0.2s ease, text-underline-offset 0.2s ease;
+  }
 }
 
 /* Flagship: the whole card is the link (stretched link); title underline draws, arrow travels. */
 .flagship {
   position: relative;
 }
+/* Inline, so the arrow follows the last word of a title that wraps (phones) instead of
+   floating at the far edge. */
 .card-link {
   color: inherit;
   text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+}
+.card-link .icon-dir {
+  display: inline-block;
+  vertical-align: -0.12em;
+  margin-inline-start: 0.35em;
 }
 .card-link::after {
   content: '';
@@ -1496,70 +1655,6 @@ table.data th.num {
   opacity: 1;
 }
 
-/* ---------- Compact legal steps (phones, inner pages) ---------- */
-.steps-compact {
-  display: none;
-}
-@media (max-width: 51.99rem) {
-  .facts-full {
-    display: none;
-  }
-  .steps-compact {
-    display: block;
-    border-block: 1px solid var(--line);
-    padding-block: var(--space-2);
-    margin-block: var(--space-3) 0;
-  }
-  .steps-compact .steps-title {
-    margin: 0 0 var(--space-1);
-    font-weight: 600;
-    font-size: var(--step--1);
-  }
-  .steps-compact ol {
-    list-style: none;
-    margin: 0 0 var(--space-1);
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    font-size: var(--step--1);
-  }
-  .steps-compact li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  .steps-compact .marker {
-    inline-size: 0.8rem;
-    block-size: 0.8rem;
-    border-radius: 50%;
-    border: 2px solid var(--teal);
-    flex: none;
-  }
-  .steps-compact [data-state='done'] .marker {
-    background: var(--teal);
-  }
-  .steps-compact [data-state='current'] .marker {
-    border-color: var(--dawn);
-    box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 6px var(--dawn);
-  }
-  .steps-compact [data-state='upcoming'] .marker {
-    border-style: dashed;
-    border-color: var(--ink-soft);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pillar-index li,
-  .pillar-index .pillar-icon,
-  .row-link .icon-dir {
-    transition: background-color 0.2s ease, color 0.2s ease, translate 0.2s ease, opacity 0.2s ease;
-  }
-}
-.pillar-index li {
-  margin-inline: calc(-1 * var(--space-1));
-  padding-inline: var(--space-1);
-}
-
 /* ---------- Sticky ledger and verification contents (desktop) ---------- */
 h2[id] {
   scroll-margin-block-start: 6rem;
@@ -1618,6 +1713,15 @@ h2[id] {
     grid-column: 1;
     grid-row: 1;
   }
+  /* Verification: the short "how to verify" column stays beside the long timeline. */
+  .pin-col {
+    position: sticky;
+    inset-block-start: calc(4.5rem + var(--space-3));
+  }
+}
+/* Verification sections sit closer together (the contents list already separates them). */
+.toc-body > .section {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
 }
 
 /* ---------- Hero headline fills the phone width ---------- */

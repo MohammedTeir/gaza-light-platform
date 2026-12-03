@@ -6,7 +6,7 @@ import type { Metadata } from 'next';
 import { getDictionary, isLocale, pick } from '@/i18n/config';
 import { getPillars, getProjects, getStatus } from '@/lib/data';
 import { HopeIcon, PillarIcon } from '@/components/Icons';
-import { StatusLedger } from '@/components/Blocks';
+import { PillarStandCard } from '@/components/Blocks';
 import { ProjectEntry } from '@/components/ProjectEntry';
 
 type P = { params: Promise<{ locale: string; slug: string }> };
@@ -50,7 +50,7 @@ export default async function PillarPage({ params }: P) {
           </section>
         </div>
         <div className="ledger-col">
-          <StatusLedger status={status} t={t} locale={locale} id="pillar-stands" title={t.home.pillarStands} compactOnPhone />
+          <PillarStandCard status={status} projectCount={projects.length} t={t} locale={locale} />
         </div>
       </div>
     </article>

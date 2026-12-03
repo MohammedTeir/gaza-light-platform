@@ -6,6 +6,8 @@ import '../globals.css';
 import { getDictionary, isLocale } from '@/i18n/config';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteFooter, StatusStrip } from '@/components/Blocks';
+import { NavTransitions } from '@/components/NavTransitions';
+import { Suspense } from 'react';
 import { getStatus } from '@/lib/data';
 import { ORG } from '@/lib/org';
 import { SITE } from '@/lib/meta';
@@ -84,6 +86,9 @@ export default async function LocaleLayout({ children, params }: Props) {
           {children}
         </main>
         <SiteFooter t={t} locale={locale} status={status} />
+        <Suspense fallback={null}>
+          <NavTransitions />
+        </Suspense>
         <script type="application/ld+json" nonce={(await headers()).get('x-nonce') ?? undefined} dangerouslySetInnerHTML={{ __html: orgJsonLd(locale, status) }} />
       </body>
     </html>

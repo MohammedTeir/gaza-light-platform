@@ -43,4 +43,6 @@ export const getBoard = () => load(listBoard, FALLBACK_BOARD);
 export const getProjects = () => load(listProjects, []);
 export const getUpdates = () => load(listFieldUpdates, []);
 export const getReports = () => load(listReports, []);
+/** Hours a field update waits before it is public (FIELD_PUBLISH_DELAY_HOURS, default 72). */
+export const getPublishDelayHours = () => load(async (ctx) => Number(ctx.env.FIELD_PUBLISH_DELAY_HOURS ?? '72') || 72, 72);
 export const getNetworks = (open: boolean) => load((ctx) => listPublicNetworks(ctx, open), []);

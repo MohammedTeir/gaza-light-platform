@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { resolveLocale, type LocaleParams } from '@/i18n/page';
 import { pick } from '@/i18n/config';
-import { getStatus, getUpdates } from '@/lib/data';
+import { getPublishDelayHours, getUpdates } from '@/lib/data';
 import { formatDate, formatNumber } from '@/lib/format';
-import { PageHead, StatusLedger } from '@/components/Blocks';
+import { PageHead, PublishingRulesCard } from '@/components/Blocks';
 import { MediaGallery } from '@/components/Media';
 import { HopeIcon } from '@/components/Icons';
 
@@ -14,17 +14,18 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 
 export default async function UpdatesPage({ params }: LocaleParams) {
   const { locale, t } = await resolveLocale(params);
-  const [updates, status] = await Promise.all([getUpdates(), getStatus()]);
+  const [updates, hours] = await Promise.all([getUpdates(), getPublishDelayHours()]);
   return (
     <>
       <PageHead title={t.updates.title} intro={t.updates.intro} />
       <div className="wrap section" style={{ paddingBlockStart: 0 }}>
-        <p className="notice info small">{t.updates.privacy}</p>
-        {updates.length === 0 && (
-          <div className="grid-2" style={{ marginBlockStart: '2rem' }}>
+        {updates.length === 0 ? (
+          <div className="grid-2">
             <div className="empty"><HopeIcon className="empty-icon" /><p>{t.updates.empty}</p></div>
-            <StatusLedger status={status} t={t} locale={locale} id="updates-stand" compactOnPhone />
+            <PublishingRulesCard t={t} hours={hours} />
           </div>
+        ) : (
+          <p className="notice info small">{t.updates.privacy}</p>
         )}
         {updates.map((u) => (
           <article key={u.id} className="entry" id={u.slug}>

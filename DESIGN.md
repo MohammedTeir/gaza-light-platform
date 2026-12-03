@@ -423,3 +423,19 @@ Scores across five rounds: 6.7, 7.0, 6.9, 7.0, 7.0. Ranked fixes the critic name
 - the sticky header lets content show through; make it near-opaque;
 - mobile gaps on the pillar and updates pages; the home flagship arrow sits apart from its title on phones;
 - verification: blank bands beside the timeline and before the board.
+
+**After the fifth score (all seven fixes, 2026-12-03):**
+- **Page transitions:** in-app links now run inside the browser's View Transitions API (`NavTransitions.tsx`):
+  the old page fades up and out, the new one rises in, and the status strip and header hold still. Next's
+  `<Link>` skips its own navigation when the click is already default-prevented, so no experimental React is
+  needed. Off under reduced motion; browsers without the API keep the CSS entrance.
+- **Logo hover:** the mark lifts 2 px and a gold horizon line draws in beneath it.
+- **Links:** inline links in running text turn their underline gold, thicken it and pull it closer, and darken
+  the text (gold on dark grounds); `.link-draw` links also change colour. Primary buttons flood to navy.
+- **Inner pages no longer repeat the home ledger:** projects show "Projects by pillar" (live counts), field
+  updates show the five publishing rules (with the configured delay), and a pillar shows its own project count
+  and what the organization is still waiting on. The phone-only compact steps strip was removed with them.
+- **Header** is 98% opaque with a stronger blur, so headlines no longer show through.
+- **Phones:** stacked columns sit closer, a column's last section adds no bottom padding, the empty card is
+  shorter, and the flagship arrow follows the last word of its title.
+- **Verification:** the "how to verify" column stays pinned beside the timeline; sections sit closer.

@@ -3,6 +3,8 @@ import Link from 'next/link';
 import type { Dictionary } from '@/i18n/dictionaries/en';
 import type { Locale } from '@/i18n/config';
 import type { PublicStatus } from '@/server/services/status';
+import type { Pillar } from '@/server/db/schema';
+import { pick } from '@/i18n/config';
 import { ORG } from '@/lib/org';
 import { getBoard } from '@/lib/data';
 import { formatDate } from '@/lib/format';
@@ -200,12 +202,11 @@ export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Local
  * "Where we stand today": the organization's legal status as a small ledger. The site's
  * central device; reused wherever a page would otherwise be empty.
  */
-export function StatusLedger({ status, t, locale, id, title, cta = false, compactOnPhone = false }: { status: PublicStatus; t: Dictionary; locale: Locale; id: string; title?: string; cta?: boolean; compactOnPhone?: boolean }) {
+export function StatusLedger({ status, t, locale, id, title, cta = false }: { status: PublicStatus; t: Dictionary; locale: Locale; id: string; title?: string; cta?: boolean }) {
   const h = t.home;
   return (
     <>
-    {compactOnPhone && <StatusSteps status={status} t={t} locale={locale} title={title ?? h.factsTitle} />}
-    <aside className={compactOnPhone ? 'facts facts-full' : 'facts'} aria-labelledby={id}>
+    <aside className="facts" aria-labelledby={id}>
       <h2 id={id}>{title ?? h.factsTitle}</h2>
       <dl>
         <div>
@@ -247,24 +248,82 @@ export function StatusLedger({ status, t, locale, id, title, cta = false, compac
   );
 }
 
-/** Phones: the legal steps as one compact line of state marks with labels, linking to the details. */
-function StatusSteps({ status, t, locale, title }: { status: PublicStatus; t: Dictionary; locale: Locale; title: string }) {
-  const short = t.home.stepsShort as Record<string, string>;
+
+/* ------------------------------------------------------------------ */
+/* Page-specific side cards (inner pages no longer repeat the home ledger) */
+/* ------------------------------------------------------------------ */
+
+/** Projects page: the six pillars and how many published projects each has. */
+export function PillarProjectsCard({ pillars, projects, t, locale }: { pillars: Pillar[]; projects: { pillarId: string }[]; t: Dictionary; locale: Locale }) {
+  const c = t.cards;
   return (
-    <nav className="steps-compact" aria-label={title}>
-      <p className="steps-title">{title}</p>
-      <ol>
-        {legalSteps(status, t).map((s) => (
-          <li key={s.key} data-state={s.state}>
-            <span className="marker" aria-hidden />
-            {short[s.key] ?? s.title}
-            <span className="visually-hidden">: {t.timeline.states[s.state]}</span>
-          </li>
+    <aside className="facts side-card" aria-labelledby="by-pillar">
+      <h2 id="by-pillar">{c.byPillarTitle}</h2>
+      <dl>
+        {pillars.map((p) => {
+          const n = projects.filter((x) => x.pillarId === p.id).length;
+          return (
+            <div key={p.id}>
+              <dt>
+                <Link className="link-draw" href={`/${locale}/pillars/${p.slug}`}>{pick(p, 'title', locale)}</Link>
+              </dt>
+              <dd>{n ? c.count.replace('{n}', String(n)) : c.noneYet}</dd>
+            </div>
+          );
+        })}
+      </dl>
+      <p className="small muted side-card-foot">{c.begins}</p>
+      <Link className="link-draw link-arrow" href={`/${locale}/verification#how`}>
+        {c.seeOrder} <Arrow style={{ display: 'inline' }} />
+      </Link>
+    </aside>
+  );
+}
+
+/** Field updates page: the publishing rules are the page's main promise. */
+export function PublishingRulesCard({ t, hours }: { t: Dictionary; hours: number }) {
+  const c = t.cards;
+  return (
+    <aside className="facts side-card" aria-labelledby="publish-rules">
+      <h2 id="publish-rules">{c.rulesTitle}</h2>
+      <ol className="rule-list">
+        {c.rules.map((r) => (
+          <li key={r}>{r.replace('{hours}', String(hours))}</li>
         ))}
       </ol>
-      <Link className="link-draw" href={`/${locale}/verification`}>
-        {t.home.stepsDetails}
+    </aside>
+  );
+}
+
+/** Pillar page: this pillar's projects and what the organization is still waiting on. */
+export function PillarStandCard({ status, projectCount, t, locale }: { status: PublicStatus; projectCount: number; t: Dictionary; locale: Locale }) {
+  const c = t.cards;
+  const s = t.home.stepsShort;
+  const waiting = [
+    status.einStatus !== 'issued' && s.ein,
+    !status.bankAccountOpen && s.bank,
+    status.exemptStatus !== 'approved' && s.exempt,
+  ].filter(Boolean) as string[];
+  return (
+    <aside className="facts side-card" aria-labelledby="pillar-stands">
+      <h2 id="pillar-stands">{t.home.pillarStands}</h2>
+      <dl>
+        <div>
+          <dt>{c.standsProjects}</dt>
+          <dd>{projectCount ? c.count.replace('{n}', String(projectCount)) : c.noneYet}</dd>
+        </div>
+        <div>
+          <dt>{c.standsWaiting}</dt>
+          <dd>{waiting.length ? waiting.join(', ') : c.standsReady}</dd>
+        </div>
+        <div>
+          <dt>{c.standsBegins}</dt>
+          <dd>{c.standsBeginsText}</dd>
+        </div>
+      </dl>
+      <Link className="link-draw link-arrow side-card-link" href={`/${locale}/verification#how`}>
+        {c.seeOrder} <Arrow style={{ display: 'inline' }} />
       </Link>
-    </nav>
+    </aside>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { resolveLocale, type LocaleParams } from '@/i18n/page';
-import { getProjects, getStatus } from '@/lib/data';
-import { PageHead, StatusLedger } from '@/components/Blocks';
+import { getPillars, getProjects } from '@/lib/data';
+import { PageHead, PillarProjectsCard } from '@/components/Blocks';
 import { ProjectEntry } from '@/components/ProjectEntry';
 import { HopeIcon } from '@/components/Icons';
 
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 
 export default async function ProjectsPage({ params }: LocaleParams) {
   const { locale, t } = await resolveLocale(params);
-  const [projects, status] = await Promise.all([getProjects(), getStatus()]);
+  const [projects, pillars] = await Promise.all([getProjects(), getPillars()]);
   return (
     <>
       <PageHead title={t.projects.title} intro={t.projects.intro} />
@@ -22,7 +22,7 @@ export default async function ProjectsPage({ params }: LocaleParams) {
         ) : (
           <div className="grid-2">
             <div className="empty"><HopeIcon className="empty-icon" /><p>{t.projects.empty}</p></div>
-            <StatusLedger status={status} t={t} locale={locale} id="projects-stand" compactOnPhone />
+            <PillarProjectsCard pillars={pillars} projects={projects} t={t} locale={locale} />
           </div>
         )}
       </div>

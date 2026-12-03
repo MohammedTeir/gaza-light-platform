@@ -52,7 +52,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
         </section>
 
         <section className="section grid-2" aria-labelledby="how">
-          <div>
+          <div className="pin-col">
             <SectionTitle id="how">{v.howTitle}</SectionTitle>
             <p>{v.howBody}</p>
             <p>
