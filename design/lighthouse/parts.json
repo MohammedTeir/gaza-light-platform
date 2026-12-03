@@ -1,0 +1,371 @@
+{
+ "name": "The Gaza Light lighthouse (the logo's lighthouse, built in 3D)",
+ "source": "The owner's logo (public/brand/emblem.svg): a tapered tower with stacked windows, a gallery, a lantern room and a pointed cap, on waves. Proportions read from the logo; THIS FILE wins where a picture disagrees.",
+ "version": "v3: beams 45 m (they reached the camera at 52 m), softer",
+ "units": "metres",
+ "root": "LIGHTHOUSE",
+ "axis": "Z",
+ "origin_height": 1.2,
+ "tolerance": 0.01,
+ "conventions": {
+  "root_space": "Z up, z = 0 is the top of the islet rock the plinth stands on. The tower is on the Z axis.",
+  "angles": "Degrees round Z, 0 = +X, positive toward +Y. The camera looks from -Y, so the facade faces -90.",
+  "symmetry": "Railing posts at 0 + 22.5k. Lantern mullions at 22.5 + 45k. Windows and door on the facade at -90."
+ },
+ "materials": {
+  "paint_white": {
+   "base": "#e6ebf0",
+   "rough": 0.55,
+   "metallic": 0.0,
+   "wear": "#c9d2da",
+   "wear_amount": 0.25,
+   "grime": 0.35
+  },
+  "paint_navy": {
+   "base": "#0b1c2d",
+   "rough": 0.5,
+   "metallic": 0.1,
+   "wear": "#33465a",
+   "wear_amount": 0.3,
+   "grime": 0.4
+  },
+  "stone": {
+   "base": "#33465a",
+   "rough": 0.85,
+   "metallic": 0.0,
+   "wear": "#4a5f74",
+   "wear_amount": 0.4,
+   "grime": 0.7,
+   "scale": 3.0
+  }
+ },
+ "bounds": {
+  "min": [
+   -3.4,
+   -3.4,
+   0.0
+  ],
+  "max": [
+   3.4,
+   3.4,
+   16.4
+  ]
+ },
+ "stations": {
+  "rock_top": 0.0,
+  "plinth_top": 0.8,
+  "tower_top": 12.0,
+  "deck_top": 12.35,
+  "glass_bottom": 12.8,
+  "glass_top": 14.0,
+  "cap_top": 15.4,
+  "finial_top": 16.4
+ },
+ "parts": {
+  "10_base": {
+   "what": "The round stone plinth the tower stands on.",
+   "envelope": {
+    "min": [
+     -3.4,
+     -3.4,
+     0.0
+    ],
+    "max": [
+     3.4,
+     3.4,
+     0.8
+    ],
+    "r_max": 3.4
+   },
+   "material": "stone",
+   "attaches_to": [],
+   "items": [
+    {
+     "id": "plinth",
+     "z": [
+      0.0,
+      0.8
+     ],
+     "r": [
+      3.4,
+      3.15
+     ],
+     "note": "a low tapered drum; its top face at z 0.8 takes the tower"
+    }
+   ]
+  },
+  "20_tower": {
+   "what": "The tapered white tower with four arched windows and the door on the facade.",
+   "envelope": {
+    "min": [
+     -2.6,
+     -2.6,
+     0.8
+    ],
+    "max": [
+     2.6,
+     2.6,
+     12.0
+    ],
+    "r_max": 2.6
+   },
+   "material": "paint_white tower, paint_navy windows and door",
+   "attaches_to": [
+    "10_base"
+   ],
+   "items": [
+    {
+     "id": "tower",
+     "z": [
+      0.8,
+      12.0
+     ],
+     "r": [
+      2.45,
+      1.75
+     ],
+     "note": "a straight-sided cone frustum, like the logo"
+    },
+    {
+     "id": "windows",
+     "count": 4,
+     "angle": -90,
+     "z_centres": [
+      4.0,
+      6.2,
+      8.4,
+      10.5
+     ],
+     "width": 0.55,
+     "height": 0.95,
+     "depth": 0.08,
+     "note": "arched top; set into the wall surface at their height"
+    },
+    {
+     "id": "door",
+     "angle": -90,
+     "z": [
+      0.8,
+      2.7
+     ],
+     "width": 1.0,
+     "depth": 0.1,
+     "note": "arched top, navy"
+    }
+   ]
+  },
+  "30_gallery": {
+   "what": "The navy gallery deck round the top of the tower, with its railing.",
+   "envelope": {
+    "min": [
+     -2.4,
+     -2.4,
+     12.0
+    ],
+    "max": [
+     2.4,
+     2.4,
+     13.1
+    ],
+    "r_max": 2.4
+   },
+   "material": "paint_navy",
+   "attaches_to": [
+    "20_tower"
+   ],
+   "items": [
+    {
+     "id": "deck",
+     "z": [
+      12.0,
+      12.35
+     ],
+     "r": 2.35,
+     "note": "its underside sits on the tower top (r 1.75 at z 12.0)"
+    },
+    {
+     "id": "posts",
+     "count": 16,
+     "at_r": 2.22,
+     "r": 0.035,
+     "z": [
+      12.35,
+      13.05
+     ],
+     "angles": "0 + 22.5k"
+    },
+    {
+     "id": "rail",
+     "z": 13.05,
+     "at_r": 2.22,
+     "r": 0.04
+    }
+   ]
+  },
+  "40_lantern": {
+   "what": "The lantern room: a low wall, glass with mullions, and the lens that turns (its pivot is handed to 60_beams).",
+   "envelope": {
+    "min": [
+     -1.4,
+     -1.4,
+     12.35
+    ],
+    "max": [
+     1.4,
+     1.4,
+     14.0
+    ],
+    "r_max": 1.4
+   },
+   "material": "paint_white wall, glass, paint_navy mullions, a gold lens that glows",
+   "attaches_to": [
+    "30_gallery"
+   ],
+   "items": [
+    {
+     "id": "wall",
+     "z": [
+      12.35,
+      12.8
+     ],
+     "r": [
+      1.25,
+      1.35
+     ]
+    },
+    {
+     "id": "glass",
+     "z": [
+      12.8,
+      14.0
+     ],
+     "r": 1.28
+    },
+    {
+     "id": "mullions",
+     "count": 8,
+     "at_r": 1.3,
+     "r": 0.04,
+     "z": [
+      12.8,
+      14.0
+     ],
+     "angles": "22.5 + 45k"
+    },
+    {
+     "id": "lens",
+     "z": [
+      12.95,
+      13.85
+     ],
+     "r": 0.45,
+     "note": "gold, emissive; turns about Z on the shot's 'turn' curve"
+    }
+   ]
+  },
+  "50_cap": {
+   "what": "The pointed navy cap, the ventilator ball and the finial.",
+   "envelope": {
+    "min": [
+     -1.6,
+     -1.6,
+     14.0
+    ],
+    "max": [
+     1.6,
+     1.6,
+     16.4
+    ],
+    "r_max": 1.6
+   },
+   "material": "paint_navy",
+   "attaches_to": [
+    "40_lantern"
+   ],
+   "items": [
+    {
+     "id": "cap",
+     "z": [
+      14.0,
+      15.4
+     ],
+     "r": [
+      1.6,
+      0.15
+     ],
+     "note": "a cone; its rim overhangs the glass"
+    },
+    {
+     "id": "ball",
+     "z_centre": 15.62,
+     "r": 0.24
+    },
+    {
+     "id": "finial",
+     "z": [
+      15.8,
+      16.4
+     ],
+     "r": 0.04
+    }
+   ]
+  },
+  "60_beams": {
+   "what": "Two opposite soft cones of light from the lens centre, hung from the lens pivot so they turn with it.",
+   "envelope": {
+    "min": [
+     -45.5,
+     -45.5,
+     8.0
+    ],
+    "max": [
+     45.5,
+     45.5,
+     18.8
+    ],
+    "r_max": 45.5
+   },
+   "material": "transparent gold glow, fading with distance",
+   "attaches_to": [
+    "40_lantern"
+   ],
+   "items": [
+    {
+     "id": "beams",
+     "count": 2,
+     "apex_z": 13.4,
+     "length": 45.0,
+     "start_r": 0.3,
+     "end_r": 4.2,
+     "note": "they turn in the XY plane, so their reach is a 60 m circle round the axis"
+    }
+   ]
+  }
+ },
+ "interfaces": {
+  "base_to_tower": "The plinth top is flat at z 0.8 out to r 3.15; the tower (r 2.45 there) sits on it. 10_base builds the plinth.",
+  "tower_to_gallery": "The tower ends at z 12.0, r 1.75. The gallery deck's underside is at z 12.0. 30_gallery builds the deck.",
+  "gallery_to_lantern": "The lantern wall stands on the deck top at z 12.35. 40_lantern builds the wall.",
+  "lantern_to_cap": "The glass ends at z 14.0; the cap's rim (r 1.6) sits there. 50_cap builds the cap.",
+  "lantern_to_beams": "40_lantern builds the lens and an empty pivot at z 13.4 (ctx.shared[\"lens_pivot\"]); 60_beams parents its cones to it."
+ },
+ "shot_only_parts": {
+  "90_shot": "the islet rock, the sea, the night sky, a cool moonlight, and a fixed camera from the -Y side; the beams sweep across the camera on the 'turn' curve"
+ },
+ "views": {
+  "lantern": {
+   "dir": [
+    0.3,
+    -1.0,
+    0.15
+   ],
+   "ortho": false,
+   "zoom": 3.0,
+   "focus": [
+    0.0,
+    0.0,
+    13.6
+   ]
+  }
+ }
+}

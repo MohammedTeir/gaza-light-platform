@@ -1,0 +1,43 @@
+{
+ "what": "The home page's scroll moment: 3 seconds, a fixed camera on a night shore; the lighthouse's beam sweeps from the left, across the camera, to the right. The page maps scroll progress onto these frames (oil-motion frame-scrub).",
+ "fps": 24,
+ "frames": 72,
+ "width": 1280,
+ "height": 720,
+ "curves": {
+  "turn": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    3.0,
+    1.0
+   ]
+  ]
+ },
+ "beam": {
+  "start_deg": 150,
+  "sweep_deg": 240
+ },
+ "camera": {
+  "location": [
+   -11.0,
+   -52.0,
+   5.5
+  ],
+  "look_at": [
+   -11.0,
+   0.0,
+   9.0
+  ],
+  "lens_mm": 42
+ },
+ "quality": {
+  "web": [
+   100,
+   28,
+   0.05
+  ]
+ }
+}
