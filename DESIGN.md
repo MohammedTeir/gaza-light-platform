@@ -410,3 +410,16 @@ Wyoming ID, filing date, registered agent), the compliance and page copy, and th
 in the admin by super admins, each change audited: the legal milestones and donation gate, the board list
 (`board_members`), the public contact details, and the social accounts. The vetting packet's board and contact
 details remain in code only as the fallback when the database cannot be read.
+
+**Fifth score (fresh blind critic, 2026-12-03, after the English-only change, brand identity, warm grounds,
+new footer and admin-edited board/contact):** critic 7.0 (Design 7, Usability 7, Creativity 7, Content 7;
+WPO 9, Accessibility 8, Semantics/SEO 8, Markup 8, Responsive 7, Animations 5). Audit: 15 pages, 0 FAIL, 0 WARN.
+Pages: home, verification, pillar, projects, updates, donate (the two Arabic pages of earlier rounds no longer exist).
+Scores across five rounds: 6.7, 7.0, 6.9, 7.0, 7.0. Ranked fixes the critic named, not yet applied:
+- page transitions still read as a hard cut (capture-timing caveat noted above);
+- the header logo has no hover state;
+- inline links in body text recolour their underline only; "Notify me" only darkens;
+- the same status card repeats on inner pages; make it page-specific there;
+- the sticky header lets content show through; make it near-opaque;
+- mobile gaps on the pillar and updates pages; the home flagship arrow sits apart from its title on phones;
+- verification: blank bands beside the timeline and before the board.
