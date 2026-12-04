@@ -8,11 +8,11 @@
  * - Opaque tokens; Redis stores only SHA-256(token).
  * - TOTP code reuse within its step is blocked (SET NX), window ±1 step.
  * - Recovery codes: 10 single-use codes, stored as peppered hashes.
- * - `session_version` is bumped on MFA enable/reset and deactivation, killing all prior sessions.
+ * - `session_version` is bumped on MFA enable/reset, password change and deactivation, killing all prior sessions.
  */
 import { eq } from 'drizzle-orm';
 import { adminUsers, type AdminRole, type AdminUser } from '../db/schema';
-import { DUMMY_HASH, verifyPassword } from '../security/password';
+import { DUMMY_HASH, hashPassword, verifyPassword } from '../security/password';
 import { base32Encode, generateTotpSecret, otpauthUri, verifyTotp } from '../security/totp';
 import { open, seal } from '../security/secretbox';
 import { pepperedHash, randomToken, sha256Hex } from '../security/hash';
@@ -179,6 +179,33 @@ export async function regenerateRecoveryCodes(ctx: AppContext, s: Session, code:
   const recovery = await issueRecoveryCodes(ctx, s.userId);
   await ctx.db.update(adminUsers).set({ recoveryCodes: JSON.stringify(recovery.hashes) }).where(eq(adminUsers.id, s.userId));
   return recovery.display;
+}
+
+export type PasswordChangeResult = { kind: 'ok'; token: string; session: Session } | { kind: 'error'; error: 'wrong_password' | 'locked' | 'invalid_code' | 'same_password' };
+
+/**
+ * Self-service password change. Needs the current password AND a fresh authenticator code, so a
+ * hijacked session alone cannot take over the account. A wrong current password counts towards the
+ * login lockout. Success bumps `session_version` (every other device is signed out) and returns a
+ * fresh session for this device.
+ */
+export async function changePassword(ctx: AppContext, s: Session, currentPassword: string, newPassword: string, code: string): Promise<PasswordChangeResult> {
+  const user = (await ctx.db.select().from(adminUsers).where(eq(adminUsers.id, s.userId)).limit(1))[0];
+  if (!user?.active || !user.totpEnabled) return { kind: 'error', error: 'invalid_code' };
+  if (user.lockedUntil && Date.parse(user.lockedUntil) > Date.now()) return { kind: 'error', error: 'locked' };
+  if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+    await registerFailure(ctx, user);
+    return { kind: 'error', error: user.failedLogins + 1 >= MAX_FAILED_LOGINS ? 'locked' : 'wrong_password' };
+  }
+  if (await verifyPassword(newPassword, user.passwordHash)) return { kind: 'error', error: 'same_password' };
+  if ((await checkSecondFactor(ctx, user, code)) !== 'totp') return { kind: 'error', error: 'invalid_code' };
+  await ctx.db
+    .update(adminUsers)
+    .set({ passwordHash: await hashPassword(newPassword), sessionVersion: user.sessionVersion + 1, failedLogins: 0, lockedUntil: null })
+    .where(eq(adminUsers.id, user.id));
+  const fresh = (await ctx.db.select().from(adminUsers).where(eq(adminUsers.id, user.id)).limit(1))[0]!;
+  const { token, session } = await createSession(ctx, fresh, true);
+  return { kind: 'ok', token, session };
 }
 
 /** Admin-initiated reset (lost device). Kills all of that user's sessions. */

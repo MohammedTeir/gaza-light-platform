@@ -270,6 +270,74 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   );
 }
 
+/** Self-service password change: current password, new password twice, and a fresh authenticator code. */
+function ChangePassword({ email, onDone }: { email: string; onDone: (changed: boolean) => void }) {
+  const { t } = useT();
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const next = String(fd.get('newPassword') ?? '');
+    if (next.length < 14) return setErr(t.auth.pwTooShort);
+    if (next !== String(fd.get('confirm') ?? '')) return setErr(t.auth.pwMismatch);
+    setBusy(true);
+    const r = await api('POST', '/auth/password', { currentPassword: fd.get('currentPassword'), newPassword: next, code: String(fd.get('code') ?? '').replace(/\s/g, '') });
+    setBusy(false);
+    if (r.ok) return setDone(true);
+    const code = r.data?.error as string | undefined;
+    setErr(
+      r.status === 429 ? t.auth.rateLimited
+      : code === 'WRONG_PASSWORD' ? t.auth.pwWrong
+      : code === 'ACCOUNT_LOCKED' ? t.auth.locked
+      : code === 'SAME_PASSWORD' ? t.auth.pwSame
+      : code === 'INVALID_CODE' ? t.auth.codeInvalid
+      : r.status === 401 ? t.auth.sessionExpired
+      : t.errors.INTERNAL,
+    );
+  }
+  if (done) {
+    return (
+      <AuthCard title={t.auth.pwTitle}>
+        <p className="success" role="status">{t.auth.pwChanged}</p>
+        <button className="btn btn-primary" onClick={() => onDone(true)}>{t.auth.continue}</button>
+      </AuthCard>
+    );
+  }
+  return (
+    <AuthCard title={t.auth.pwTitle}>
+      <p>{t.auth.pwIntro}</p>
+      <form onSubmit={submit}>
+        {/* Lets password managers file the new password under the right account. */}
+        <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+        <div className="field">
+          <label htmlFor="pw-current">{t.auth.pwCurrent}</label>
+          <input id="pw-current" name="currentPassword" type="password" className="input" dir="ltr" autoComplete="current-password" required />
+        </div>
+        <div className="field">
+          <label htmlFor="pw-new">{t.auth.pwNew}</label>
+          <input id="pw-new" name="newPassword" type="password" className="input" dir="ltr" autoComplete="new-password" minLength={14} maxLength={256} aria-describedby="pw-new-hint" required />
+          <p id="pw-new-hint" className="small muted">{t.auth.pwHint}</p>
+        </div>
+        <div className="field">
+          <label htmlFor="pw-confirm">{t.auth.pwConfirm}</label>
+          <input id="pw-confirm" name="confirm" type="password" className="input" dir="ltr" autoComplete="new-password" minLength={14} maxLength={256} required />
+        </div>
+        <div className="field">
+          <label htmlFor="pw-code">{t.auth.sixDigit}</label>
+          <input id="pw-code" name="code" className="input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required />
+        </div>
+        {err && <p className="error" role="alert">{err}</p>}
+        <p style={{ display: 'flex', gap: '.75rem', flexWrap: 'wrap' }}>
+          <button className="btn btn-primary" disabled={busy}>{t.auth.pwSubmit}</button>
+          <button type="button" className="btn btn-secondary" onClick={() => onDone(false)}>{t.common.cancel}</button>
+        </p>
+      </form>
+    </AuthCard>
+  );
+}
+
 type TabId = keyof AdminDictionary['tabs'];
 type TabDef = { id: TabId; perm: Permission; render: (u: User) => ReactNode };
 
@@ -292,7 +360,9 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [active, setActive] = useState<TabId>(visible[0]?.id ?? 'status');
   const current = visible.find((x) => x.id === active) ?? visible[0];
   const [newCodes, setNewCodes] = useState<string[] | null>(null);
+  const [changingPw, setChangingPw] = useState(false);
   if (newCodes) return <RecoveryCodes codes={newCodes} onDone={() => setNewCodes(null)} />;
+  if (changingPw) return <ChangePassword email={user.email} onDone={() => setChangingPw(false)} />;
   return (
     <div className="wrap section" style={{ paddingBlockStart: '2rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -312,6 +382,9 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
             }}
           >
             {t.auth.newRecovery}
+          </button>
+          <button className="btn btn-secondary" onClick={() => setChangingPw(true)}>
+            {t.auth.pwButton}
           </button>
           <button className="btn btn-secondary" onClick={async () => { await api('POST', '/auth/logout', {}); onLogout(); }}>
             {t.auth.signOut}

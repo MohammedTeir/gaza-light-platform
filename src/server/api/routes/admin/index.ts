@@ -23,6 +23,7 @@ import {
   mediaCreateInput,
   mediaPatchInput,
   mfaCodeInput,
+  passwordChangeInput,
   networkConfigInput,
   pillarInput,
   projectInput,
@@ -53,6 +54,7 @@ import { newId } from '../../../security/hash';
 import { publicationBlockers, scanPii } from '../../../security/pii';
 import {
   beginEnrollment,
+  changePassword,
   completeMfa,
   confirmEnrollment,
   getSession,
@@ -186,6 +188,25 @@ const auth = new Hono<AppEnv>()
     if (!codes) return c.json({ error: 'INVALID_CODE' }, 400);
     await writeAudit(c.var.ctx, { id: s.userId, email: s.email }, 'auth.recovery_codes_regenerated', 'admin_users', s.userId, {}, meta(c));
     return c.json({ recoveryCodes: codes });
+  })
+  .post('/password', requireAuth, json(passwordChangeInput), async (c) => {
+    const s = c.var.session!;
+    const { ctx } = c.var;
+    const rl = await rateLimit(ctx.redis, 'password-change', s.userId, 5, 900, { failClosed: isProduction(c.env) });
+    if (!rl.ok) return c.json({ error: 'RATE_LIMITED' }, 429);
+    const { currentPassword, newPassword, code } = c.req.valid('json');
+    const r = await changePassword(ctx, s, currentPassword, newPassword, code);
+    const who = { id: s.userId, email: s.email };
+    if (r.kind === 'error') {
+      await writeAudit(ctx, who, 'auth.password_change_failed', 'admin_users', s.userId, { reason: r.error }, meta(c));
+      const error = { wrong_password: 'WRONG_PASSWORD', locked: 'ACCOUNT_LOCKED', invalid_code: 'INVALID_CODE', same_password: 'SAME_PASSWORD' }[r.error];
+      return c.json({ error }, r.error === 'locked' ? 423 : 400);
+    }
+    // Every other device is signed out (session_version bumped); this one moves to a fresh session.
+    await logout(ctx, getCookie(c, sessionCookieName(c.env)));
+    setCookie(c, sessionCookieName(c.env), r.token, cookieOpts(c, SESSION_TTL_SECONDS));
+    await writeAudit(ctx, who, 'auth.password_changed', 'admin_users', s.userId, {}, meta(c));
+    return c.json({ ok: true, user: r.session });
   })
   .post('/logout', async (c) => {
     const name = sessionCookieName(c.env);

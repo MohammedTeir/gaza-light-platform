@@ -28,6 +28,13 @@ export const loginInput = z.strictObject({
   password: z.string().min(1).max(256),
 });
 
+export const passwordChangeInput = z.strictObject({
+  currentPassword: z.string().min(1).max(256),
+  newPassword: z.string().min(14, 'use at least 14 characters').max(256),
+  /** A current 6-digit code from the authenticator app (recovery codes are not accepted here). */
+  code: z.string().trim().regex(/^\d{6}$/, 'enter the 6-digit code'),
+});
+
 export const mfaCodeInput = z.strictObject({
   /** 6-digit TOTP code or a recovery code (XXXXX-XXXXX). */
   code: z.string().trim().min(6).max(16),
