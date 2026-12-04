@@ -36,7 +36,7 @@ migrations_dir = "migrations"
 
 [[kv_namespaces]]
 binding = "CACHE"
-id = "00000000000000000000000000000000" # replace with `wrangler kv namespace create CACHE` output
+id = "8de65525053747fd86b2486c6cf8b536"
 
 # Photos and video for projects and field updates (private bucket; files are served only
 # through /api/media after visibility checks). Create with `wrangler r2 bucket create gaza-light-media`.
