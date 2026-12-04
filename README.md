@@ -212,6 +212,9 @@ Editors attach photos and video to **projects** and **field updates** in the por
 - [x] Sessions: 256-bit opaque tokens; Redis stores only their SHA-256; revocable; role re-checked per request
 - [x] Passwords: PBKDF2-SHA256 at 100k iterations (Workers maximum), constant-time compare, timing-equalized
       unknown users, 5-strike lockout, per-IP and per-email login rate limits (fail closed in production)
+- [x] Self-service password change ("Change password" in the portal header): current password plus a fresh
+      authenticator code; a wrong current password counts towards the lockout; 5 tries per 15 minutes; signs out
+      every other device; audited without the password
 - [x] RBAC on every admin route; the UI only hides controls
 - [x] Audit log: append-only via triggers, hash-chained, `prev_hash` unique, secrets redacted, verify endpoint
 - [x] Email: one message only (the donations-open notice), server-enforced: gate must be open, at-most-once per
