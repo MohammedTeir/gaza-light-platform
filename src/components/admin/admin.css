@@ -417,10 +417,12 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 .admin-app .adm-auth {
   min-block-size: 100vh;
   display: grid;
+  grid-template-rows: auto 1fr;
 }
 @media (min-width: 56rem) {
   .admin-app .adm-auth {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: none;
   }
 }
 .admin-app .adm-auth-brand {
@@ -487,8 +489,13 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 }
 .admin-app .adm-auth-main {
   display: grid;
-  place-items: center;
+  place-items: start center;
   padding: 2rem 1rem 3rem;
+}
+@media (min-width: 56rem) {
+  .admin-app .adm-auth-main {
+    place-items: center;
+  }
 }
 .admin-app .adm-auth-card {
   inline-size: min(100%, 27rem);
@@ -570,8 +577,6 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   flex-direction: column;
   background: var(--ink);
   color: var(--on-ink);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   translate: -100% 0;
   visibility: hidden;
   transition: translate 0.25s ease, visibility 0s linear 0.25s;
@@ -692,10 +697,13 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 }
 .admin-app .adm-nav {
   flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.75rem 0.75rem 1rem;
 }
 .admin-app .adm-nav-group + .adm-nav-group {
-  margin-block-start: 1rem;
+  margin-block-start: 0.75rem;
 }
 .admin-app .adm-nav-label {
   margin: 0 0 0.35rem;
@@ -718,8 +726,8 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   align-items: center;
   gap: 0.7rem;
   inline-size: 100%;
-  min-block-size: 2.5rem;
-  padding: 0.45rem 0.65rem;
+  min-block-size: 2.375rem;
+  padding: 0.4rem 0.65rem;
   border: 0;
   border-radius: var(--adm-radius-sm);
   background: transparent;
@@ -747,7 +755,8 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   color: var(--dawn);
 }
 .admin-app .adm-user {
-  padding: 1rem 0.75rem 1.1rem;
+  flex: none;
+  padding: 0.85rem 0.75rem 0.9rem;
   border-block-start: 1px solid var(--adm-navy-rule);
   background: var(--adm-navy-deep);
 }
@@ -818,7 +827,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   line-height: 1.15;
   margin: 0;
 }
-.admin-app .adm-page-head h1:focus {
+.admin-app :is(.adm-page-head h1, .adm-auth-card h1):focus {
   outline: none;
 }
 .admin-app .adm-page-head p {
@@ -901,6 +910,9 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   min-inline-size: 0;
 }
 .admin-app .adm-card-titles h2 {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.25rem;
   font-family: var(--font-body);
   font-size: 1.0625rem;
   font-weight: 600;
@@ -1188,9 +1200,11 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   border: 1px solid var(--adm-border);
   font-size: 0.875rem;
 }
-.admin-app .adm-rules summary {
+.admin-app .adm-rules h3 {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
   font-weight: 600;
-  cursor: pointer;
+  margin: 0;
 }
 .admin-app .adm-rules ul {
   margin: 0.6rem 0 0;
@@ -1288,4 +1302,10 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 
 .admin-app .adm-auth-card h1 .ic {
   color: var(--teal);
+}
+.admin-app .adm-card-head:not(:has(h2)) {
+  align-items: center;
+}
+.admin-app .adm-card-head:not(:has(h2)) .adm-card-titles p {
+  margin: 0;
 }

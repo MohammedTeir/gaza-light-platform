@@ -299,7 +299,7 @@ function AuthCard({ title, icon, children, inline = false }: { title: string; ic
   const { t } = useT();
   const card = (
     <div className="adm-auth-card">
-      <h1>
+      <h1 tabIndex={inline ? -1 : undefined}>
         <Ic i={icon} size={24} />
         {title}
       </h1>
@@ -584,7 +584,6 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [navOpen, setNavOpen] = useState(false);
   const menuBtn = useRef<HTMLButtonElement>(null);
   const sideRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
   // Sections are #hash links, so the back button and a reload keep the section.
@@ -621,7 +620,7 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
 
   // After choosing a section, move focus to its heading (screen readers hear where they are).
   useEffect(() => {
-    if (moved.current) headRef.current?.focus();
+    if (moved.current) document.querySelector<HTMLElement>('.adm-page h1')?.focus();
   }, [active, changingPw, newCodes]);
 
   const go = (id: TabId) => {
@@ -654,7 +653,7 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
             <Ic i={current.icon} size={22} />
           </span>
           <div>
-            <h1 ref={headRef} tabIndex={-1}>{t.tabs[current.id]}</h1>
+            <h1 tabIndex={-1}>{t.tabs[current.id]}</h1>
             <p>{t.shell.descriptions[current.id]}</p>
           </div>
         </header>
@@ -1652,10 +1651,10 @@ function MediaManager({ parentType, parentId, writable }: { parentType: 'project
 
   return (
     <Card id="media-h" icon={Upload} title={t.media.title} intro={t.media.intro}>
-      <details className="adm-rules">
-        <summary>{t.media.rulesTitle}</summary>
+      <div className="adm-rules">
+        <h3>{t.media.rulesTitle}</h3>
         <ul>{t.media.rules.map((r) => <li key={r}>{r}</li>)}</ul>
-      </details>
+      </div>
       <Flash msg={msg} />
       {!available ? (
         <p className="hint">{t.media.unavailable}</p>

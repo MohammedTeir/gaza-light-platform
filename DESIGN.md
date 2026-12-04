@@ -501,8 +501,15 @@ header and footer.
   - axe and overflow, signed in, on every section at 320, 390, 768 and 1366 px, plus the editor, the
     drawer, both dialog kinds, and a viewer account: 58 of 58 clean;
   - password change end to end (desktop and phone);
-  - hallmark (static and rendered): 0 FAIL;
-  - impeccable: cream palette only;
-  - copy-lint: 0/0;
-  - jury audit: 0/0;
+  - password change end to end on the final build;
+  - new recovery codes;
+  - MFA reset (cancel and confirm);
+  - media upload, privacy switch and delete (cancel and confirm) on a local placeholder project;
+  - hallmark static on `admin.css`: 0 FAIL apart from the shared stamp rule (20) that every CSS file in
+    the repo fails;
+  - hallmark rendered on 8 URLs, impeccable, copy-lint, jury audit and perf: these only see the signed-out
+    sign-in screen of the portal;
   - tests: 102 passed.
+
+  Not exercised locally (no data): waitlist erase, the donations-open notice, the crypto reason prompt and
+  the few-recovery-codes alert. All of them use the same `useDialog` path as the tested dialogs.
