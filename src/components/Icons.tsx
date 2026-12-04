@@ -146,3 +146,70 @@ export function SocialIcon({ network, ...p }: P & { network: string }) {
     </svg>
   );
 }
+
+/*
+ * Functional glyphs in the brand line language (24 px grid, round joins): the main line takes the
+ * text colour, and each glyph carries one accent in teal or gold. The accent is the lighthouse
+ * idea: a beam on the phone, a seal on the envelope, a raised flag on the post box, a light in
+ * the shield. Decorative: the text beside each icon says what it is.
+ */
+const UI: Record<string, React.ReactNode> = {
+  phone: (
+    <>
+      <path d="M7.5 3.5h2.2l1.3 4-2 1.3a10 10 0 0 0 5.2 5.2l1.3-2 4 1.3v2.2a2 2 0 0 1-2 2A14.5 14.5 0 0 1 5.5 5.5a2 2 0 0 1 2-2Z" />
+      <path {...G} d="M15 3.5a5.5 5.5 0 0 1 5.5 5.5M15 6.9a2.1 2.1 0 0 1 2.1 2.1" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3.5" y="6" width="17" height="12" rx="2" />
+      <path {...A} d="M4 7l8 6.2L20 7" />
+    </>
+  ),
+  post: (
+    <>
+      <path d="M7 8h9.5a4 4 0 0 1 4 4v5.5H7M7 8a4 4 0 0 0-4 4v5.5h4V12a4 4 0 0 0-4-4M12 17.5v3" />
+      <path {...G} d="M14.5 8V3.5h3.5v2.2h-3.5" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path {...A} d="M12 3.5c-2.6 2.4-3.8 5.2-3.8 8.5s1.2 6.1 3.8 8.5c2.6-2.4 3.8-5.2 3.8-8.5S14.6 5.9 12 3.5ZM3.8 9.5h16.4M3.8 14.5h16.4" />
+    </>
+  ),
+  external: (
+    <>
+      <path d="M17.5 13.5v4a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h4" />
+      <path {...A} d="M14 4.5h5.5V10M19.5 4.5 11 13" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3.5 19 6.3v5.2c0 4.4-2.9 7.6-7 9-4.1-1.4-7-4.6-7-9V6.3Z" />
+      <path {...G} d="M12 8.5v4.5M12 16.2v.1" />
+    </>
+  ),
+};
+
+export function UiIcon({ name, ...p }: P & { name: keyof typeof UI | string }) {
+  return (
+    <svg {...base(p)} viewBox="0 0 24 24" width={p.width ?? 18} height={p.height ?? 18} strokeWidth={1.7} className={`ui-icon ${p.className ?? ''}`}>
+      {UI[name]}
+    </svg>
+  );
+}
+
+/** Link text that ends in the external glyph; the last word and the glyph never part across lines. */
+export function ExternalLabel({ text, size = 16 }: { text: string; size?: number }) {
+  const i = text.lastIndexOf(' ');
+  return (
+    <>
+      {i > 0 ? text.slice(0, i + 1) : ''}
+      <span className="nowrap">
+        {text.slice(i + 1)}
+        <UiIcon name="external" width={size} height={size} className="ext-icon" />
+      </span>
+    </>
+  );
+}

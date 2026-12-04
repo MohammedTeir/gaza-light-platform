@@ -513,3 +513,16 @@ header and footer.
 
   Not exercised locally (no data): waitlist erase, the donations-open notice, the crypto reason prompt and
   the few-recovery-codes alert. All of them use the same `useDialog` path as the tested dialogs.
+
+## Functional brand glyphs (2026-12-04)
+
+`UiIcon` in `src/components/Icons.tsx` extends the brand icon set (pillars, hope, arrow, social) with six functional glyphs drawn on the same 24 px grid at a 1.7 stroke. Each carries one "lighthouse light" accent from the icon tokens, and the line takes the text colour:
+
+- `phone`: handset with a gold beam
+- `mail`: envelope with a teal fold
+- `post`: post box with a gold flag
+- `globe`: teal meridians
+- `external`: teal arrow leaving the frame
+- `shield`: gold warning light
+
+They are used where they speed scanning, not as decoration: the contact list, the footer contact links, the "asks for money in our name" warning on the giving page, and external links on verification and reports. `ExternalLabel` keeps the last word and the glyph together on one line. The governance portal keeps lucide icons for its standard actions (save, delete, upload), where recognition matters more than brand voice.

@@ -1893,3 +1893,39 @@ h2[id] {
 .admin-root {
   min-block-size: 100vh;
 }
+
+/* Functional brand glyphs (UiIcon): the line takes the text colour, the accent the icon tokens. */
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.2em;
+}
+.deflist-icons dt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.deflist-icons dt .ui-icon {
+  margin-block-start: 0.1em;
+  color: var(--ink);
+}
+.site-footer ul a.icon-link,
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.ext-icon {
+  margin-inline-start: 0.3em;
+}
+.icon-head .ui-icon {
+  margin-block-start: 0.28em;
+}
+.icon-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.nowrap {
+  white-space: nowrap;
+}

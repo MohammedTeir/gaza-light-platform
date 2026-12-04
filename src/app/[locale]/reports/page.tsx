@@ -1,3 +1,4 @@
+import { ExternalLabel } from '@/components/Icons';
 import type { Metadata } from 'next';
 import { resolveLocale, type LocaleParams } from '@/i18n/page';
 import { pick } from '@/i18n/config';
@@ -50,7 +51,7 @@ export default async function ReportsPage({ params }: LocaleParams) {
                     <td className="num">{formatMoney(x.adminSpentCents, locale)}</td>
                     <td className="num">{formatMoney(x.fundraisingSpentCents, locale)}</td>
                     <td className="num">{formatMoney(x.totalSpentCents, locale)}</td>
-                    <td>{x.documentUrl ? <a href={x.documentUrl} rel="noopener noreferrer" target="_blank">PDF <span className="visually-hidden">{t.a11y.external}</span></a> : '—'}</td>
+                    <td>{x.documentUrl ? <a href={x.documentUrl} rel="noopener noreferrer" target="_blank"><ExternalLabel text="PDF" size={14} /> <span className="visually-hidden">{t.a11y.external}</span></a> : '—'}</td>
                   </tr>
                 ))}
               </tbody>

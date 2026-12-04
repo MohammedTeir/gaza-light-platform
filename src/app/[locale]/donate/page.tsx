@@ -1,3 +1,4 @@
+import { UiIcon } from '@/components/Icons';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { resolveLocale, type LocaleParams } from '@/i18n/page';
@@ -67,7 +68,7 @@ export default async function DonatePage({ params, searchParams }: LocaleParams 
               <WaitlistForm locale={locale} t={d.waitlist} pillars={pillarOptions} turnstileSiteKey={getTurnstileSiteKey()} nonce={(await headers()).get('x-nonce') ?? undefined} />
             </section>
             <section className="notice warn" aria-labelledby="scam">
-              <h3 id="scam">{d.closed.scamTitle}</h3>
+              <h3 id="scam" className="icon-head"><UiIcon name="shield" width={24} height={24} />{d.closed.scamTitle}</h3>
               <p>{d.closed.scamBody}</p>
               <ul className="inline-list">
                 <li><a href={`mailto:${status.contact.emailGeneral}`}>{status.contact.emailGeneral}</a></li>

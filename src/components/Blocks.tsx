@@ -9,7 +9,7 @@ import { ORG } from '@/lib/org';
 import { getBoard } from '@/lib/data';
 import { formatDate } from '@/lib/format';
 import { SOCIAL_NETWORKS } from '@/lib/social';
-import { Arrow, SocialIcon } from './Icons';
+import { Arrow, SocialIcon, UiIcon } from './Icons';
 
 export function StatusStrip({ status, t, locale }: { status: PublicStatus; t: Dictionary; locale: Locale }) {
   return (
@@ -134,13 +134,17 @@ export function SiteFooter({ t, locale, status }: { t: Dictionary; locale: Local
           <h2 className="footer-title">{f.contactTitle}</h2>
           <ul>
             <li>
-              <a href={`tel:${status.contact.phoneTel}`}>
+              <a href={`tel:${status.contact.phoneTel}`} className="icon-link">
+                <UiIcon name="phone" />
                 <bdi className="ltr">{status.contact.phoneDisplay}</bdi>
               </a>
               <span className="muted footer-note">{f.phoneNote}</span>
             </li>
             <li>
-              <a href={`mailto:${status.contact.emailGeneral}`}>{status.contact.emailGeneral}</a>
+              <a href={`mailto:${status.contact.emailGeneral}`} className="icon-link">
+                <UiIcon name="mail" />
+                {status.contact.emailGeneral}
+              </a>
             </li>
             {!open && (
               <li>

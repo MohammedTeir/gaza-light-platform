@@ -1,3 +1,4 @@
+import { ExternalLabel } from '@/components/Icons';
 import type { Metadata } from 'next';
 import { resolveLocale, type LocaleParams } from '@/i18n/page';
 import { getStatus } from '@/lib/data';
@@ -58,7 +59,7 @@ export default async function VerificationPage({ params }: LocaleParams) {
             <p>{v.howBody}</p>
             <p>
               <a className="link-draw" href={ORG.verifyUrl} target="_blank" rel="noopener noreferrer">
-                {v.howLink} <span className="visually-hidden">{t.a11y.external}</span>
+                <ExternalLabel text={v.howLink} /> <span className="visually-hidden">{t.a11y.external}</span>
               </a>
             </p>
           </div>
