@@ -542,3 +542,17 @@ The home shape is picked from the path in the fallback `[locale]/loading.tsx` (a
 Blocks use `--sk-*` tokens with a slow sweep, which is off under prefers-reduced-motion. The block is announced once as "Loading" (role status), and its shapes are hidden from assistive tech.
 
 The governance portal has its own skeletons: the outline of the shell during the session check (`BootSkeleton`), and placeholder cards while a panel's first load runs (`PanelSkeleton`, gated by `useLoad`). Reloads after a save keep the current rows rather than flashing back to a skeleton.
+
+## Form errors and feedback (2026-12-04)
+
+A message appears where the problem is, never in a shared box at the top of the page. In the governance portal (`src/components/admin/AdminApp.tsx`):
+
+- **Field errors** go under the field (`useFieldError`). The input gets `aria-invalid` and `aria-describedby` pointing to the message, and a clay border. Client checks (`checkForm`) use our own wording from `shell.v`, not the browser's bubbles (forms are `noValidate`). An empty field says only "This field is required."
+- **Server validation issues** map to their field by the first path segment (`splitErrors`). Issues that match no field go into the form message.
+- **Focus moves** to the first invalid field after a failed submit: it is scrolled to the centre and focused, so the error is on screen on a phone too. If there is no field to blame, the form message gets focus.
+- **Form-level messages** sit directly above the submit buttons (`FormMessage`, role alert or status). These cover rate limits, an expired session, an expired MFA setup, and the generic sign-in error, which stays generic on purpose.
+- **Row and table actions** (delete, role or status change, MFA reset, donation toggle, media save) report through toasts at the bottom of the screen (`useToast`). Successes close after 6 s, errors stay until dismissed, at most three show, and the animation is off under reduced motion. A save with PII findings stays open (sticky).
+- **Busy buttons** use `aria-disabled` and a busy guard, not `disabled`, so keyboard focus is not lost while a request runs.
+- An error clears as soon as its field is edited.
+
+New forms use `useFormErrors()`: `check()` before sending, `fail(response)` on an error, `<FormMessage>` before the buttons. The public waitlist form follows the same rule: it focuses the first invalid field.
