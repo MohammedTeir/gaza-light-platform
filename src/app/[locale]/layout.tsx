@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
-import { Newsreader, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import '../globals.css';
 import { getDictionary, isLocale } from '@/i18n/config';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -16,9 +16,18 @@ import type { PublicStatus } from '@/server/services/status';
 // Every page reads live D1 data and a per-request CSP nonce, so never prerender.
 export const dynamic = 'force-dynamic';
 
-const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', display: 'swap', axes: ['opsz'], style: ['normal'] });
-const plex = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '600'], variable: '--font-plex', display: 'swap' });
-const plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-plex-mono', display: 'swap' });
+// Self-hosted (src/fonts, SIL OFL 1.1, from Fontsource) so builds never depend on Google Fonts.
+const newsreader = localFont({ src: '../../fonts/newsreader-latin-opsz.woff2', weight: '200 800', style: 'normal', variable: '--font-newsreader', display: 'swap', fallback: ['Iowan Old Style', 'Georgia', 'serif'] });
+const plex = localFont({
+  src: [
+    { path: '../../fonts/ibm-plex-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../fonts/ibm-plex-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
+  variable: '--font-plex',
+  display: 'swap',
+  fallback: ['system-ui', 'sans-serif'],
+});
+const plexMono = localFont({ src: '../../fonts/ibm-plex-mono-latin-400-normal.woff2', weight: '400', style: 'normal', variable: '--font-plex-mono', display: 'swap', fallback: ['ui-monospace', 'monospace'] });
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 
