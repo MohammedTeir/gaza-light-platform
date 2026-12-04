@@ -776,7 +776,7 @@ function SkBar({ w, className = '' }: { w?: string; className?: string }) {
 function PanelSkeleton({ cards = 1 }: { cards?: number }) {
   const { t } = useT();
   return (
-    <div className="adm-grid adm-sk" role="status">
+    <div className={`adm-grid adm-sk${cards === 1 ? ' adm-grid-wide' : ''}`} role="status">
       <span className="visually-hidden">{t.loading}</span>
       {Array.from({ length: cards }, (_, c) => (
         <div key={c} className="adm-card" aria-hidden="true">
