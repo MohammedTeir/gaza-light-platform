@@ -1,6 +1,6 @@
 const en = {
   meta: {
-    title: 'Gaza Light: Hope • Relief • Restoration',
+    title: 'Gaza Light: Relief for Gaza, built in the open',
     description: 'Gaza Light is a new Wyoming public benefit nonprofit for humanitarian relief in Gaza. Donations are not open yet; this site shows where we stand.',
   },
   a11y: { skip: 'Skip to main content', menu: 'Menu', close: 'Close', language: 'Language', external: '(opens in a new tab)' },
