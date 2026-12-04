@@ -3,7 +3,6 @@
  * so the page's content lands where its placeholder stood, with no jump.
  * Announced once as "Loading" to assistive tech; the shapes are hidden from it.
  */
-import { getDictionary } from '@/i18n/config';
 
 type Kind = 'home' | 'page' | 'list' | 'detail' | 'index';
 
@@ -53,8 +52,7 @@ function Entry() {
   );
 }
 
-export function PageSkeleton({ kind = 'page' }: { kind?: Kind }) {
-  const t = getDictionary('en');
+export function PageSkeleton({ kind = 'page', label = 'Loading' }: { kind?: Kind; label?: string }) {
   let body: React.ReactNode;
   switch (kind) {
     case 'home':
@@ -141,7 +139,7 @@ export function PageSkeleton({ kind = 'page' }: { kind?: Kind }) {
   }
   return (
     <div className="skeleton" role="status" aria-live="polite">
-      <span className="visually-hidden">{t.a11y.loading}</span>
+      <span className="visually-hidden">{label}</span>
       <div aria-hidden="true">{body}</div>
     </div>
   );
