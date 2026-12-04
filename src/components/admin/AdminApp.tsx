@@ -273,10 +273,7 @@ function AdminRoot() {
   switch (stage.kind) {
     case 'loading':
       return (
-        <div className="adm-loading" role="status">
-          <span className="adm-spinner" aria-hidden="true" />
-          {t.loading}
-        </div>
+        <BootSkeleton />
       );
     case 'password':
       return <Login onNext={(r) => setStage(r.mfaRequired ? { kind: 'code' } : { kind: 'enroll', user: r.user })} />;
@@ -758,6 +755,73 @@ function Shell({ user, onLogout }: { user: User; onLogout: () => void }) {
   );
 }
 
+/** Runs a panel's first load and reports when it has landed; `key` re-arms it (a new section). */
+function useLoad(load: () => Promise<unknown>, key = '') {
+  const [done, setDone] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void load().finally(() => live && setDone(key));
+    return () => {
+      live = false;
+    };
+  }, [load, key]);
+  return done === key;
+}
+
+function SkBar({ w, className = '' }: { w?: string; className?: string }) {
+  return <span className={`sk ${className}`} style={{ inlineSize: w }} />;
+}
+
+/** Placeholder cards while a panel's data loads. */
+function PanelSkeleton({ cards = 1 }: { cards?: number }) {
+  const { t } = useT();
+  return (
+    <div className="adm-grid adm-sk" role="status">
+      <span className="visually-hidden">{t.loading}</span>
+      {Array.from({ length: cards }, (_, c) => (
+        <div key={c} className="adm-card" aria-hidden="true">
+          <div className="adm-sk-head">
+            <SkBar className="adm-sk-icon" />
+            <SkBar className="adm-sk-title" w="40%" />
+          </div>
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="adm-sk-row">
+              <SkBar className="adm-sk-avatar" />
+              <SkBar className="adm-sk-line" w={`${52 + ((i * 17 + c * 9) % 34)}%`} />
+              <SkBar className="adm-sk-pill" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The portal's outline while the session check runs. */
+function BootSkeleton() {
+  const { t } = useT();
+  return (
+    <div className="adm-sk-boot" role="status">
+      <span className="visually-hidden">{t.loading}</span>
+      <div className="adm-sk-side" aria-hidden="true">
+        <SkBar className="sk-on-ink adm-sk-brand" w="70%" />
+        {Array.from({ length: 8 }, (_, i) => (
+          <SkBar key={i} className="sk-on-ink adm-sk-nav" w={`${55 + ((i * 11) % 35)}%`} />
+        ))}
+      </div>
+      <div className="adm-sk-top" aria-hidden="true">
+        <SkBar className="adm-sk-icon" />
+        <SkBar className="adm-sk-line" w="9rem" />
+      </div>
+      <div className="adm-page" aria-hidden="true">
+        <SkBar className="adm-sk-h1" w="min(20rem, 70%)" />
+        <SkBar className="adm-sk-line adm-sk-sub" w="min(32rem, 90%)" />
+        <PanelSkeleton cards={2} />
+      </div>
+    </div>
+  );
+}
+
 function Flash({ msg }: { msg: Msg }) {
   if (!msg) return null;
   return (
@@ -821,7 +885,7 @@ function StatusPanel({ user }: { user: User }) {
   const [confirmText, setConfirmText] = useState('');
   const load = useCallback(() => api('GET', '/status').then((r) => setData(r.data)), []);
   useEffect(() => void load(), [load]);
-  if (!data?.status) return <p className="muted">{t.loading}</p>;
+  if (!data?.status) return <PanelSkeleton cards={2} />;
   const s = data.status;
   const editable = can(user.role, 'status:write');
   const phrase = CONFIRM_PHRASES[locale];
@@ -1271,8 +1335,8 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
   const [msg, setMsg] = useState<Msg>(null);
   const writable = can(user.role, def.writePerm);
   const load = useCallback(() => api('GET', def.path).then((r) => r.ok && setRows(r.data)), [def.path]);
+  const ready = useLoad(load, def.path);
   useEffect(() => {
-    void load();
     setEditing(null);
     setMsg(null);
   }, [load]);
@@ -1314,6 +1378,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
   };
 
   const title = editing ? (editing.id ? fmt(t.common.editing, { slug: editing.slug }) : fmt(t.common.newOf, { title: t.resources[def.title] })) : '';
+  if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
       <Flash msg={msg} />
@@ -1797,7 +1862,7 @@ function CryptoPanel({ user }: { user: User }) {
     if (n.ok) setNets(n.data);
     if (x.ok) setTxs(x.data);
   }, []);
-  useEffect(() => void load(), [load]);
+  const ready = useLoad(load);
   const canNet = can(user.role, 'networks:write');
   const canVerify = can(user.role, 'crypto:verify');
 
@@ -1830,6 +1895,7 @@ function CryptoPanel({ user }: { user: User }) {
     load();
   }
 
+  if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
       <Flash msg={msg} />
@@ -1913,7 +1979,7 @@ function WaitlistPanel() {
   const [reveal, setReveal] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const load = useCallback(() => api('GET', `/waitlist${reveal ? '?reveal=1' : ''}`).then((r) => r.ok && setRows(r.data)), [reveal]);
-  useEffect(() => void load(), [load]);
+  const ready = useLoad(load);
   async function erase(id: string) {
     if (!(await dialog.confirm(t.waitlist.eraseConfirm, { danger: true, confirmLabel: t.waitlist.erase }))) return;
     const r = await api('DELETE', `/waitlist/${id}`);
@@ -1921,6 +1987,7 @@ function WaitlistPanel() {
     load();
   }
   const active = rows.filter((r) => r.status === 'subscribed').length;
+  if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
       <Flash msg={msg} />
@@ -1977,7 +2044,8 @@ function AuditPanel() {
       setNext(r.data.nextBefore);
     }
   }, []);
-  useEffect(() => void load(), [load]);
+  const ready = useLoad(load);
+  if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
       <Card
@@ -2109,7 +2177,7 @@ function UsersPanel({ self }: { self: User }) {
   const [rows, setRows] = useState<any[]>([]);
   const [msg, setMsg] = useState<Msg>(null);
   const load = useCallback(() => api('GET', '/users').then((r) => r.ok && setRows(r.data)), []);
-  useEffect(() => void load(), [load]);
+  const ready = useLoad(load);
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -2124,6 +2192,7 @@ function UsersPanel({ self }: { self: User }) {
     setMsg(r.ok ? { ok: true, text: t.common.updated } : { ok: false, text: errText(t, r) });
     load();
   }
+  if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
       <Flash msg={msg} />

@@ -71,29 +71,6 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   flex: none;
 }
 
-/* ---------- loading ---------- */
-.admin-app .adm-loading {
-  min-block-size: 100vh;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 0.9rem;
-  color: var(--adm-muted);
-}
-.admin-app .adm-spinner {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: 50%;
-  border: 3px solid var(--adm-border);
-  border-block-start-color: var(--teal);
-  animation: adm-spin 0.8s linear infinite;
-}
-@keyframes adm-spin {
-  to {
-    rotate: 1turn;
-  }
-}
-
 /* ---------- fields ---------- */
 .admin-app .field {
   gap: 0.4rem;
@@ -650,9 +627,6 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   .admin-app input.switch,
   .admin-app input.switch::after {
     transition: none;
-  }
-  .admin-app .adm-spinner {
-    animation-duration: 2.4s;
   }
 }
 
@@ -1308,4 +1282,88 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 }
 .admin-app .adm-card-head:not(:has(h2)) .adm-card-titles p {
   margin: 0;
+}
+
+/* Loading skeletons (blocks and sweep come from .sk in globals.css). */
+.admin-app .adm-sk-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+.admin-app .adm-sk-icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  flex: none;
+}
+.admin-app .adm-sk-title {
+  block-size: 1.25rem;
+}
+.admin-app .adm-sk-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.8rem;
+  border-block-start: 1px solid var(--adm-row-rule);
+}
+.admin-app .adm-sk-avatar {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  flex: none;
+}
+.admin-app .adm-sk-line {
+  block-size: 0.9rem;
+}
+.admin-app .adm-sk-pill {
+  inline-size: 4.5rem;
+  block-size: 1.4rem;
+  border-radius: 999px;
+  margin-inline-start: auto;
+  flex: none;
+}
+.admin-app .adm-sk-boot {
+  min-block-size: 100vh;
+}
+.admin-app .adm-sk-side {
+  display: none;
+}
+.admin-app .adm-sk-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+}
+.admin-app .adm-sk-h1 {
+  block-size: 2rem;
+  margin-block-end: 0.75rem;
+}
+.admin-app .adm-sk-sub {
+  margin-block-end: 1.75rem;
+}
+@media (min-width: 64rem) {
+  .admin-app .adm-sk-boot {
+    display: grid;
+    grid-template-columns: var(--adm-side-w) minmax(0, 1fr);
+  }
+  .admin-app .adm-sk-side {
+    display: grid;
+    align-content: start;
+    gap: 1.1rem;
+    grid-row: span 2;
+    padding: 1.5rem 1.25rem;
+    background: var(--ink);
+  }
+  .admin-app .adm-sk-top {
+    display: none;
+  }
+}
+.admin-app .adm-sk-brand {
+  block-size: 2rem;
+  margin-block-end: 1rem;
+}
+.admin-app .adm-sk-nav {
+  block-size: 1rem;
 }

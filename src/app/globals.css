@@ -56,6 +56,10 @@
   --leading: 1.65;
   --shadow: 0 1px 2px rgb(11 28 45 / 0.08);
   --shadow-lift: 0 6px 18px rgb(11 28 45 / 0.08);
+  --sk-base: #ebe6db; /* skeleton blocks on paper */
+  --sk-shine: #f6f3ec;
+  --sk-ink-base: #1a2d40; /* skeleton blocks on navy */
+  --sk-ink-shine: #24394e;
 }
 
 *,
@@ -1928,4 +1932,116 @@ h2[id] {
 }
 .nowrap {
   white-space: nowrap;
+}
+
+/* ---------- Loading skeletons (route loading.tsx) ---------- */
+/* At least a screen tall: the footer stays below the fold until the content (taller on almost
+   every page) arrives, so the swap does not shift it. */
+.skeleton {
+  min-block-size: 100vh;
+}
+.sk {
+  display: block;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--sk-base) 0 40%, var(--sk-shine) 50%, var(--sk-base) 60% 100%) 0 0 / 300% 100%;
+}
+.sk-on-ink {
+  background-image: linear-gradient(90deg, var(--sk-ink-base) 0 40%, var(--sk-ink-shine) 50%, var(--sk-ink-base) 60% 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sk {
+    animation: sk-sweep 1.6s ease-in-out infinite;
+  }
+}
+@keyframes sk-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.sk-lines {
+  display: grid;
+  gap: 0.7em;
+  margin-block: var(--space-2);
+}
+.sk-text {
+  block-size: 0.95em;
+}
+.sk-h1 {
+  block-size: var(--step-5);
+}
+.sk-h2 {
+  block-size: var(--step-3);
+  margin-block: var(--space-1) var(--space-2);
+}
+.sk-h3 {
+  block-size: var(--step-2);
+}
+.sk-display {
+  block-size: clamp(2.6rem, 1.8rem + 5vw, 5.5rem);
+  margin-block-start: var(--space-2);
+}
+.sk-chip {
+  block-size: 1.6rem;
+  border-radius: 999px;
+}
+.sk-btn {
+  block-size: 2.9rem;
+}
+.sk-icon {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex: none;
+}
+.sk-cover {
+  aspect-ratio: 4 / 3;
+}
+.sk-cover-wide {
+  aspect-ratio: 16 / 7;
+  margin-block-end: var(--space-4);
+}
+.sk-hero-lead {
+  max-inline-size: var(--measure);
+  margin-block-start: var(--space-4);
+}
+.sk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+.sk-card {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+}
+.sk-flush {
+  padding-block-start: 0;
+}
+.sk-gap {
+  margin-block-start: var(--space-2);
+}
+.sk-entry {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+@media (min-width: 48rem) {
+  .sk-entry {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+.sk-rows {
+  display: grid;
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--line);
 }

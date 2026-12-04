@@ -526,3 +526,19 @@ header and footer.
 - `shield`: gold warning light
 
 They are used where they speed scanning, not as decoration: the contact list, the footer contact links, the "asks for money in our name" warning on the giving page, and external links on verification and reports. `ExternalLabel` keeps the last word and the glyph together on one line. The governance portal keeps lucide icons for its standard actions (save, delete, upload), where recognition matters more than brand voice.
+
+## Loading skeletons (2026-12-04)
+
+Every public route streams a skeleton first (`loading.tsx` → `PageSkeleton` in `src/components/Skeleton.tsx`) while its D1 data loads, on full page loads and in-app navigation. There are five shapes, each built from the real layout classes so content lands where its placeholder stood:
+
+- `home`: navy hero
+- `list`: projects and updates entries with a cover
+- `index`: the pillars rows
+- `detail`: a project or pillar page
+- `page`: everything else
+
+The home page lives in the `(home)` route group so it can have its own shape. The skeleton is at least a screen tall: the real footer sits below the fold on almost every page, so this keeps the swap from shifting it.
+
+Blocks use `--sk-*` tokens with a slow sweep, which is off under prefers-reduced-motion. The block is announced once as "Loading" (role status), and its shapes are hidden from assistive tech.
+
+The governance portal has its own skeletons: the outline of the shell during the session check (`BootSkeleton`), and placeholder cards while a panel's first load runs (`PanelSkeleton`, gated by `useLoad`). Reloads after a save keep the current rows rather than flashing back to a skeleton.
