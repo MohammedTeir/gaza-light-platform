@@ -1935,10 +1935,13 @@ h2[id] {
 }
 
 /* ---------- Loading skeletons (route loading.tsx) ---------- */
-/* At least a screen tall: the footer stays below the fold until the content (taller on almost
-   every page) arrives, so the swap does not shift it. */
+/* At least a screen tall, and the footer waits for the content: it then appears below the page
+   instead of being pushed down by it (no layout shift, even if the visitor scrolls early). */
 .skeleton {
   min-block-size: 100vh;
+}
+body:has(.skeleton) .site-footer {
+  display: none;
 }
 .sk {
   display: block;

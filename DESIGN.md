@@ -537,7 +537,7 @@ Every public route streams a skeleton first (`loading.tsx` → `PageSkeleton` in
 - `detail`: a project or pillar page
 - `page`: everything else
 
-The home shape is picked from the path in the fallback `[locale]/loading.tsx` (a client component). Do not use route groups: Cloudflare's asset handler loops on chunk paths with parentheses. The skeleton is at least a screen tall: the real footer sits below the fold on almost every page, so this keeps the swap from shifting it.
+The home shape is picked from the path in the fallback `[locale]/loading.tsx` (a client component). Do not use route groups: Cloudflare's asset handler loops on chunk paths with parentheses. The skeleton is at least a screen tall, and the footer is hidden while a skeleton shows (`body:has(.skeleton)`), so it appears below the content instead of being pushed down by it, even when a visitor scrolls early.
 
 Blocks use `--sk-*` tokens with a slow sweep, which is off under prefers-reduced-motion. The block is announced once as "Loading" (role status), and its shapes are hidden from assistive tech.
 
