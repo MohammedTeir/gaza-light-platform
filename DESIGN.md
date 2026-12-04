@@ -471,3 +471,38 @@ on a phone connection, with the menu still open. Replaced by `NavProgress.tsx`: 
 (`template.tsx`). The header links close the menu on tap and no longer prefetch (opening the menu had fetched
 all seven pages). Measured on a throttled phone: menu closed and line showing 86 ms after the tap; 0
 background requests on opening the menu (was 7).
+
+### Governance portal redesign (2026-12-04)
+
+The `/admin` portal is now a full-screen app with its own stylesheet, `src/components/admin/admin.css`.
+Every rule is scoped under `.admin-app`, and the file is imported only by the admin route, so public
+pages never load it. While the portal is open, `body:has(.admin-app)` hides the public status strip,
+header and footer.
+
+- **Shell:** a navy sidebar with the sections in four groups (Organization, Content, Giving, Oversight),
+  using lucide icons (ISC). Sections are `#hash` links with `aria-current`, so Back and reload keep the
+  section. The account card at the foot holds Change password, New recovery codes, View the public site
+  and Sign out. Below 64rem the sidebar is a drawer: Escape closes it, focus goes back to the menu button,
+  and the page behind it is `inert` while it is open.
+- **Parts:**
+  - white cards with an icon, a title and an optional action;
+  - fields with a teal focus ring, and borders at 3:1 or more against the surface;
+  - switches, which are styled native checkboxes that save with their form, never on their own;
+  - badges in ok, warn, danger, info and neutral tones;
+  - tables that become labelled cards below 48rem;
+  - empty states;
+  - a sticky Save bar on long editors.
+- **Dialogs:** all nine browser `alert` / `confirm` / `prompt` calls now go through one native `<dialog>`
+  (`useDialog`). Destructive actions are red. Escape and Cancel both cancel. The typed phrase that opens
+  donations is unchanged.
+- **Behaviour kept:** field `name`s, auth field ids and autocomplete, `can()` role filtering, and all
+  API calls are as before.
+- **Checks:**
+  - axe and overflow, signed in, on every section at 320, 390, 768 and 1366 px, plus the editor, the
+    drawer, both dialog kinds, and a viewer account: 58 of 58 clean;
+  - password change end to end (desktop and phone);
+  - hallmark (static and rendered): 0 FAIL;
+  - impeccable: cream palette only;
+  - copy-lint: 0/0;
+  - jury audit: 0/0;
+  - tests: 102 passed.

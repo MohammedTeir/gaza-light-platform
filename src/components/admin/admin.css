@@ -1,0 +1,1291 @@
+/*
+ * Governance portal (admin) styles. Everything is scoped under .admin-app, which only the
+ * /admin route renders, so the public site's styles are untouched. Brand tokens come from
+ * globals.css (--ink, --paper, --teal, --dawn, ...).
+ */
+
+:root {
+  --adm-radius: 12px;
+  --adm-radius-sm: 8px;
+  --adm-side-w: 16.5rem;
+  --adm-well: #f6f3ed;
+  --adm-teal-wash: #e3f2ee;
+  --adm-band: #faf8f4;
+  --adm-clay-deep: #7c2e1b;
+  --adm-navy-rule: rgb(238 242 246 / 0.1);
+  --adm-inset: rgb(11 28 45 / 0.03);
+  --adm-gold-wash: #fcf1d6;
+  --adm-hover-row: #fbfaf7;
+  --adm-clay-wash: #f9e5df;
+  --adm-gold-line: #efd9a0;
+  --adm-teal-line: #b5dcd3;
+  --adm-navy-active: rgb(255 255 255 / 0.12);
+  --adm-navy-hover: rgb(255 255 255 / 0.08);
+  --adm-gold-tint: rgb(251 189 22 / 0.12);
+  --adm-teal-shadow: rgb(14 107 95 / 0.3);
+  --adm-backdrop: rgb(11 28 45 / 0.5);
+  --adm-scrim: rgb(11 28 45 / 0.45);
+  --adm-knob-shadow: rgb(11 28 45 / 0.25);
+  --adm-pop-shadow: rgb(11 28 45 / 0.22);
+  --adm-hover-ink: rgb(11 28 45 / 0.06);
+  --adm-soft-shadow: rgb(11 28 45 / 0.05);
+  --adm-navy-deep: rgb(0 0 0 / 0.12);
+  --adm-callout: #fdf6e3;
+  --adm-error-bg: #fbeeea;
+  --adm-hover-fill: #f5f2ec;
+  --adm-disabled-bg: #f3f0ea;
+  --adm-ghost-hover: #efebe3;
+  --adm-badge-bg: #eeebe4;
+  --adm-row-rule: #eee9df;
+  --adm-error-line: #ecc4b9;
+  --adm-success-bg: #e8f4f1;
+  --adm-info-bg: #e6eef6;
+  --adm-border: #e3ddd1;
+  --adm-switch-off: #8f877b;
+  --adm-border-strong: #8f877b;
+  --adm-navy-label: #93a4b5;
+  --adm-gold-ink: #6e4900;
+  --adm-callout-ink: #5c4100;
+  --adm-muted: #56636f;
+  --adm-badge-ink: #3a4b5c;
+  --adm-info-ink: #23445f;
+  --adm-ok-ink: #0a5249;
+  --adm-success-ink: #0a4f46;
+  --adm-surface: #fefdfb;
+  --adm-on-navy: #f7f9fb;
+  --adm-ring: 0 0 0 3px color-mix(in srgb, var(--teal) 22%, transparent);
+}
+
+/* The portal is a full-screen app: the public status strip, header and footer step aside. */
+body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
+  display: none;
+}
+
+.admin-app {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+}
+.admin-app .ic {
+  flex: none;
+}
+
+/* ---------- loading ---------- */
+.admin-app .adm-loading {
+  min-block-size: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.9rem;
+  color: var(--adm-muted);
+}
+.admin-app .adm-spinner {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  border: 3px solid var(--adm-border);
+  border-block-start-color: var(--teal);
+  animation: adm-spin 0.8s linear infinite;
+}
+@keyframes adm-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* ---------- fields ---------- */
+.admin-app .field {
+  gap: 0.4rem;
+  margin-block-end: 1.1rem;
+  min-inline-size: 0;
+}
+.admin-app .field label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.admin-app .input,
+.admin-app select.input,
+.admin-app textarea.input {
+  font-size: 0.9375rem;
+  color: var(--ink);
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border-strong);
+  border-radius: var(--adm-radius-sm);
+  padding: 0.6rem 0.8rem;
+  min-block-size: 2.75rem;
+  box-shadow: inset 0 1px 1px var(--adm-inset);
+  transition: border-color 0.15s ease;
+}
+.admin-app select.input {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%233a4b5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  cursor: pointer;
+}
+.admin-app textarea.input {
+  min-block-size: 7.5rem;
+}
+.admin-app .input:hover:not(:disabled) {
+  border-color: var(--ink-soft);
+}
+.admin-app .input:focus,
+.admin-app .input:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: var(--adm-ring);
+}
+.admin-app .input:disabled {
+  background: var(--adm-disabled-bg);
+  color: var(--adm-muted);
+  cursor: not-allowed;
+}
+.admin-app .input-sm {
+  min-block-size: 2.25rem;
+  padding-block: 0.35rem;
+  font-size: 0.875rem;
+}
+.admin-app .input-code {
+  font-size: 1.15rem;
+  letter-spacing: 0.18em;
+}
+.admin-app .input-affix {
+  position: relative;
+  display: block;
+}
+.admin-app .input-affix > span {
+  position: absolute;
+  inset-inline-start: 0.8rem;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  color: var(--adm-muted);
+  pointer-events: none;
+}
+.admin-app .input-affix .input {
+  padding-inline-start: 1.7rem;
+}
+.admin-app .hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--adm-muted);
+  max-inline-size: 40rem;
+}
+.admin-app .adm-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.admin-app .adm-fields-2 {
+  display: grid;
+  column-gap: 1rem;
+}
+@media (min-width: 40rem) {
+  .admin-app .adm-fields-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-app .adm-fields-2 > .field-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Switch: a styled native checkbox (still submitted with its form, never saved on its own). */
+.admin-app .check {
+  align-items: center;
+  font-size: 0.875rem;
+  gap: 0.7rem;
+}
+.admin-app .check.field {
+  align-self: end;
+  min-block-size: 2.75rem;
+}
+.admin-app input.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 1.5rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--adm-switch-off);
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.admin-app input.switch::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border-radius: 50%;
+  background: var(--adm-surface);
+  box-shadow: 0 1px 2px var(--adm-knob-shadow);
+  transition: translate 0.18s ease;
+}
+.admin-app input.switch:checked {
+  background: var(--teal);
+}
+.admin-app input.switch:checked::after {
+  translate: 1rem 0;
+}
+.admin-app input.switch:focus-visible {
+  outline: none;
+  box-shadow: var(--adm-ring);
+}
+.admin-app input.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- buttons ---------- */
+.admin-app .btn {
+  min-block-size: 2.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--adm-radius-sm);
+  font-size: 0.875rem;
+  gap: 0.45rem;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.admin-app .btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--adm-surface), 0 0 0 4px var(--teal);
+}
+.admin-app .btn-primary {
+  box-shadow: 0 1px 2px var(--adm-teal-shadow);
+}
+.admin-app .btn-primary:hover:not([disabled]) {
+  background: var(--teal-deep);
+  border-color: var(--teal-deep);
+}
+.admin-app .btn-secondary {
+  background: var(--adm-surface);
+  color: var(--ink);
+  border-color: var(--adm-border-strong);
+}
+.admin-app .btn-secondary:hover:not([disabled]) {
+  background: var(--adm-hover-fill);
+  border-color: var(--ink-soft);
+}
+.admin-app .btn-ghost {
+  background: transparent;
+  color: var(--ink-soft);
+}
+.admin-app .btn-ghost:hover {
+  background: var(--adm-ghost-hover);
+  color: var(--ink);
+}
+.admin-app .btn-danger:hover:not([disabled]) {
+  background: var(--adm-clay-deep);
+}
+.admin-app .btn-ghost-danger {
+  background: transparent;
+  color: var(--clay);
+  border-color: transparent;
+}
+.admin-app .btn-ghost-danger:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--clay) 9%, var(--adm-surface));
+  border-color: color-mix(in srgb, var(--clay) 30%, transparent);
+}
+.admin-app .btn-sm {
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8125rem;
+}
+.admin-app .btn-block {
+  inline-size: 100%;
+}
+.admin-app .btn[disabled],
+.admin-app .btn[disabled]:hover {
+  opacity: 1;
+  background: var(--adm-disabled-bg);
+  border-color: var(--adm-border);
+  color: var(--adm-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.admin-app .adm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.admin-app .adm-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--adm-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.admin-app .adm-icon-btn:hover {
+  background: var(--adm-hover-ink);
+}
+
+/* ---------- messages ---------- */
+.admin-app .adm-flash {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--adm-radius-sm);
+  font-size: 0.875rem;
+  border: 1px solid;
+}
+.admin-app .adm-flash .ic {
+  margin-block-start: 0.15rem;
+}
+.admin-app .adm-flash.success {
+  color: var(--adm-success-ink);
+  background: var(--adm-success-bg);
+  border-color: var(--adm-teal-line);
+}
+.admin-app .adm-flash.error {
+  color: var(--adm-clay-deep);
+  background: var(--adm-error-bg);
+  border-color: var(--adm-error-line);
+}
+.admin-app form > .adm-flash,
+.admin-app .adm-subcard > .adm-flash {
+  margin-block: 1rem 0;
+}
+.admin-app .adm-callout {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: var(--adm-radius);
+  background: var(--adm-callout);
+  border: 1px solid var(--adm-gold-line);
+  color: var(--adm-callout-ink);
+  font-size: 0.875rem;
+}
+.admin-app .adm-callout .ic {
+  margin-block-start: 0.1rem;
+  color: var(--dawn-text);
+}
+
+/* ---------- badges ---------- */
+.admin-app .adm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: var(--adm-badge-bg);
+  color: var(--adm-badge-ink);
+}
+.admin-app .adm-badge[data-tone='ok'] {
+  background: var(--adm-teal-wash);
+  color: var(--adm-ok-ink);
+}
+.admin-app .adm-badge[data-tone='info'] {
+  background: var(--adm-info-bg);
+  color: var(--adm-info-ink);
+}
+.admin-app .adm-badge[data-tone='warn'] {
+  background: var(--adm-gold-wash);
+  color: var(--adm-gold-ink);
+}
+.admin-app .adm-badge[data-tone='danger'] {
+  background: var(--adm-clay-wash);
+  color: var(--adm-clay-deep);
+}
+.admin-app .adm-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.6rem;
+}
+
+/* ---------- sign-in screens ---------- */
+.admin-app .adm-auth {
+  min-block-size: 100vh;
+  display: grid;
+}
+@media (min-width: 56rem) {
+  .admin-app .adm-auth {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+.admin-app .adm-auth-brand {
+  background: var(--ink);
+  color: var(--on-ink);
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: relative;
+  overflow: hidden;
+}
+.admin-app .adm-auth-brand::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 2px;
+  background: linear-gradient(to right, transparent, var(--dawn) 20%, var(--dawn) 80%, transparent);
+}
+.admin-app .adm-auth-brand .auth-logo {
+  block-size: 3.25rem;
+  margin: 0;
+}
+.admin-app .adm-auth-portal {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--adm-on-navy);
+}
+.admin-app .adm-auth-note {
+  display: none;
+}
+@media (min-width: 56rem) {
+  .admin-app .adm-auth-brand {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding: 3rem clamp(2rem, 5vw, 4.5rem);
+  }
+  .admin-app .adm-auth-brand::after {
+    inset-block: 0;
+    inset-inline: auto 0;
+    block-size: auto;
+    inline-size: 2px;
+    background: linear-gradient(to bottom, transparent, var(--dawn) 25%, var(--dawn) 75%, transparent);
+  }
+  .admin-app .adm-auth-brand .auth-logo {
+    block-size: 9rem;
+  }
+  .admin-app .adm-auth-portal {
+    font-size: 2rem;
+  }
+  .admin-app .adm-auth-note {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--on-ink-soft);
+    max-inline-size: 22rem;
+  }
+}
+.admin-app .adm-auth-main {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem 3rem;
+}
+.admin-app .adm-auth-card {
+  inline-size: min(100%, 27rem);
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: 16px;
+  padding: clamp(1.4rem, 4vw, 2.25rem);
+}
+.admin-app :is(.adm-auth-card h1, .adm-page-head h1, .adm-card-titles h2, .adm-dialog-title) {
+  text-wrap: balance;
+}
+.admin-app .adm-auth-card h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 1.2;
+  margin: 0 0 1.25rem;
+}
+.admin-app .adm-page-icon,
+.admin-app .adm-card-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 10px;
+  background: var(--adm-teal-wash);
+  color: var(--teal);
+  flex: none;
+}
+.admin-app .adm-narrow {
+  max-inline-size: 34rem;
+}
+.admin-app .adm-narrow .adm-auth-card {
+  inline-size: 100%;
+}
+.admin-app .adm-lead {
+  color: var(--ink-soft);
+  margin-block: 0 1.25rem;
+}
+.admin-app .adm-steps {
+  padding-inline-start: 1.25rem;
+  margin-block: 0 1rem;
+}
+.admin-app .adm-qr {
+  display: block;
+  background: var(--adm-surface);
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--adm-border);
+}
+.admin-app .adm-codes {
+  columns: 2;
+  margin: 0 0 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--adm-well);
+  border: 1px dashed var(--adm-border-strong);
+  border-radius: var(--adm-radius-sm);
+  font-size: 1rem;
+  line-height: 1.9;
+}
+.admin-app .key-box {
+  border-radius: var(--adm-radius-sm);
+  background: var(--adm-well);
+}
+
+/* ---------- app shell ---------- */
+.admin-app .adm-shell {
+  min-block-size: 100vh;
+}
+.admin-app .adm-side {
+  position: fixed;
+  z-index: 50;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: min(86vw, var(--adm-side-w));
+  display: flex;
+  flex-direction: column;
+  background: var(--ink);
+  color: var(--on-ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  translate: -100% 0;
+  visibility: hidden;
+  transition: translate 0.25s ease, visibility 0s linear 0.25s;
+}
+.admin-app .adm-shell[data-nav-open='true'] .adm-side {
+  translate: 0 0;
+  visibility: visible;
+  transition: translate 0.25s ease;
+  box-shadow: 0 18px 50px var(--adm-pop-shadow);
+}
+.admin-app .adm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--adm-scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.admin-app .adm-shell[data-nav-open='true'] .adm-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+.admin-app .adm-topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.75rem;
+  min-block-size: 3.5rem;
+  background: var(--paper-raised);
+  border-block-end: 1px solid var(--adm-border);
+}
+.admin-app .adm-topbar-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-app .adm-page {
+  padding: 1.25rem 1rem 4rem;
+  max-inline-size: 78rem;
+}
+@media (min-width: 64rem) {
+  .admin-app .adm-side {
+    translate: none;
+    visibility: visible;
+    transition: none;
+    inline-size: var(--adm-side-w);
+  }
+  .admin-app .adm-shell[data-nav-open='true'] .adm-side {
+    box-shadow: none;
+  }
+  .admin-app .adm-scrim,
+  .admin-app .adm-topbar,
+  .admin-app .adm-close {
+    display: none;
+  }
+  .admin-app .adm-main {
+    margin-inline-start: var(--adm-side-w);
+  }
+  .admin-app .adm-page {
+    padding: 2.25rem clamp(1.5rem, 3vw, 3rem) 5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-app .adm-side,
+  .admin-app .adm-scrim,
+  .admin-app input.switch,
+  .admin-app input.switch::after {
+    transition: none;
+  }
+  .admin-app .adm-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Sidebar contents. The public site underlines links inside list items (a high-specificity rule
+   in globals.css); sidebar links are menu items, so that is switched off here. */
+.admin-app .adm-side a {
+  text-decoration: none !important;
+}
+.admin-app .adm-side a:is(:hover, :focus-visible) {
+  color: var(--adm-on-navy) !important;
+}
+
+.admin-app .adm-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1.1rem 1rem 1rem 1.25rem;
+  border-block-end: 1px solid var(--adm-navy-rule);
+}
+.admin-app .adm-brand > span {
+  display: grid;
+  line-height: 1.2;
+  flex: 1;
+  min-inline-size: 0;
+}
+.admin-app .adm-brand strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--adm-on-navy);
+}
+.admin-app .adm-brand small {
+  font-size: 0.75rem;
+  color: var(--on-ink-soft);
+}
+.admin-app .adm-side .adm-icon-btn:hover {
+  background: var(--adm-navy-hover);
+}
+.admin-app .adm-side :focus-visible {
+  outline: 2px solid var(--dawn);
+  outline-offset: 2px;
+}
+.admin-app .adm-nav {
+  flex: 1;
+  padding: 0.75rem 0.75rem 1rem;
+}
+.admin-app .adm-nav-group + .adm-nav-group {
+  margin-block-start: 1rem;
+}
+.admin-app .adm-nav-label {
+  margin: 0 0 0.35rem;
+  padding-inline: 0.6rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--adm-navy-label);
+}
+.admin-app .adm-nav ul,
+.admin-app .adm-user-actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.admin-app .adm-nav a,
+.admin-app .adm-user-actions :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  border-radius: var(--adm-radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--on-ink-soft);
+  text-decoration: none;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.admin-app .adm-nav a:hover,
+.admin-app .adm-user-actions :is(a, button):hover {
+  background: var(--adm-navy-hover);
+  color: var(--adm-on-navy);
+}
+.admin-app .adm-nav a[aria-current='page'],
+.admin-app .adm-user-actions [aria-current='page'] {
+  background: var(--adm-navy-active);
+  color: var(--adm-on-navy);
+  font-weight: 600;
+}
+.admin-app .adm-nav a[aria-current='page'] .ic,
+.admin-app .adm-user-actions [aria-current='page'] .ic {
+  color: var(--dawn);
+}
+.admin-app .adm-user {
+  padding: 1rem 0.75rem 1.1rem;
+  border-block-start: 1px solid var(--adm-navy-rule);
+  background: var(--adm-navy-deep);
+}
+.admin-app .adm-user-id {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-inline: 0.5rem;
+}
+.admin-app .adm-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: var(--teal-light);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.admin-app .adm-avatar-sm {
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 0.75rem;
+  background: var(--adm-teal-wash);
+  color: var(--teal-deep);
+}
+.admin-app .adm-user-text {
+  display: grid;
+  min-inline-size: 0;
+  line-height: 1.3;
+}
+.admin-app .adm-user-text strong {
+  color: var(--adm-on-navy);
+  font-size: 0.875rem;
+}
+.admin-app .adm-user-text bdi {
+  font-size: 0.75rem;
+  color: var(--on-ink-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-app .adm-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.6rem 0 0.6rem 0.5rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--dawn);
+  background: var(--adm-gold-tint);
+}
+
+/* ---------- page ---------- */
+.admin-app .adm-page-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-block-end: 1.5rem;
+}
+.admin-app .adm-page-head h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+  line-height: 1.15;
+  margin: 0;
+}
+.admin-app .adm-page-head h1:focus {
+  outline: none;
+}
+.admin-app .adm-page-head p {
+  margin: 0.3rem 0 0;
+  color: var(--adm-muted);
+  max-inline-size: 44rem;
+}
+@media (max-width: 39.99rem) {
+  .admin-app .adm-page-icon {
+    display: none;
+  }
+}
+.admin-app .adm-stack {
+  display: grid;
+  gap: 1.25rem;
+  min-inline-size: 0;
+}
+.admin-app .adm-stack > .adm-flash {
+  margin: 0;
+}
+.admin-app .adm-grid {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 72rem) {
+  .admin-app .adm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-app .adm-grid-wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 96rem) {
+  .admin-app .adm-grid-wide {
+    grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+  }
+}
+
+/* ---------- cards ---------- */
+.admin-app .adm-card {
+  background: var(--adm-surface);
+  border: 1px solid var(--adm-border);
+  border-radius: var(--adm-radius);
+  box-shadow: 0 1px 2px var(--adm-soft-shadow), 0 1px 1px var(--adm-inset);
+  padding: 1.25rem;
+  min-inline-size: 0;
+}
+@media (min-width: 40rem) {
+  .admin-app .adm-card {
+    padding: 1.5rem;
+  }
+}
+.admin-app .adm-card[data-tone='ok'] {
+  border-color: var(--adm-teal-line);
+  background: color-mix(in srgb, var(--teal) 3%, var(--adm-surface));
+}
+.admin-app .adm-card[data-tone='warn'] {
+  border-color: var(--adm-gold-line);
+  background: color-mix(in srgb, var(--dawn) 5%, var(--adm-surface));
+}
+.admin-app .adm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.85rem;
+  margin-block-end: 1.15rem;
+}
+.admin-app .adm-card-icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 9px;
+}
+.admin-app .adm-card[data-tone='warn'] .adm-card-icon {
+  background: var(--adm-gold-wash);
+  color: var(--dawn-text);
+}
+.admin-app .adm-card-titles {
+  flex: 1 1 9rem;
+  min-inline-size: 0;
+}
+.admin-app .adm-card-titles h2 {
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+}
+.admin-app .adm-card-titles p {
+  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+  color: var(--adm-muted);
+}
+.admin-app .adm-count {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.admin-app .adm-subcard {
+  margin-block-start: 1.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--adm-radius-sm);
+  background: var(--adm-well);
+  border: 1px solid var(--adm-border);
+}
+.admin-app .adm-subcard h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  margin: 0 0 0.4rem;
+}
+.admin-app .adm-subcard .btn {
+  margin-block-start: 0.8rem;
+}
+.admin-app .adm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+}
+.admin-app .adm-toolbar .check span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.admin-app .adm-more {
+  margin: 1rem 0 0;
+  text-align: center;
+}
+
+/* Donation gate checklist */
+.admin-app .adm-checklist {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.admin-app .adm-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--adm-radius-sm);
+  font-size: 0.9rem;
+}
+.admin-app .adm-checklist li:nth-child(odd) {
+  background: var(--adm-band);
+}
+.admin-app .adm-checklist li[data-ok='true'] .ic {
+  color: var(--teal);
+}
+.admin-app .adm-checklist li[data-ok='false'] .ic {
+  color: var(--clay);
+}
+.admin-app .adm-confirm-phrase {
+  margin-block-start: 1.1rem;
+  padding-block-start: 1.1rem;
+  border-block-start: 1px solid var(--adm-border);
+}
+.admin-app .adm-meta {
+  margin-block-start: 1rem;
+}
+
+/* Editor form: the action row stays in reach on long forms. */
+.admin-app .adm-actions-sticky {
+  position: sticky;
+  inset-block-end: 0;
+  margin: 0.5rem -1.5rem -1.5rem;
+  padding: 0.9rem 1.5rem;
+  background: var(--adm-surface);
+  border-block-start: 1px solid var(--adm-border);
+  border-end-start-radius: var(--adm-radius);
+  border-end-end-radius: var(--adm-radius);
+}
+@media (max-width: 39.99rem) {
+  .admin-app .adm-actions-sticky {
+    margin-inline: -1.25rem;
+    margin-block-end: -1.25rem;
+    padding-inline: 1.25rem;
+  }
+}
+
+/* ---------- tables ---------- */
+.admin-app .table-wrap {
+  margin-inline: -1.25rem;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 40rem) {
+  .admin-app .table-wrap {
+    margin-inline: -1.5rem;
+    padding-inline: 0;
+  }
+}
+.admin-app table.data {
+  font-size: 0.875rem;
+}
+.admin-app table.data th {
+  background: var(--adm-band);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--adm-muted);
+  border-block: 1px solid var(--adm-border);
+  padding: 0.6rem 0.75rem;
+}
+.admin-app table.data td {
+  border-block-end: 1px solid var(--adm-row-rule);
+  padding: 0.75rem;
+  vertical-align: middle;
+}
+@media (min-width: 40rem) {
+  .admin-app table.data :is(th, td):first-child {
+    padding-inline-start: 1.5rem;
+  }
+  .admin-app table.data :is(th, td):last-child {
+    padding-inline-end: 1.5rem;
+  }
+}
+.admin-app table.data tbody tr:last-child td {
+  border-block-end: 0;
+}
+.admin-app table.data tbody tr:not(.adm-empty-row):hover td {
+  background: var(--adm-hover-row);
+}
+.admin-app .adm-audit td {
+  vertical-align: top;
+}
+.admin-app .adm-row-actions {
+  text-align: end;
+  white-space: nowrap;
+}
+.admin-app .adm-row-actions .btn + .btn {
+  margin-inline-start: 0.35rem;
+}
+.admin-app .adm-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 2rem 1rem;
+  color: var(--adm-muted);
+}
+.admin-app .adm-user-cell,
+.admin-app .adm-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.admin-app .adm-inline {
+  flex-wrap: wrap;
+}
+.admin-app td select.input {
+  min-inline-size: 9.5rem;
+}
+.admin-app .adm-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.admin-app .adm-chain[data-ok='true'] {
+  color: var(--teal-deep);
+}
+.admin-app .adm-chain[data-ok='false'] {
+  color: var(--clay);
+}
+.admin-app .audit-diff pre {
+  background: var(--adm-well);
+}
+
+/* Phones: each table row becomes a card, every cell labelled. */
+@media (max-width: 47.99rem) {
+  .admin-app .table-wrap {
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  .admin-app table.data.stack thead {
+    display: none;
+  }
+  .admin-app table.data.stack,
+  .admin-app table.data.stack tbody {
+    display: block;
+  }
+  .admin-app table.data.stack tr {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.9rem 0;
+    border-block-end: 1px solid var(--adm-border);
+  }
+  .admin-app table.data.stack tbody tr:last-child {
+    border-block-end: 0;
+  }
+  .admin-app table.data.stack td {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    padding: 0;
+    border: 0;
+    background: none !important;
+    max-inline-size: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  .admin-app table.data.stack td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--adm-muted);
+  }
+  .admin-app table.data.stack td:not([data-label]) {
+    display: block;
+  }
+  .admin-app table.data.stack .adm-row-actions {
+    text-align: start;
+    padding-block-start: 0.25rem;
+  }
+  .admin-app table.data.stack .adm-row-actions .btn {
+    margin-block-start: 0.35rem;
+  }
+  .admin-app .audit-diff {
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+}
+
+/* ---------- crypto networks ---------- */
+.admin-app .adm-net-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.admin-app .adm-net-list > li + li {
+  border-block-start: 1px solid var(--adm-border);
+}
+.admin-app .adm-net {
+  display: grid;
+  gap: 0.75rem 1rem;
+  padding-block: 1rem;
+  align-items: end;
+}
+.admin-app .adm-net .field {
+  margin: 0;
+}
+.admin-app .adm-net-name {
+  display: grid;
+}
+@media (min-width: 60rem) {
+  .admin-app .adm-net {
+    grid-template-columns: 10rem auto minmax(0, 1fr) 9.5rem auto;
+  }
+  .admin-app .adm-net-name,
+  .admin-app .adm-net-toggle {
+    align-self: center;
+  }
+}
+
+/* ---------- media manager ---------- */
+.admin-app .adm-rules {
+  margin-block-end: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--adm-radius-sm);
+  background: var(--adm-well);
+  border: 1px solid var(--adm-border);
+  font-size: 0.875rem;
+}
+.admin-app .adm-rules summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-app .adm-rules ul {
+  margin: 0.6rem 0 0;
+  padding-inline-start: 1.25rem;
+}
+.admin-app .adm-drop {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1.5rem 1rem;
+  border: 2px dashed var(--adm-border-strong);
+  border-radius: var(--adm-radius);
+  background: var(--adm-hover-row);
+  text-align: center;
+}
+.admin-app .media-card {
+  border-color: var(--adm-border);
+  border-radius: var(--adm-radius);
+  background: var(--adm-surface);
+  padding: 1rem;
+}
+.admin-app .media-preview img,
+.admin-app .media-preview video {
+  border-radius: var(--adm-radius-sm);
+}
+
+/* ---------- dialog ---------- */
+.admin-app .adm-dialog {
+  inline-size: min(100% - 2rem, 30rem);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--adm-surface);
+  color: var(--ink);
+  box-shadow: 0 18px 50px var(--adm-pop-shadow);
+}
+.admin-app .adm-dialog::backdrop {
+  background: var(--adm-backdrop);
+}
+.admin-app .adm-dialog[open] {
+  animation: adm-pop 0.18s ease-out;
+}
+@keyframes adm-pop {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-app .adm-dialog[open] {
+    animation: none;
+  }
+}
+.admin-app .adm-dialog-body {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1.5rem 1.5rem 1rem;
+}
+.admin-app .adm-dialog-body > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+.admin-app .adm-dialog-body p {
+  margin: 0 0 1rem;
+}
+.admin-app .adm-dialog-title {
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin: 0.35rem 0 0.4rem;
+}
+.admin-app .adm-dialog-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: var(--adm-teal-wash);
+  color: var(--teal);
+}
+.admin-app .adm-dialog-icon[data-tone='danger'] {
+  background: var(--adm-clay-wash);
+  color: var(--clay);
+}
+.admin-app .adm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.9rem 1.5rem;
+  background: var(--adm-band);
+  border-block-start: 1px solid var(--adm-border);
+}
+
+.admin-app .adm-auth-card h1 .ic {
+  color: var(--teal);
+}

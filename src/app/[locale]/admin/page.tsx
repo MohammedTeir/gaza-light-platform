@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AdminApp } from '@/components/admin/AdminApp';
+import '@/components/admin/admin.css';
 import { resolveLocale, type LocaleParams } from '@/i18n/page';
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
@@ -9,9 +10,9 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 
 export default async function AdminPage({ params }: LocaleParams) {
   const { locale } = await resolveLocale(params);
-  // Reserve the viewport so the footer does not jump when the client-side portal renders.
+  // Full-screen app (admin.css hides the public chrome); the viewport is reserved while it renders.
   return (
-    <div className="admin-root">
+    <div className="admin-root admin-app">
       <AdminApp locale={locale} />
     </div>
   );
