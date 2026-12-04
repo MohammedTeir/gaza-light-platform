@@ -4,7 +4,7 @@
 # These committed [vars] are what `wrangler deploy` ships, and they replace values edited in the
 # dashboard, so they must stay production-safe. Local development overrides them in .dev.vars
 # (see .dev.vars.example: ENVIRONMENT="development", SITE_URL="http://localhost:3000").
-name = "gaza-light"
+name = "gaza-light-platform"
 main = ".open-next/worker.js"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
