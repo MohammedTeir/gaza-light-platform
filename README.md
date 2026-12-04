@@ -69,6 +69,9 @@ src/
 public/brand/            logo files (SVG + PNG); see DESIGN.md §2 "Logo"
 migrations/              0000_init (generated), 0001 audit triggers + verified seed, … 0006 drops the Arabic columns, 0007 social links, 0008 board and contact details
 scripts/create-admin.mjs bootstrap the first admin (no default credentials)
+scripts/create-admin.html the same without a terminal: hashes in the browser, prints one INSERT line
+scripts/d1-setup-sql.mjs  one SQL file that sets up an empty D1 database (npm run db:setup-sql)
+src/fonts/               self-hosted Newsreader and IBM Plex (SIL OFL 1.1)
 tests/                   Vitest + Miniflare (real local D1/KV)
 ```
 
@@ -136,7 +139,7 @@ npm run dev                                    # next dev with D1/KV bindings vi
 # or, closest to production (the real Worker in workerd):
 npm run preview                                # opennextjs-cloudflare build + preview (:8787)
 
-npm test                                       # 86 tests: unit + API integration on Miniflare D1/KV
+npm test                                       # 102 tests: unit + API integration on Miniflare D1/KV
 npm run typecheck
 ```
 
@@ -144,6 +147,47 @@ Without Upstash credentials, local development uses an in-memory Redis stand-in.
 **refuses to start** without Upstash, so rate limits and sessions can't silently weaken.
 
 ## 4. Deploying to Cloudflare Workers
+
+### 4.1 Automatic deploys from GitHub (Workers Builds), the setup in use
+
+The Worker **`gaza-light-platform`** is connected to this repository in the Cloudflare dashboard. Every push
+to the connected branch builds and deploys by itself; nothing is run by hand.
+
+| Dashboard setting (Worker → Settings → Build) | Value |
+|---|---|
+| Build command | `npm run build` (the default). It runs `opennextjs-cloudflare build`, which runs `next build` itself (`buildCommand` in `open-next.config.ts`, so there is no loop) and writes `.open-next/` |
+| Deploy command | `npx wrangler deploy` (the default). Wrangler sees the OpenNext project and calls `opennextjs-cloudflare deploy` |
+| Branch | the branch to publish (production: `main`) |
+
+Things that must stay true for this to work:
+- **Worker name** in `wrangler.toml` (`name = "gaza-light-platform"`) matches the Worker in the dashboard;
+  otherwise Workers Builds overrides it and opens a pull request to rename it.
+- **Fonts are self-hosted** (`src/fonts`, SIL OFL 1.1, via `next/font/local`), so the build never downloads
+  from Google Fonts (that download failed on the build servers).
+- **Resource IDs** in `wrangler.toml` are the real ones: D1 `gaza-light-db`, KV `CACHE`, R2 `gaza-light-media`
+  (created in Eastern Europe, the closest region to uploads from the field). A missing resource fails the deploy.
+- **Secrets** are set once in Worker → Settings → Variables and Secrets (type **Secret**): `HASH_PEPPER`,
+  `MFA_ENCRYPTION_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. They survive every deploy.
+  Plain settings stay in `wrangler.toml` `[vars]` (see below).
+- **Database migrations are not run by the build.** Apply new ones yourself before or right after the
+  deploy that needs them: `npm run db:migrate:remote` (back up first; check what a migration drops).
+
+**First setup without a terminal** (how this deployment was set up):
+1. Create the D1 database, the KV namespace and the R2 bucket in the dashboard; put the D1 and KV IDs in
+   `wrangler.toml` and push.
+2. Tables: `npm run db:setup-sql > setup.sql` makes one SQL file of all migrations, which also fills
+   Wrangler's `d1_migrations` table, so later `db:migrate:remote` runs continue normally. Run it **once** on
+   the empty database (D1 console, or Cloudflare's agent if the console refuses a long file).
+3. Secrets: add the four above. Random values come from `openssl rand -hex 32` and `openssl rand -base64 32`,
+   or in a browser console: `[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('')`
+   and `btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))`.
+4. First admin: open `scripts/create-admin.html` in a browser (works offline). It hashes the password in the
+   browser and prints one `INSERT INTO admin_users …` line holding only the hash; run that once on the
+   database, then sign in at `/en/admin` and set up the authenticator app. Change the password later in the
+   portal ("Change password").
+5. Check `https://<worker>.workers.dev/api/health` shows `"secretsConfigured": true`, then attach the domain.
+
+### 4.2 Deploying from a terminal (Wrangler)
 
 ```bash
 wrangler d1 create gaza-light-db               # copy database_id into wrangler.toml
@@ -171,8 +215,8 @@ replaces values edited in the dashboard. The committed values are production-saf
 (`ENVIRONMENT=production`, `SITE_URL=https://gazalight.org`, `DONATIONS_ENABLED=false`). Local development
 overrides them in `.dev.vars`. Secrets set with `wrangler secret put` are kept across deploys.
 
-Attach the domain in the dashboard (**Workers & Pages → gaza-light → Settings → Domains & Routes → Custom
-domain: gazalight.org**). Point the Stripe webhook at `/api/webhooks/stripe`.
+Attach the domain in the dashboard (**Workers & Pages → gaza-light-platform → Settings → Domains & Routes →
+Custom domain: gazalight.org**). Point the Stripe webhook at `/api/webhooks/stripe`.
 
 ---
 

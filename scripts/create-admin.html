@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaza Light: create the first admin</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;color:#0b1c2d;background:#f8f6f1}
+  label{display:block;margin-top:1rem;font-weight:600}
+  input,select{width:100%;padding:.6rem;font:inherit;border:1px solid #d8d1c3;border-radius:6px;box-sizing:border-box}
+  button{margin-top:1.25rem;padding:.7rem 1.2rem;font:inherit;font-weight:600;background:#0e6b5f;color:#fff;border:0;border-radius:6px;cursor:pointer}
+  textarea{width:100%;height:9rem;margin-top:1rem;font:13px/1.4 ui-monospace,monospace;box-sizing:border-box}
+  .note{font-size:.9rem;color:#4a5560}
+  .err{color:#a11}
+</style>
+</head>
+<body>
+<h1>Create the first admin</h1>
+<p class="note">Everything happens in this browser tab. Nothing is sent anywhere: the password is turned into a
+one-way hash here (PBKDF2-SHA256, 100,000 rounds, the same format the site uses), and only the hash goes into the SQL below.
+You can open this file with Wi-Fi off.</p>
+
+<label for="email">Email</label>
+<input id="email" type="email" autocomplete="off">
+<label for="name">Full name</label>
+<input id="name" type="text" autocomplete="off">
+<label for="role">Role</label>
+<select id="role"><option value="super_admin">super_admin (full control)</option><option value="editor">editor</option><option value="finance">finance</option><option value="viewer">viewer</option></select>
+<label for="pw">Password (at least 14 characters)</label>
+<input id="pw" type="password" autocomplete="new-password">
+<label for="pw2">Password again</label>
+<input id="pw2" type="password" autocomplete="new-password">
+<button id="go" type="button">Make the SQL</button>
+<p id="msg" role="status"></p>
+<textarea id="out" readonly aria-label="SQL to run on gaza-light-db"></textarea>
+<p class="note">Run this one statement on <strong>gaza-light-db</strong> (D1 console or the Cloudflare agent), once.
+Then sign in at <code>/en/admin</code> and set up your authenticator app.</p>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const q = (s) => "'" + s.replace(/'/g, "''") + "'";
+$('go').onclick = async () => {
+  const email = $('email').value.trim().toLowerCase(), name = $('name').value.trim(), role = $('role').value;
+  const pw = $('pw').value, msg = $('msg');
+  msg.className = 'err'; $('out').value = '';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return (msg.textContent = 'Enter a valid email.');
+  if (!name) return (msg.textContent = 'Enter a name.');
+  if (pw.length < 14) return (msg.textContent = 'The password needs at least 14 characters.');
+  if (pw !== $('pw2').value) return (msg.textContent = 'The two passwords differ.');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256);
+  const hash = `pbkdf2$sha256$100000$${hex(salt)}$${hex(bits)}`;
+  const id = 'usr_' + crypto.randomUUID().replace(/-/g, '');
+  $('out').value = `INSERT INTO admin_users (id, email, name, role, password_hash) VALUES (${q(id)}, ${q(email)}, ${q(name)}, ${q(role)}, ${q(hash)});`;
+  $('pw').value = $('pw2').value = '';
+  msg.className = ''; msg.textContent = 'Done. The password fields were cleared; the SQL holds only the hash.';
+};
+</script>
+</body>
+</html>

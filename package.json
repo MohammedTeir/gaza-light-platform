@@ -23,7 +23,8 @@
     "admin:create": "node scripts/create-admin.mjs",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv env.d.ts",
     "admin:reset-mfa": "node scripts/reset-mfa.mjs",
-    "build:next": "next build"
+    "build:next": "next build",
+    "db:setup-sql": "node scripts/d1-setup-sql.mjs"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.1",
