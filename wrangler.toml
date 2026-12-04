@@ -31,7 +31,7 @@ EMAIL_REPLY_TO = "contact@gazalight.org"
 [[d1_databases]]
 binding = "DB"
 database_name = "gaza-light-db"
-database_id = "00000000-0000-0000-0000-000000000000" # replace with `wrangler d1 create gaza-light-db` output
+database_id = "83c8ce3f-c708-4d1a-8097-64f53ea6b6f2"
 migrations_dir = "migrations"
 
 [[kv_namespaces]]
