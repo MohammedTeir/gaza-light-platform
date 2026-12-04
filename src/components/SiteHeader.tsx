@@ -39,7 +39,7 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   return (
     <header className="site-header">
       <div className="wrap bar">
-        <Link href={`/${locale}`} className="brand" aria-label={`Gaza Light — ${t.nav.home}`}>
+        <Link href={`/${locale}`} prefetch={false} onClick={() => setOpen(false)} className="brand" aria-label={`Gaza Light — ${t.nav.home}`}>
           {/* Fixed size (1077:512) so the header never shifts while the logo loads. */}
           <img className="brand-logo" src="/brand/logo-horizontal.svg" alt="" width={101} height={48} />
         </Link>
@@ -53,7 +53,9 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
               const current = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <li key={slug}>
-                  <Link href={href} aria-current={current ? 'page' : undefined}>
+                  {/* Close the menu on tap (not after the new page arrives); no prefetch, so opening the
+                      menu does not fetch all seven pages on a phone connection. */}
+                  <Link href={href} prefetch={false} onClick={() => setOpen(false)} aria-current={current ? 'page' : undefined}>
                     {label}
                   </Link>
                 </li>

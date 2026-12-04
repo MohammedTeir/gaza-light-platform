@@ -463,3 +463,11 @@ Ranked fixes the critic named, not yet applied:
 - phones: pillar "Back" sits above the status card; the home record card starts at the bottom of the first screen;
 - native video controls on /verification; style them in navy and gold;
 - `contrastNeedsReview` flags (amber "Flagship program" label, lighthouse caption).
+
+**Navigation on phones (2026-12-04, owner report: the menu stayed open and taps felt frozen):** the View
+Transitions version (`NavTransitions.tsx`) held the old page on screen until the server answered, up to 2.5 s
+on a phone connection, with the menu still open. Replaced by `NavProgress.tsx`: navigation is left to Next's
+`<Link>`, a gold line runs along the top from the tap until the new page renders, and the page still rises in
+(`template.tsx`). The header links close the menu on tap and no longer prefetch (opening the menu had fetched
+all seven pages). Measured on a throttled phone: menu closed and line showing 86 ms after the tap; 0
+background requests on opening the menu (was 7).

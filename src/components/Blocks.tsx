@@ -19,7 +19,7 @@ export function StatusStrip({ status, t, locale }: { status: PublicStatus; t: Di
           <span className="dot" aria-hidden />
           {status.donations.open ? t.status.openShort : t.status.closedShort}
         </span>
-        {!status.donations.open && <Link className="link-draw" href={`/${locale}/donate`}>{t.status.closedWhy}</Link>}
+        {!status.donations.open && <Link className="link-draw" href={`/${locale}/donate`} prefetch={false}>{t.status.closedWhy}</Link>}
       </div>
     </div>
   );
