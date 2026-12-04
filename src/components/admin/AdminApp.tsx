@@ -965,6 +965,7 @@ function StatusPanel({ user }: { user: User }) {
       <Card id="ms-h" icon={Landmark} title={t.status.milestones}>
         <form onSubmit={save}>
           <fieldset disabled={!editable} className="adm-fieldset">
+            {!editable && <p className="hint adm-readonly"><Ic i={LockKeyhole} size={14} />{t.shell.readOnly}</p>}
             <div className="adm-fields-2">
               <Select name="einStatus" value={s.einStatus} group="einStatus" options={['not_applied', 'applied', 'issued']} />
               <Input name="einIssuedAt" type="date" value={s.einIssuedAt} />
@@ -1010,6 +1011,7 @@ function ContactPanel({ s, editable, onSaved }: { s: any; editable: boolean; onS
     <Card id="contact-h" icon={Phone} title={t.contact.title} intro={t.contact.intro}>
       <form onSubmit={save}>
         <fieldset disabled={!editable} className="adm-fieldset">
+          {!editable && <p className="hint adm-readonly"><Ic i={LockKeyhole} size={14} />{t.shell.readOnly}</p>}
           <div className="adm-fields-2">
             {keys.map((k) => (
               <Input key={k} name={k} type={k.startsWith('email') ? 'email' : k === 'phoneTel' ? 'tel' : 'text'} value={s[k] ?? ''} dir={k === 'mailingAddress' ? undefined : 'ltr'} />
@@ -1048,6 +1050,7 @@ function SocialPanel({ raw, editable, onSaved }: { raw: string; editable: boolea
     <Card id="social-h" icon={Link2} title={t.social.title} intro={t.social.intro}>
       <form onSubmit={save}>
         <fieldset disabled={!editable} className="adm-fieldset">
+          {!editable && <p className="hint adm-readonly"><Ic i={LockKeyhole} size={14} />{t.shell.readOnly}</p>}
           <div className="adm-fields-2">
             {SOCIAL_KEYS.map((k) => (
               <Input key={k} name={k} type="url" value={current[k] ?? ''} dir="ltr" />

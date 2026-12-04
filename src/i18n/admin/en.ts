@@ -63,6 +63,7 @@ const adminEn = {
     users: 'Users',
   },
   shell: {
+    readOnly: 'Your role can view this section but not change it.',
     nav: 'Portal sections',
     groups: { org: 'Organization', content: 'Content', giving: 'Giving', oversight: 'Oversight' },
     openMenu: 'Open menu',

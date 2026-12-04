@@ -236,7 +236,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 .admin-app .btn-primary {
   box-shadow: 0 1px 2px var(--adm-teal-shadow);
 }
-.admin-app .btn-primary:hover:not([disabled]) {
+.admin-app .btn-primary:hover:not(:disabled) {
   background: var(--teal-deep);
   border-color: var(--teal-deep);
 }
@@ -245,7 +245,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   color: var(--ink);
   border-color: var(--adm-border-strong);
 }
-.admin-app .btn-secondary:hover:not([disabled]) {
+.admin-app .btn-secondary:hover:not(:disabled) {
   background: var(--adm-hover-fill);
   border-color: var(--ink-soft);
 }
@@ -257,7 +257,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   background: var(--adm-ghost-hover);
   color: var(--ink);
 }
-.admin-app .btn-danger:hover:not([disabled]) {
+.admin-app .btn-danger:hover:not(:disabled) {
   background: var(--adm-clay-deep);
 }
 .admin-app .btn-ghost-danger {
@@ -265,7 +265,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   color: var(--clay);
   border-color: transparent;
 }
-.admin-app .btn-ghost-danger:hover:not([disabled]) {
+.admin-app .btn-ghost-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--clay) 9%, var(--adm-surface));
   border-color: color-mix(in srgb, var(--clay) 30%, transparent);
 }
@@ -277,8 +277,8 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 .admin-app .btn-block {
   inline-size: 100%;
 }
-.admin-app .btn[disabled],
-.admin-app .btn[disabled]:hover {
+.admin-app .btn:disabled,
+.admin-app .btn:disabled:hover {
   opacity: 1;
   background: var(--adm-disabled-bg);
   border-color: var(--adm-border);
@@ -1366,4 +1366,12 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 }
 .admin-app .adm-sk-nav {
   block-size: 1rem;
+}
+
+/* Shown in sections a role can read but not change. */
+.admin-app .adm-readonly {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block: 0 1rem;
 }
