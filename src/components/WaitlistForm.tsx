@@ -56,7 +56,13 @@ export function WaitlistForm({ locale, t, pillars, turnstileSiteKey, nonce }: { 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) next.email = t.errors.email;
     if (!consent) next.consent = t.errors.consent;
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length) {
+      // Take the visitor to the first field that needs fixing.
+      const first = e.currentTarget.querySelector<HTMLInputElement>(next.email ? '#wl-email' : 'input[name="consent"]');
+      first?.focus();
+      first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     setState('sending');
     try {
       const res = await fetch('/api/waitlist', {

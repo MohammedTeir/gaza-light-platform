@@ -106,6 +106,224 @@ function errText(t: AdminDictionary, r: ApiResult): string {
   return base;
 }
 
+/* ------------------------------------------------------------------ */
+/* Form errors: under the field they belong to, the rest by the button  */
+/* ------------------------------------------------------------------ */
+type FieldErrors = Record<string, string>;
+const FieldErrorsCtx = createContext<FieldErrors>({});
+
+/** ids and attributes that tie a field to its error (and optional hint) for assistive tech. */
+function useFieldError(name: string, id: string, hintId?: string) {
+  const err = useContext(FieldErrorsCtx)[name];
+  const errId = `${id}-err`;
+  const describedBy = [hintId, err ? errId : undefined].filter(Boolean).join(' ') || undefined;
+  return {
+    err,
+    attrs: { 'aria-invalid': err ? (true as const) : undefined, 'aria-describedby': describedBy, 'data-err-slot': '' },
+    node: err ? (
+      <p id={errId} className="adm-field-error">
+        <Ic i={CircleAlert} size={14} />
+        <span>{err}</span>
+      </p>
+    ) : null,
+  };
+}
+
+/** A field that shows its own error line (others report through the form message). */
+function errorSlot(form: HTMLFormElement, name: string): HTMLElement | null {
+  const n = form.elements.namedItem(name);
+  const el = (n instanceof RadioNodeList ? n[0] : n) as HTMLElement | null;
+  return el?.hasAttribute('data-err-slot') ? el : null;
+}
+
+/** The browser's own checks (required, email, length, pattern), worded and placed by us. */
+function checkForm(t: AdminDictionary, form: HTMLFormElement): FieldErrors {
+  const v = t.shell.v;
+  const out: FieldErrors = {};
+  for (const el of Array.from(form.elements) as HTMLInputElement[]) {
+    if (!el.name || !el.willValidate || out[el.name]) continue;
+    // The browser accepts "name@host"; the server (and every real address here) needs a domain with a dot.
+    if (el.type === 'email' && el.value && el.validity.valid && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value.trim())) {
+      out[el.name] = v.email;
+      continue;
+    }
+    if (el.validity.valid) continue;
+    const s = el.validity;
+    out[el.name] = s.valueMissing
+      ? v.required
+      : s.typeMismatch
+        ? el.type === 'email' ? v.email : v.url
+        : s.tooShort
+          ? fmt(v.tooShort, { n: el.minLength })
+          : s.tooLong
+            ? fmt(v.tooLong, { n: el.maxLength })
+            : s.rangeUnderflow || s.rangeOverflow || s.stepMismatch
+              ? v.number
+              : s.patternMismatch
+                ? (el.dataset.patternMsg ?? v.pattern)
+                : el.validationMessage;
+  }
+  return out;
+}
+
+/** Splits a failed response: issues for fields in this form go under them, everything else by the button. */
+function splitErrors(t: AdminDictionary, r: ApiResult, form: HTMLFormElement | null): { fields: FieldErrors; message: string } {
+  const d = r.data ?? {};
+  if (!d.issues || !form) return { fields: {}, message: errText(t, r) };
+  const base = (t.errors as Record<string, string>)[d.error] ?? d.message ?? d.error ?? `HTTP ${r.status}`;
+  const labels = t.fields as Record<string, string>;
+  const issueText = (i: { code?: string; message: string }) =>
+    t.validation.custom[i.message] ?? (i.code && i.code !== 'custom' ? (t.validation as unknown as Record<string, string>)[i.code] : undefined) ?? i.message;
+  const fields: FieldErrors = {};
+  const rest: string[] = [];
+  for (const i of d.issues as { path: string; code?: string; message: string }[]) {
+    const [seg = '', idx] = i.path.split('.');
+    const text = issueText(i);
+    const slot = seg ? errorSlot(form, seg) : null;
+    if (slot) {
+      // An empty field only needs "required"; format rules can wait until something is typed.
+      if (!idx && !String((slot as HTMLInputElement).value ?? '').trim()) {
+        fields[seg] = t.shell.v.required;
+        continue;
+      }
+      if (fields[seg] === t.shell.v.required) continue;
+      const line = idx && /^\d+$/.test(idx) ? `${fmt(t.shell.v.line, { n: Number(idx) + 1 })}: ` : '';
+      fields[seg] = fields[seg] ? `${fields[seg]} · ${line}${text}` : `${line}${text}`;
+    } else rest.push(seg ? `${labels[seg] ?? labels[seg.replace(/En$/, '')] ?? seg}: ${text}` : text);
+  }
+  return { fields, message: rest.length ? `${base} ${rest.join(' · ')}` : t.shell.v.fixFields };
+}
+
+/**
+ * One form's errors and result message. `check` runs the field checks before sending; `fail` places a
+ * failed response; both move focus to the first field with a problem (or to the message), so the
+ * person always lands where the problem is.
+ */
+function useFormErrors() {
+  const { t } = useT();
+  const [fields, setFields] = useState<FieldErrors>({});
+  const [msg, setMsg] = useState<Msg>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const msgRef = useRef<HTMLParagraphElement>(null);
+  const focusAfter = useRef<string | 'msg' | null>(null);
+
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target) return;
+    focusAfter.current = null;
+    const form = formRef.current;
+    const named = target !== 'msg' ? form?.elements.namedItem(target) : null;
+    const el = (named instanceof RadioNodeList ? named[0] : named) as HTMLElement | null;
+    const go = el ?? msgRef.current;
+    go?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    go?.focus({ preventScroll: true });
+  });
+
+  const show = (f: FieldErrors, text: string) => {
+    setFields(f);
+    setMsg({ ok: false, text });
+    focusAfter.current = Object.keys(f)[0] ?? 'msg';
+  };
+  return {
+    fields,
+    msg,
+    formRef,
+    msgRef,
+    /** Field checks before sending; false (and errors shown) when something needs fixing. */
+    check(extra: FieldErrors = {}): boolean {
+      const form = formRef.current;
+      const all = { ...(form ? checkForm(t, form) : {}), ...extra };
+      const f: FieldErrors = {};
+      const rest: string[] = [];
+      const labels = t.fields as Record<string, string>;
+      for (const [k, v] of Object.entries(all)) (form && errorSlot(form, k) ? (f[k] = v) : rest.push(`${labels[k] ?? k}: ${v}`));
+      if (Object.keys(all).length) {
+        show(f, rest.length ? `${t.shell.v.fixFields} ${rest.join(' · ')}` : t.shell.v.fixFields);
+        return false;
+      }
+      setFields({});
+      setMsg(null);
+      return true;
+    },
+    fail(r: ApiResult) {
+      const { fields: f, message } = splitErrors(t, r, formRef.current);
+      show(f, message);
+    },
+    /** A message that belongs to the whole form (wrong password, too many attempts), or to one field. */
+    error(text: string, field?: string) {
+      if (field) show({ [field]: text }, t.shell.v.fixFields);
+      else show({}, text);
+    },
+    ok(text: string) {
+      setFields({});
+      setMsg({ ok: true, text });
+    },
+    clear() {
+      setFields({});
+      setMsg(null);
+    },
+    /** Clears a field's error as soon as it is edited. */
+    onInput(e: FormEvent<HTMLFormElement>) {
+      const n = (e.target as HTMLInputElement).name;
+      if (n && fields[n]) setFields(({ [n]: _gone, ...rest }) => rest);
+    },
+  };
+}
+type FormErrors = ReturnType<typeof useFormErrors>;
+
+/** The form-level message, placed just above the form's buttons. */
+function FormMessage({ form }: { form: FormErrors }) {
+  if (!form.msg) return null;
+  const ok = form.msg.ok;
+  return (
+    <p ref={form.msgRef} tabIndex={-1} role={ok ? 'status' : 'alert'} className={`adm-flash ${ok ? 'success' : 'error'}`}>
+      <Ic i={ok ? CircleCheck : CircleAlert} />
+      <span>{form.msg.text}</span>
+    </p>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Toasts: results of actions that are not a form (row changes, delete) */
+/* ------------------------------------------------------------------ */
+type Toast = { id: number; ok: boolean; text: string };
+type ToastMsg = { ok: boolean; text: string; sticky?: boolean } | null;
+const ToastCtx = createContext<(m: ToastMsg) => void>(() => {});
+const useToast = () => useContext(ToastCtx);
+
+function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useT();
+  const [list, setList] = useState<Toast[]>([]);
+  const seq = useRef(0);
+  const dismiss = useCallback((id: number) => setList((l) => l.filter((x) => x.id !== id)), []);
+  const push = useCallback(
+    (m: ToastMsg) => {
+      if (!m) return;
+      const id = ++seq.current;
+      setList((l) => [...l.slice(-2), { id, ok: m.ok, text: m.text }]);
+      // Successes leave on their own; errors (and anything marked sticky) stay until dismissed.
+      if (m.ok && !m.sticky) setTimeout(() => dismiss(id), 6000);
+    },
+    [dismiss],
+  );
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="adm-toasts" role="region" aria-label={t.shell.notifications}>
+        {list.map((x) => (
+          <div key={x.id} className={`adm-toast ${x.ok ? 'success' : 'error'}`} role={x.ok ? 'status' : 'alert'}>
+            <Ic i={x.ok ? CircleCheck : CircleAlert} size={18} />
+            <span>{x.text}</span>
+            <button type="button" className="adm-icon-btn" onClick={() => dismiss(x.id)} aria-label={t.shell.dismiss}>
+              <Ic i={X} size={16} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+
 /** Server verification notes are stored in English (audit record); show them in the UI language. */
 function verifyNote(t: AdminDictionary, note: string | null | undefined): string {
   if (!note) return '';
@@ -255,7 +473,9 @@ export function AdminApp({ locale = 'en' }: { locale?: Locale }) {
   return (
     <I18n.Provider value={value}>
       <DialogProvider>
-        <AdminRoot />
+        <ToastProvider>
+          <AdminRoot />
+        </ToastProvider>
       </DialogProvider>
     </I18n.Provider>
   );
@@ -321,62 +541,76 @@ function AuthCard({ title, icon, children, inline = false }: { title: string; ic
 
 function Login({ onNext }: { onNext: (r: { mfaRequired?: boolean; user: User }) => void }) {
   const { t } = useT();
-  const [err, setErr] = useState('');
+  const form = useFormErrors();
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || !form.check()) return;
     const fd = new FormData(e.currentTarget);
     setBusy(true);
     const r = await api('POST', '/auth/login', { email: fd.get('email'), password: fd.get('password') });
     setBusy(false);
-    if (r.ok) onNext(r.data);
-    else setErr(r.status === 429 ? t.auth.rateLimited : r.data?.error === 'ACCOUNT_LOCKED' ? t.auth.locked : r.data?.error === 'INSECURE_CONFIG' ? t.errors.INSECURE_CONFIG : t.auth.invalid);
+    if (r.ok) return onNext(r.data);
+    // Kept generic on purpose: never say which of the two was wrong.
+    form.error(r.status === 429 ? t.auth.rateLimited : r.data?.error === 'ACCOUNT_LOCKED' ? t.auth.locked : r.data?.error === 'INSECURE_CONFIG' ? t.errors.INSECURE_CONFIG : t.auth.invalid);
   }
   return (
     <AuthCard title={t.auth.signIn} icon={LockKeyhole}>
-      <form onSubmit={submit}>
-        <div className="field">
-          <label htmlFor="a-email">{t.auth.email}</label>
-          <input id="a-email" name="email" type="email" className="input" dir="ltr" autoComplete="username" required />
-        </div>
-        <div className="field">
-          <label htmlFor="a-pass">{t.auth.password}</label>
-          <input id="a-pass" name="password" type="password" className="input" dir="ltr" autoComplete="current-password" required />
-        </div>
-        {err && <p className="error adm-flash" role="alert"><Ic i={CircleAlert} />{err}</p>}
-        <button className="btn btn-primary btn-block" disabled={busy}>{t.auth.signIn}</button>
-      </form>
+      <FieldErrorsCtx.Provider value={form.fields}>
+        <form ref={form.formRef} onSubmit={submit} onInput={form.onInput} noValidate>
+          <AuthField name="email" id="a-email" label={t.auth.email} type="email" autoComplete="username" />
+          <AuthField name="password" id="a-pass" label={t.auth.password} type="password" autoComplete="current-password" />
+          <FormMessage form={form} />
+          <button className="btn btn-primary btn-block" aria-disabled={busy || undefined}>{t.auth.signIn}</button>
+        </form>
+      </FieldErrorsCtx.Provider>
     </AuthCard>
+  );
+}
+
+/** A labelled input for the sign-in and account screens, with its own error line. */
+function AuthField({ name, id, label, hint, ...input }: { name: string; id: string; label: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const fe = useFieldError(name, id, hint ? `${id}-hint` : undefined);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} name={name} className={`input${input.inputMode ? ' mono input-code' : ''}`} dir="ltr" required {...input} {...fe.attrs} />
+      {hint && <p id={`${id}-hint`} className="hint">{hint}</p>}
+      {fe.node}
+    </div>
   );
 }
 
 function CodeStep({ onDone, onRestart }: { onDone: (u: User) => void; onRestart: () => void }) {
   const { t } = useT();
   const dialog = useDialog();
-  const [err, setErr] = useState('');
+  const form = useFormErrors();
+  const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const r = await api('POST', '/auth/mfa/verify', { code: String(new FormData(form).get('code') ?? '') });
+    const el = e.currentTarget;
+    if (busy || !form.check()) return;
+    setBusy(true);
+    const r = await api('POST', '/auth/mfa/verify', { code: String(new FormData(el).get('code') ?? '') });
+    setBusy(false);
     if (r.ok) {
       if (r.data.remainingRecovery <= 3) await dialog.alert(fmt(t.auth.fewRecovery, { n: r.data.remainingRecovery }));
       return onDone(r.data.user);
     }
     if (r.data?.error === 'INVALID_CODE') {
-      setErr(t.auth.codeInvalid);
-      form.reset();
+      el.reset();
+      form.error(t.auth.codeInvalid, 'code');
     } else onRestart();
   }
   return (
     <AuthCard title={t.auth.twoStep} icon={ShieldCheck}>
-      <form onSubmit={submit}>
-        <div className="field">
-          <label htmlFor="a-code">{t.auth.codeLabel}</label>
-          <input id="a-code" name="code" className="input mono input-code" dir="ltr" autoComplete="one-time-code" inputMode="text" required autoFocus />
-        </div>
-        {err && <p className="error adm-flash" role="alert"><Ic i={CircleAlert} />{err}</p>}
-        <button className="btn btn-primary btn-block">{t.auth.verify}</button>
-      </form>
+      <FieldErrorsCtx.Provider value={form.fields}>
+        <form ref={form.formRef} onSubmit={submit} onInput={form.onInput} noValidate>
+          <AuthField name="code" id="a-code" label={t.auth.codeLabel} autoComplete="one-time-code" inputMode="text" autoFocus />
+          <FormMessage form={form} />
+          <button className="btn btn-primary btn-block" aria-disabled={busy || undefined}>{t.auth.verify}</button>
+        </form>
+      </FieldErrorsCtx.Provider>
     </AuthCard>
   );
 }
@@ -385,6 +619,8 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
   const { t } = useT();
   const [data, setData] = useState<{ secret: string; otpauthUri: string } | null>(null);
   const [err, setErr] = useState('');
+  const form = useFormErrors();
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     api('POST', '/auth/mfa/setup').then((r) => (r.ok ? setData(r.data) : setErr(t.auth.sessionExpired)));
   }, [t]);
@@ -397,9 +633,13 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
   }, [data]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const r = await api('POST', '/auth/mfa/enable', { code: String(new FormData(e.currentTarget).get('code') ?? '') });
+    if (busy || !form.check()) return;
+    setBusy(true);
+    const r = await api('POST', '/auth/mfa/enable', { code: String(new FormData(e.currentTarget).get('code') ?? '').replace(/\s/g, '') });
+    setBusy(false);
     if (r.ok) onDone(r.data.user, r.data.recoveryCodes);
-    else setErr(r.data?.error === 'INVALID_CODE' ? t.auth.setupInvalid : t.auth.setupExpired);
+    else if (r.data?.error === 'INVALID_CODE') form.error(t.auth.setupInvalid, 'code');
+    else form.error(t.auth.setupExpired);
   }
   return (
     <AuthCard title={t.auth.setupTitle} icon={ShieldCheck}>
@@ -413,13 +653,13 @@ function Enroll({ user, onDone }: { user: User; onDone: (u: User, codes: string[
           <img className="adm-qr" src={qr} alt={t.auth.qrAlt} width={210} height={210} />
           <p className="small muted" style={{ marginBlock: '1rem .4rem' }}>{t.auth.manualKey}</p>
           <CopyKey secret={data.secret} />
-          <form onSubmit={submit}>
-            <div className="field">
-              <label htmlFor="e-code">{t.auth.sixDigit}</label>
-              <input id="e-code" name="code" className="input mono input-code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" required />
-            </div>
-            <button className="btn btn-primary btn-block">{t.auth.turnOn}</button>
-          </form>
+          <FieldErrorsCtx.Provider value={form.fields}>
+            <form ref={form.formRef} onSubmit={submit} onInput={form.onInput} noValidate>
+              <AuthField name="code" id="e-code" label={t.auth.sixDigit} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} data-pattern-msg={t.shell.v.sixDigits} />
+              <FormMessage form={form} />
+              <button className="btn btn-primary btn-block" aria-disabled={busy || undefined}>{t.auth.turnOn}</button>
+            </form>
+          </FieldErrorsCtx.Provider>
         </>
       )}
       {err && <p className="error adm-flash" role="alert"><Ic i={CircleAlert} />{err}</p>}
@@ -476,29 +716,31 @@ function RecoveryCodes({ codes, onDone, inline = false }: { codes: string[]; onD
 /** Self-service password change: current password, new password twice, and a fresh authenticator code. */
 function ChangePassword({ email, onDone }: { email: string; onDone: (changed: boolean) => void }) {
   const { t } = useT();
-  const [err, setErr] = useState('');
+  const form = useFormErrors();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const fd = new FormData(e.currentTarget);
     const next = String(fd.get('newPassword') ?? '');
-    if (next.length < 14) return setErr(t.auth.pwTooShort);
-    if (next !== String(fd.get('confirm') ?? '')) return setErr(t.auth.pwMismatch);
+    const extra: FieldErrors = {};
+    if (next && next.length < 14) extra.newPassword = t.auth.pwTooShort;
+    else if (next && fd.get('confirm') && next !== String(fd.get('confirm'))) extra.confirm = t.auth.pwMismatch;
+    if (!form.check(extra)) return;
     setBusy(true);
     const r = await api('POST', '/auth/password', { currentPassword: fd.get('currentPassword'), newPassword: next, code: String(fd.get('code') ?? '').replace(/\s/g, '') });
     setBusy(false);
     if (r.ok) return setDone(true);
     const code = r.data?.error as string | undefined;
-    setErr(
-      r.status === 429 ? t.auth.rateLimited
-      : code === 'WRONG_PASSWORD' ? t.auth.pwWrong
-      : code === 'ACCOUNT_LOCKED' ? t.auth.locked
-      : code === 'SAME_PASSWORD' ? t.auth.pwSame
-      : code === 'INVALID_CODE' ? t.auth.codeInvalid
-      : r.status === 401 ? t.auth.sessionExpired
-      : t.errors.INTERNAL,
-    );
+    if (r.status === 429) form.error(t.auth.rateLimited);
+    else if (code === 'WRONG_PASSWORD') form.error(t.auth.pwWrong, 'currentPassword');
+    else if (code === 'SAME_PASSWORD') form.error(t.auth.pwSame, 'newPassword');
+    else if (code === 'INVALID_CODE') form.error(t.auth.codeInvalid, 'code');
+    else if (code === 'ACCOUNT_LOCKED') form.error(t.auth.locked);
+    else if (r.status === 401) form.error(t.auth.sessionExpired);
+    else if (code === 'VALIDATION') form.fail(r);
+    else form.error(t.errors.INTERNAL);
   }
   if (done) {
     return (
@@ -511,32 +753,21 @@ function ChangePassword({ email, onDone }: { email: string; onDone: (changed: bo
   return (
     <AuthCard title={t.auth.pwTitle} icon={KeyRound} inline>
       <p className="adm-lead">{t.auth.pwIntro}</p>
-      <form onSubmit={submit}>
-        {/* Lets password managers file the new password under the right account. */}
-        <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
-        <div className="field">
-          <label htmlFor="pw-current">{t.auth.pwCurrent}</label>
-          <input id="pw-current" name="currentPassword" type="password" className="input" dir="ltr" autoComplete="current-password" required />
-        </div>
-        <div className="field">
-          <label htmlFor="pw-new">{t.auth.pwNew}</label>
-          <input id="pw-new" name="newPassword" type="password" className="input" dir="ltr" autoComplete="new-password" minLength={14} maxLength={256} aria-describedby="pw-new-hint" required />
-          <p id="pw-new-hint" className="hint">{t.auth.pwHint}</p>
-        </div>
-        <div className="field">
-          <label htmlFor="pw-confirm">{t.auth.pwConfirm}</label>
-          <input id="pw-confirm" name="confirm" type="password" className="input" dir="ltr" autoComplete="new-password" minLength={14} maxLength={256} required />
-        </div>
-        <div className="field">
-          <label htmlFor="pw-code">{t.auth.sixDigit}</label>
-          <input id="pw-code" name="code" className="input mono input-code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required />
-        </div>
-        {err && <p className="error adm-flash" role="alert"><Ic i={CircleAlert} />{err}</p>}
-        <div className="adm-actions">
-          <button className="btn btn-primary" disabled={busy}><Ic i={Save} />{t.auth.pwSubmit}</button>
-          <button type="button" className="btn btn-secondary" onClick={() => onDone(false)}>{t.common.cancel}</button>
-        </div>
-      </form>
+      <FieldErrorsCtx.Provider value={form.fields}>
+        <form ref={form.formRef} onSubmit={submit} onInput={form.onInput} noValidate>
+          {/* Lets password managers file the new password under the right account. */}
+          <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
+          <AuthField name="currentPassword" id="pw-current" label={t.auth.pwCurrent} type="password" autoComplete="current-password" />
+          <AuthField name="newPassword" id="pw-new" label={t.auth.pwNew} type="password" autoComplete="new-password" minLength={14} maxLength={256} hint={t.auth.pwHint} />
+          <AuthField name="confirm" id="pw-confirm" label={t.auth.pwConfirm} type="password" autoComplete="new-password" maxLength={256} />
+          <AuthField name="code" id="pw-code" label={t.auth.sixDigit} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} data-pattern-msg={t.shell.v.sixDigits} />
+          <FormMessage form={form} />
+          <div className="adm-actions">
+            <button className="btn btn-primary" aria-disabled={busy || undefined}><Ic i={Save} />{t.auth.pwSubmit}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => onDone(false)}>{t.common.cancel}</button>
+          </div>
+        </form>
+      </FieldErrorsCtx.Provider>
     </AuthCard>
   );
 }
@@ -881,7 +1112,8 @@ const toneOf = (v: unknown): Tone => TONES[String(v)] ?? 'neutral';
 function StatusPanel({ user }: { user: User }) {
   const { t, locale } = useT();
   const [data, setData] = useState<any>(null);
-  const [msg, setMsg] = useState<Msg>(null);
+  const form = useFormErrors();
+  const toast = useToast();
   const [confirmText, setConfirmText] = useState('');
   const load = useCallback(() => api('GET', '/status').then((r) => setData(r.data)), []);
   useEffect(() => void load(), [load]);
@@ -892,6 +1124,7 @@ function StatusPanel({ user }: { user: User }) {
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!form.check()) return;
     const fd = new FormData(e.currentTarget);
     const nul = (k: string) => String(fd.get(k) ?? '').trim() || null;
     const r = await api('PUT', '/status', {
@@ -903,12 +1136,13 @@ function StatusPanel({ user }: { user: User }) {
       bankAccountOpen: fd.get('bankAccountOpen') === 'on',
       bankAccountOpenedAt: nul('bankAccountOpenedAt'),
     });
-    setMsg(r.ok ? { ok: true, text: r.data.status.donationsEnabled === false && s.donationsEnabled ? t.status.autoClosed : t.common.saved } : { ok: false, text: errText(t, r) });
+    if (r.ok) form.ok(r.data.status.donationsEnabled === false && s.donationsEnabled ? t.status.autoClosed : t.common.saved);
+    else form.fail(r);
     load();
   }
   async function toggle(enabled: boolean) {
     const r = await api('PUT', '/status/donations', enabled ? { enabled, confirm: confirmText } : { enabled });
-    setMsg(r.ok ? { ok: true, text: enabled ? t.status.nowOpen : t.status.nowClosed } : { ok: false, text: errText(t, r) });
+    toast(r.ok ? { ok: true, text: enabled ? t.status.nowOpen : t.status.nowClosed } : { ok: false, text: errText(t, r) });
     setConfirmText('');
     load();
   }
@@ -963,7 +1197,8 @@ function StatusPanel({ user }: { user: User }) {
         {open && can(user.role, 'waitlist:read') && <NoticePanel canSend={can(user.role, 'donations:toggle')} />}
       </Card>
       <Card id="ms-h" icon={Landmark} title={t.status.milestones}>
-        <form onSubmit={save}>
+        <FieldErrorsCtx.Provider value={form.fields}>
+        <form ref={form.formRef} onSubmit={save} onInput={form.onInput} noValidate>
           <fieldset disabled={!editable} className="adm-fieldset">
             {!editable && <p className="hint adm-readonly"><Ic i={LockKeyhole} size={14} />{t.shell.readOnly}</p>}
             <div className="adm-fields-2">
@@ -981,13 +1216,14 @@ function StatusPanel({ user }: { user: User }) {
               </label>
               <Input name="bankAccountOpenedAt" type="date" value={s.bankAccountOpenedAt} />
             </div>
+            <FormMessage form={form} />
             <button className="btn btn-primary">
               <Ic i={Save} />
               {t.status.saveMilestones}
             </button>
           </fieldset>
-          <Flash msg={msg} />
         </form>
+        </FieldErrorsCtx.Provider>
       </Card>
       <ContactPanel s={s} editable={editable} onSaved={load} />
       <SocialPanel raw={s.socialLinks} editable={editable} onSaved={load} />
@@ -998,18 +1234,22 @@ function StatusPanel({ user }: { user: User }) {
 /** Public contact points (footer, contact and giving pages, the notice email, JSON-LD). */
 function ContactPanel({ s, editable, onSaved }: { s: any; editable: boolean; onSaved: () => void }) {
   const { t } = useT();
-  const [msg, setMsg] = useState<Msg>(null);
+  const form = useFormErrors();
   const keys = ['phoneDisplay', 'phoneTel', 'emailGeneral', 'emailPresident', 'mailingAddress'] as const;
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!form.check()) return;
     const fd = new FormData(e.currentTarget);
     const r = await api('PUT', '/status/contact', Object.fromEntries(keys.map((k) => [k, String(fd.get(k) ?? '').trim()])));
-    setMsg(r.ok ? { ok: true, text: t.common.savedCache } : { ok: false, text: errText(t, r) });
-    if (r.ok) onSaved();
+    if (r.ok) {
+      form.ok(t.common.savedCache);
+      onSaved();
+    } else form.fail(r);
   }
   return (
     <Card id="contact-h" icon={Phone} title={t.contact.title} intro={t.contact.intro}>
-      <form onSubmit={save}>
+      <FieldErrorsCtx.Provider value={form.fields}>
+      <form ref={form.formRef} onSubmit={save} onInput={form.onInput} noValidate>
         <fieldset disabled={!editable} className="adm-fieldset">
           {!editable && <p className="hint adm-readonly"><Ic i={LockKeyhole} size={14} />{t.shell.readOnly}</p>}
           <div className="adm-fields-2">
@@ -1017,13 +1257,14 @@ function ContactPanel({ s, editable, onSaved }: { s: any; editable: boolean; onS
               <Input key={k} name={k} type={k.startsWith('email') ? 'email' : k === 'phoneTel' ? 'tel' : 'text'} value={s[k] ?? ''} dir={k === 'mailingAddress' ? undefined : 'ltr'} />
             ))}
           </div>
+          <FormMessage form={form} />
           <button className="btn btn-primary">
             <Ic i={Save} />
             {t.contact.save}
           </button>
         </fieldset>
-        <Flash msg={msg} />
       </form>
+      </FieldErrorsCtx.Provider>
     </Card>
   );
 }
@@ -1031,7 +1272,7 @@ function ContactPanel({ s, editable, onSaved }: { s: any; editable: boolean; onS
 /** Footer social accounts (shown on the site only once a link is saved). */
 function SocialPanel({ raw, editable, onSaved }: { raw: string; editable: boolean; onSaved: () => void }) {
   const { t } = useT();
-  const [msg, setMsg] = useState<Msg>(null);
+  const form = useFormErrors();
   let current: Record<string, string> = {};
   try {
     current = JSON.parse(raw || '{}');
@@ -1040,15 +1281,19 @@ function SocialPanel({ raw, editable, onSaved }: { raw: string; editable: boolea
   }
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!form.check()) return;
     const fd = new FormData(e.currentTarget);
     const body = Object.fromEntries(SOCIAL_KEYS.map((k) => [k, String(fd.get(k) ?? '').trim() || null]));
     const r = await api('PUT', '/status/social', body);
-    setMsg(r.ok ? { ok: true, text: t.common.savedCache } : { ok: false, text: errText(t, r) });
-    if (r.ok) onSaved();
+    if (r.ok) {
+      form.ok(t.common.savedCache);
+      onSaved();
+    } else form.fail(r);
   }
   return (
     <Card id="social-h" icon={Link2} title={t.social.title} intro={t.social.intro}>
-      <form onSubmit={save}>
+      <FieldErrorsCtx.Provider value={form.fields}>
+      <form ref={form.formRef} onSubmit={save} onInput={form.onInput} noValidate>
         <fieldset disabled={!editable} className="adm-fieldset">
           {!editable && <p className="hint adm-readonly"><Ic i={LockKeyhole} size={14} />{t.shell.readOnly}</p>}
           <div className="adm-fields-2">
@@ -1056,13 +1301,14 @@ function SocialPanel({ raw, editable, onSaved }: { raw: string; editable: boolea
               <Input key={k} name={k} type="url" value={current[k] ?? ''} dir="ltr" />
             ))}
           </div>
+          <FormMessage form={form} />
           <button className="btn btn-primary">
             <Ic i={Save} />
             {t.social.save}
           </button>
         </fieldset>
-        <Flash msg={msg} />
       </form>
+      </FieldErrorsCtx.Provider>
     </Card>
   );
 }
@@ -1121,23 +1367,27 @@ function NoticePanel({ canSend }: { canSend: boolean }) {
 
 type FieldKey = keyof AdminDictionary['fields'];
 
-function Input({ name, label, value, type = 'text', dir }: { name: string; label?: string; value: unknown; type?: string; dir?: 'ltr' }) {
+function Input({ name, label, value, type = 'text', dir, required, minLength }: { name: string; label?: string; value: unknown; type?: string; dir?: 'ltr'; required?: boolean; minLength?: number }) {
   const { t } = useT();
+  const fe = useFieldError(name, `f-${name}`);
   return (
     <div className="field">
       <label htmlFor={`f-${name}`}>{label ?? t.fields[name as FieldKey] ?? name}</label>
-      <input id={`f-${name}`} name={name} type={type} className="input" defaultValue={(value as string) ?? ''} dir={dir ?? (type === 'date' || type === 'email' || type === 'password' ? 'ltr' : undefined)} />
+      <input id={`f-${name}`} name={name} type={type} className="input" defaultValue={(value as string) ?? ''} dir={dir ?? (type === 'date' || type === 'email' || type === 'password' ? 'ltr' : undefined)} required={required} minLength={minLength} {...fe.attrs} />
+      {fe.node}
     </div>
   );
 }
 function Select({ name, label, value, options, group }: { name: string; label?: string; value: string; options: readonly string[]; group: EnumGroup }) {
   const { t } = useT();
+  const fe = useFieldError(name, `f-${name}`);
   return (
     <div className="field">
       <label htmlFor={`f-${name}`}>{label ?? t.fields[name as FieldKey] ?? name}</label>
-      <select id={`f-${name}`} name={name} className="input" defaultValue={value}>
+      <select id={`f-${name}`} name={name} className="input" defaultValue={value} {...fe.attrs}>
         {options.map((o) => <option key={o} value={o}>{enumLabel(t, group, o)}</option>)}
       </select>
+      {fe.node}
     </div>
   );
 }
@@ -1335,39 +1585,41 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
   const dialog = useDialog();
   const [rows, setRows] = useState<any[]>([]);
   const [editing, setEditing] = useState<any | null>(null);
-  const [msg, setMsg] = useState<Msg>(null);
+  const form = useFormErrors();
+  const toast = useToast();
   const writable = can(user.role, def.writePerm);
   const load = useCallback(() => api('GET', def.path).then((r) => r.ok && setRows(r.data)), [def.path]);
   const ready = useLoad(load, def.path);
   useEffect(() => {
     setEditing(null);
-    setMsg(null);
+    form.clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!form.check()) return;
     const body = formToBody(def, new FormData(e.currentTarget));
     const r = editing?.id ? await api('PUT', `${def.path}/${editing.id}`, body) : await api('POST', def.path, body);
     if (r.ok) {
       const findings = r.data?.findings as { kind: string }[] | undefined;
-      setMsg({ ok: true, text: findings?.length ? fmt(t.resources.savedFlagged, { list: findings.map((f) => enumLabel(t, 'pii', f.kind)).join(', ') }) : t.common.savedCache });
+      // The editor closes on save, so the result goes to a toast.
+      toast(findings?.length ? { ok: true, sticky: true, text: fmt(t.resources.savedFlagged, { list: findings.map((f) => enumLabel(t, 'pii', f.kind)).join(', ') }) } : { ok: true, text: t.common.savedCache });
+      form.clear();
       setEditing(null);
       load();
-    } else setMsg({ ok: false, text: errText(t, r) });
+    } else form.fail(r);
   }
   async function scan(e: React.MouseEvent<HTMLButtonElement>) {
     const r = await api('POST', `${def.path}/scan`, formToBody(def, new FormData(e.currentTarget.form!)));
     const f = (r.data?.findings ?? []) as { kind: string; sample: string; blocking: boolean }[];
-    setMsg(
-      f.length
-        ? { ok: false, text: fmt(t.resources.scanFound, { list: f.map((x) => `${enumLabel(t, 'pii', x.kind)}${x.blocking ? ` (${t.resources.blocks})` : ''} ${x.sample}`).join(' · ') }) }
-        : { ok: true, text: t.resources.scanClean },
-    );
+    if (f.length) form.error(fmt(t.resources.scanFound, { list: f.map((x) => `${enumLabel(t, 'pii', x.kind)}${x.blocking ? ` (${t.resources.blocks})` : ''} ${x.sample}`).join(' · ') }));
+    else form.ok(t.resources.scanClean);
   }
   async function remove(id: string) {
     if (!(await dialog.confirm(t.common.deleteConfirm, { danger: true, confirmLabel: t.common.delete }))) return;
     const r = await api('DELETE', `${def.path}/${id}`);
-    setMsg(r.ok ? { ok: true, text: t.common.deleted } : { ok: false, text: errText(t, r) });
+    toast(r.ok ? { ok: true, text: t.common.deleted } : { ok: false, text: errText(t, r) });
     load();
   }
 
@@ -1384,15 +1636,16 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
   if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
-      <Flash msg={msg} />
       {editing ? (
         <Card id="edit-h" icon={editing.id ? Pencil : Plus} title={title}>
-          <form onSubmit={submit} key={editing.id ?? 'new'} className="adm-form">
+          <FieldErrorsCtx.Provider value={form.fields}>
+          <form ref={form.formRef} onSubmit={submit} onInput={form.onInput} noValidate key={editing.id ?? 'new'} className="adm-form">
             <div className="adm-fields-2">
               {def.fields.map((f) => (
                 <FieldInput key={f.name} f={f} value={formValues?.[f.name]} />
               ))}
             </div>
+            <FormMessage form={form} />
             <div className="adm-actions adm-actions-sticky">
               <button className="btn btn-primary">
                 <Ic i={Save} />
@@ -1404,11 +1657,12 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
                   {t.resources.runScan}
                 </button>
               )}
-              <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>
+              <button type="button" className="btn btn-ghost" onClick={() => { form.clear(); setEditing(null); }}>
                 {t.common.cancel}
               </button>
             </div>
           </form>
+          </FieldErrorsCtx.Provider>
         </Card>
       ) : null}
       {editing && def.media && (editing.id ? <MediaManager parentType={def.media} parentId={editing.id} writable={writable} /> : <p className="hint">{t.media.saveFirst}</p>)}
@@ -1416,7 +1670,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
         <Card
           action={
             writable && (
-              <button className="btn btn-primary" onClick={() => setEditing({})}>
+              <button className="btn btn-primary" onClick={() => { form.clear(); setEditing({}); }}>
                 <Ic i={Plus} />
                 {t.common.new}
               </button>
@@ -1454,7 +1708,7 @@ function ResourcePanel({ user, def }: { user: User; def: ResourceDef }) {
                     ))}
                     <td className="adm-row-actions">
                       {writable && (
-                        <button className="btn btn-secondary btn-sm" onClick={() => setEditing(r)}>
+                        <button className="btn btn-secondary btn-sm" onClick={() => { form.clear(); setEditing(r); }}>
                           <Ic i={Pencil} size={14} />
                           {t.common.edit}
                         </button>
@@ -1491,19 +1745,24 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
   const { t } = useT();
   const id = `r-${f.name}`;
   const label = t.fields[f.label];
+  const fe = useFieldError(f.name, id);
   if (f.type === 'checkbox')
     return (
-      <label className="check field">
-        <input type="checkbox" className="switch" name={f.name} defaultChecked={!!value} /> <span>{label}</span>
-      </label>
+      <div className="field">
+        <label className="check">
+          <input type="checkbox" className="switch" name={f.name} defaultChecked={!!value} {...fe.attrs} /> <span>{label}</span>
+        </label>
+        {fe.node}
+      </div>
     );
   if (f.type === 'select')
     return (
       <div className="field">
         <label htmlFor={id}>{label}</label>
-        <select id={id} name={f.name} className="input" defaultValue={value ?? f.options[0]}>
+        <select id={id} name={f.name} className="input" defaultValue={value ?? f.options[0]} {...fe.attrs}>
           {f.options.map((o) => <option key={o} value={o}>{enumLabel(t, f.group, o)}</option>)}
         </select>
+        {fe.node}
       </div>
     );
   const dir: 'ltr' | undefined = ('ltr' in f && f.ltr) || f.type === 'date' || f.type === 'money' || f.type === 'number' ? 'ltr' : undefined;
@@ -1516,11 +1775,11 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
     <div className={`field${multiline ? ' field-wide' : ''}`}>
       <label htmlFor={id}>{label}</label>
       {multiline ? (
-        <textarea id={id} name={f.name} className="input" dir={dir} defaultValue={def} />
+        <textarea id={id} name={f.name} className="input" dir={dir} defaultValue={def} {...fe.attrs} />
       ) : f.type === 'money' ? (
         <span className="input-affix">
           <span aria-hidden="true">$</span>
-          <input id={id} name={f.name} className="input" dir="ltr" type="number" step="0.01" defaultValue={def} />
+          <input id={id} name={f.name} className="input" dir="ltr" type="number" step="0.01" defaultValue={def} {...fe.attrs} />
         </span>
       ) : (
         <input
@@ -1530,8 +1789,10 @@ function FieldInput({ f, value }: { f: Field; value: any }) {
           dir={dir}
           type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
           defaultValue={def}
+          {...fe.attrs}
         />
       )}
+      {fe.node}
     </div>
   );
 }
@@ -1630,6 +1891,7 @@ function MediaManager({ parentType, parentId, writable }: { parentType: 'project
   const [max, setMax] = useState(40);
   const [progress, setProgress] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
+  const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const load = useCallback(async () => {
     const r = await api('GET', `/media?parentType=${parentType}&parentId=${encodeURIComponent(parentId)}`);
@@ -1723,7 +1985,6 @@ function MediaManager({ parentType, parentId, writable }: { parentType: 'project
         <h3>{t.media.rulesTitle}</h3>
         <ul>{t.media.rules.map((r) => <li key={r}>{r}</li>)}</ul>
       </div>
-      <Flash msg={msg} />
       {!available ? (
         <p className="hint">{t.media.unavailable}</p>
       ) : (
@@ -1736,12 +1997,13 @@ function MediaManager({ parentType, parentId, writable }: { parentType: 'project
             <input ref={fileRef} type="file" multiple hidden accept="image/*,.heic,.heif,video/mp4,video/quicktime,.mov,.m4v" onChange={onFiles} />
             <p className="hint">{t.media.formats}</p>
             <p className="hint" aria-live="polite">{progress ?? fmt(t.media.count, { n: items.length, max })}</p>
+            <Flash msg={msg} />
           </div>
         )
       )}
       <ul className="media-admin">
         {items.map((m, i) => (
-          <MediaCard key={m.id} m={m} parentType={parentType} writable={writable} first={i === 0} last={i === items.length - 1} onMove={(d) => move(i, d)} onChange={load} onMsg={setMsg} />
+          <MediaCard key={m.id} m={m} parentType={parentType} writable={writable} first={i === 0} last={i === items.length - 1} onMove={(d) => move(i, d)} onChange={load} onMsg={toast} />
         ))}
       </ul>
     </Card>
@@ -1859,7 +2121,7 @@ function CryptoPanel({ user }: { user: User }) {
   const dialog = useDialog();
   const [nets, setNets] = useState<any[]>([]);
   const [txs, setTxs] = useState<any[]>([]);
-  const [msg, setMsg] = useState<Msg>(null);
+  const toast = useToast();
   const load = useCallback(async () => {
     const [n, x] = await Promise.all([api('GET', '/crypto/networks'), api('GET', '/crypto/transactions')]);
     if (n.ok) setNets(n.data);
@@ -1877,12 +2139,12 @@ function CryptoPanel({ user }: { user: User }) {
       receivingAddress: String(fd.get('receivingAddress') ?? '').trim() || null,
       minConfirmations: Number(fd.get('minConfirmations')),
     });
-    setMsg(r.ok ? { ok: true, text: fmt(t.crypto.netSaved, { id }) } : { ok: false, text: errText(t, r) });
+    toast(r.ok ? { ok: true, text: fmt(t.crypto.netSaved, { id }) } : { ok: false, text: errText(t, r) });
     load();
   }
   async function verify(id: string) {
     const r = await api('POST', `/crypto/transactions/${id}/verify`);
-    setMsg(r.ok ? { ok: r.data.outcome.status !== 'rejected', text: `${enumLabel(t, 'verifyOutcome', r.data.outcome.status)}: ${verifyNote(t, r.data.outcome.note)}` } : { ok: false, text: errText(t, r) });
+    toast(r.ok ? { ok: r.data.outcome.status !== 'rejected', text: `${enumLabel(t, 'verifyOutcome', r.data.outcome.status)}: ${verifyNote(t, r.data.outcome.note)}` } : { ok: false, text: errText(t, r) });
     load();
   }
   async function review(id: string, status: 'verified' | 'rejected') {
@@ -1894,14 +2156,13 @@ function CryptoPanel({ user }: { user: User }) {
     });
     if (!note) return;
     const r = await api('POST', `/crypto/transactions/${id}/review`, { status, note });
-    setMsg(r.ok ? { ok: true, text: t.common.recorded } : { ok: false, text: errText(t, r) });
+    toast(r.ok ? { ok: true, text: t.common.recorded } : { ok: false, text: errText(t, r) });
     load();
   }
 
   if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
-      <Flash msg={msg} />
       <p className="adm-callout">
         <Ic i={CircleAlert} size={18} />
         <span>{t.crypto.note}</span>
@@ -1980,20 +2241,19 @@ function WaitlistPanel() {
   const dialog = useDialog();
   const [rows, setRows] = useState<any[]>([]);
   const [reveal, setReveal] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
+  const toast = useToast();
   const load = useCallback(() => api('GET', `/waitlist${reveal ? '?reveal=1' : ''}`).then((r) => r.ok && setRows(r.data)), [reveal]);
   const ready = useLoad(load);
   async function erase(id: string) {
     if (!(await dialog.confirm(t.waitlist.eraseConfirm, { danger: true, confirmLabel: t.waitlist.erase }))) return;
     const r = await api('DELETE', `/waitlist/${id}`);
-    setMsg(r.ok ? { ok: true, text: t.waitlist.erased } : { ok: false, text: errText(t, r) });
+    toast(r.ok ? { ok: true, text: t.waitlist.erased } : { ok: false, text: errText(t, r) });
     load();
   }
   const active = rows.filter((r) => r.status === 'subscribed').length;
   if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
-      <Flash msg={msg} />
       <Card
         intro={<span className="adm-count">{fmt(t.waitlist.counts, { active, inactive: rows.length - active })}</span>}
         action={
@@ -2178,27 +2438,30 @@ function UsersPanel({ self }: { self: User }) {
   const { t } = useT();
   const dialog = useDialog();
   const [rows, setRows] = useState<any[]>([]);
-  const [msg, setMsg] = useState<Msg>(null);
+  const form = useFormErrors();
+  const toast = useToast();
   const load = useCallback(() => api('GET', '/users').then((r) => r.ok && setRows(r.data)), []);
   const ready = useLoad(load);
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const fd = new FormData(form);
+    const el = e.currentTarget;
+    if (!form.check()) return;
+    const fd = new FormData(el);
     const r = await api('POST', '/users', { email: fd.get('email'), name: fd.get('name'), role: fd.get('role'), password: fd.get('password') });
-    setMsg(r.ok ? { ok: true, text: t.users.created } : { ok: false, text: errText(t, r) });
-    if (r.ok) form.reset();
+    if (r.ok) {
+      form.ok(t.users.created);
+      el.reset();
+    } else form.fail(r);
     load();
   }
   async function patch(id: string, body: object) {
     const r = await api('PATCH', `/users/${id}`, body);
-    setMsg(r.ok ? { ok: true, text: t.common.updated } : { ok: false, text: errText(t, r) });
+    toast(r.ok ? { ok: true, text: t.common.updated } : { ok: false, text: errText(t, r) });
     load();
   }
   if (!ready) return <PanelSkeleton />;
   return (
     <div className="adm-stack">
-      <Flash msg={msg} />
       <div className="adm-grid adm-grid-wide">
         <Card intro={<span className="adm-count">{fmt(t.shell.rows, { n: rows.length })}</span>}>
           <div className="table-wrap">
@@ -2233,7 +2496,7 @@ function UsersPanel({ self }: { self: User }) {
                             onClick={async () => {
                               if (!(await dialog.confirm(fmt(t.users.resetConfirm, { email: u.email }), { danger: true, confirmLabel: t.users.reset }))) return;
                               const r = await api('POST', `/users/${u.id}/reset-mfa`);
-                              setMsg(r.ok ? { ok: true, text: t.users.resetDone } : { ok: false, text: errText(t, r) });
+                              toast(r.ok ? { ok: true, text: t.users.resetDone } : { ok: false, text: errText(t, r) });
                               load();
                             }}
                           >
@@ -2251,17 +2514,20 @@ function UsersPanel({ self }: { self: User }) {
           </div>
         </Card>
         <Card id="add-user-h" icon={UserPlus} title={t.users.add}>
-          <form onSubmit={create}>
-            <Input name="name" value="" />
-            <Input name="email" value="" type="email" />
+          <FieldErrorsCtx.Provider value={form.fields}>
+          <form ref={form.formRef} onSubmit={create} onInput={form.onInput} noValidate>
+            <Input name="name" value="" required />
+            <Input name="email" value="" type="email" required />
             <Select name="role" value="viewer" group="role" options={ROLES} />
-            <Input name="password" value="" type="password" />
+            <Input name="password" value="" type="password" required minLength={14} />
+            <FormMessage form={form} />
             <button className="btn btn-primary">
               <Ic i={UserCog} />
               {t.users.create}
             </button>
             <p className="hint">{t.users.firstSignIn}</p>
           </form>
+          </FieldErrorsCtx.Provider>
         </Card>
       </div>
     </div>

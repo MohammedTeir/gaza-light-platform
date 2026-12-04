@@ -106,7 +106,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 .admin-app textarea.input {
   min-block-size: 7.5rem;
 }
-.admin-app .input:hover:not(:disabled) {
+.admin-app .input:hover:not(:disabled, [aria-disabled='true']) {
   border-color: var(--ink-soft);
 }
 .admin-app .input:focus,
@@ -236,7 +236,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
 .admin-app .btn-primary {
   box-shadow: 0 1px 2px var(--adm-teal-shadow);
 }
-.admin-app .btn-primary:hover:not(:disabled) {
+.admin-app .btn-primary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--teal-deep);
   border-color: var(--teal-deep);
 }
@@ -245,7 +245,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   color: var(--ink);
   border-color: var(--adm-border-strong);
 }
-.admin-app .btn-secondary:hover:not(:disabled) {
+.admin-app .btn-secondary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--adm-hover-fill);
   border-color: var(--ink-soft);
 }
@@ -257,7 +257,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   background: var(--adm-ghost-hover);
   color: var(--ink);
 }
-.admin-app .btn-danger:hover:not(:disabled) {
+.admin-app .btn-danger:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--adm-clay-deep);
 }
 .admin-app .btn-ghost-danger {
@@ -265,7 +265,7 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   color: var(--clay);
   border-color: transparent;
 }
-.admin-app .btn-ghost-danger:hover:not(:disabled) {
+.admin-app .btn-ghost-danger:hover:not(:disabled, [aria-disabled='true']) {
   background: color-mix(in srgb, var(--clay) 9%, var(--adm-surface));
   border-color: color-mix(in srgb, var(--clay) 30%, transparent);
 }
@@ -278,7 +278,9 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   inline-size: 100%;
 }
 .admin-app .btn:disabled,
-.admin-app .btn:disabled:hover {
+.admin-app .btn:disabled:hover,
+.admin-app .btn[aria-disabled='true'],
+.admin-app .btn[aria-disabled='true']:hover {
   opacity: 1;
   background: var(--adm-disabled-bg);
   border-color: var(--adm-border);
@@ -1374,4 +1376,97 @@ body:has(.admin-app) > :is(.status-strip, .site-header, .site-footer) {
   align-items: center;
   gap: 0.4rem;
   margin-block: 0 1rem;
+}
+
+/* Field errors: a red edge on the field and the reason right under it. */
+.admin-app .input[aria-invalid='true'] {
+  border-color: var(--clay);
+  background: var(--adm-error-bg);
+}
+.admin-app .input[aria-invalid='true']:focus,
+.admin-app .input[aria-invalid='true']:focus-visible {
+  border-color: var(--clay);
+  box-shadow: 0 0 0 3px var(--adm-error-line);
+}
+.admin-app .adm-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--adm-clay-deep);
+}
+.admin-app .adm-field-error .ic {
+  flex: none;
+  margin-block-start: 0.12rem;
+}
+.admin-app .adm-flash:focus {
+  outline: 2px solid var(--clay);
+  outline-offset: 2px;
+}
+.admin-app .adm-flash.success:focus {
+  outline-color: var(--teal);
+}
+
+/* Toasts: bottom of the screen, where the eye already is after acting on a row. */
+.admin-app .adm-toasts {
+  position: fixed;
+  inset-inline: 0.75rem;
+  inset-block-end: 0.75rem;
+  z-index: 60;
+  display: grid;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+@media (min-width: 40rem) {
+  .admin-app .adm-toasts {
+    inset-inline: auto 1.5rem;
+    inset-block-end: 1.5rem;
+    inline-size: min(26rem, calc(100vw - 3rem));
+  }
+}
+.admin-app .adm-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem 0.5rem 0.75rem 0.9rem;
+  border-radius: var(--adm-radius);
+  border: 1px solid;
+  font-size: 0.9rem;
+  box-shadow: 0 8px 24px var(--adm-pop-shadow);
+}
+.admin-app .adm-toast > span {
+  flex: 1;
+  padding-block-start: 0.05rem;
+}
+.admin-app .adm-toast .ic {
+  flex: none;
+  margin-block-start: 0.1rem;
+}
+.admin-app .adm-toast .adm-icon-btn {
+  margin-block: -0.35rem;
+  color: inherit;
+}
+.admin-app .adm-toast.success {
+  color: var(--adm-success-ink);
+  background: var(--adm-success-bg);
+  border-color: var(--adm-teal-line);
+}
+.admin-app .adm-toast.error {
+  color: var(--adm-clay-deep);
+  background: var(--adm-error-bg);
+  border-color: var(--adm-error-line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-app .adm-toast {
+    animation: adm-toast-in 0.2s ease-out;
+  }
+}
+@keyframes adm-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
 }
